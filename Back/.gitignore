@@ -4,6 +4,7 @@ out/
 .env
 .env.local
 data/*.json
+data/pglite/
 storage/public/*
 storage/private/*
 !.gitkeep

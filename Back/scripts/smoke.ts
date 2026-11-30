@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { loadDemoDatabase } from "@/lib/db/local-store";
+import { closeDatabase } from "@/lib/db/postgres";
 import { PUBLIC_ROUTES } from "@/lib/navigation/site-map";
 import { BOARD_POLICY } from "@/lib/board-policy/board-policy";
 
@@ -35,4 +36,5 @@ if (!db.auditLogs.every((log) => !("updatedAt" in log) && !("deletedAt" in log))
   throw new Error("audit logs must remain append-only records without update/delete fields");
 }
 
+await closeDatabase();
 console.log("Smoke PASS: routes, policy invariants, seed roles, and audit append-only shape verified.");

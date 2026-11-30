@@ -4,9 +4,11 @@
 
 ## Scope
 
-현재 기본 실행은 로컬 데모 어댑터입니다. `data/demo-db.json`은 단일 JSON 스냅샷으로 저장되며 동시 쓰기나 다중 인스턴스 운영에 적합하지 않습니다. Postgres 어댑터는 현재 전체 스냅샷을 다시 저장하므로 기존 서비스와 DB를 공유하면 안 됩니다. Neon 분리 브랜치와 운영 전환은 PR2 이후 별도 검증합니다.
+현재 기본 실행은 로컬 PGlite 어댑터입니다. `HYFE_DB_ADAPTER=local`이면 `data/pglite/`에 로컬 Postgres 호환 DB를 만들고, 앱이 시작될 때 `src/lib/db/migrations/`의 SQL 마이그레이션을 자동 적용합니다. 로컬/테스트에서도 저장소 코드는 Neon과 동일한 파라미터화 SQL과 트랜잭션을 사용합니다. 로컬 데모 데이터는 `npm run seed`로만 생성되며, 빈 DB에서 자동으로 데모 계정을 만들지 않습니다.
 
 Node.js 22.x가 필요합니다. `.env.example`은 로컬 전용 예시이며 실제 비밀값을 포함하지 않습니다. 로컬 어댑터를 명시하려면 `.env.local`에 `HYFE_DB_ADAPTER=local`, `HYFE_STORAGE_ADAPTER=local`을 설정하세요. 이 설정은 운영에서 사용하지 않습니다.
+
+운영(Neon)에서는 `DATABASE_URL`이 필수이며, 없으면 앱이 로컬 데모 DB로 조용히 대체하지 않고 시작 시 실패합니다. 운영 마이그레이션은 자동 실행하지 않으며 `npm run migrate`로만 적용합니다. `saveDemoDatabase()`는 로컬/테스트 픽스처 초기화 전용이며 원격 어댑터가 선택되면 거부합니다.
 
 ## Setup
 

@@ -6,8 +6,14 @@ type BlobAccess = "public" | "private";
 export type ObjectBody = Buffer | ReadableStream<Uint8Array>;
 
 export function shouldUseBlobStorage(): boolean {
-  if (process.env.NODE_ENV === "test" || process.env.HYFE_STORAGE_ADAPTER === "local") return false;
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim() || (process.env.VERCEL_OIDC_TOKEN?.trim() && process.env.BLOB_STORE_ID?.trim()));
+  const adapter = process.env.HYFE_STORAGE_ADAPTER?.trim().toLowerCase();
+  if (adapter && adapter !== "local" && adapter !== "blob") throw new Error("HYFE_STORAGE_ADAPTER must be local or blob");
+  if (adapter === "local" || (process.env.NODE_ENV === "test" && adapter !== "blob")) return false;
+  const configured = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim() || (process.env.VERCEL_OIDC_TOKEN?.trim() && process.env.BLOB_STORE_ID?.trim()));
+  if (!configured && (adapter === "blob" || process.env.NODE_ENV === "production")) {
+    throw new Error("Blob credentials are required; refusing to store production files on the local filesystem");
+  }
+  return configured;
 }
 
 export function blobAccess(): BlobAccess {

@@ -9,7 +9,7 @@ const privateHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
-    "/**": ["./data/**/*", "./storage/**/*"],
+    "/**": ["./data/**/*", "./storage/**/*", "./src/lib/db/migrations/**/*.sql"],
   },
   async headers() {
     return [

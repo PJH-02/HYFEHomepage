@@ -5,7 +5,7 @@ import sitemap from "@/app/sitemap";
 import { canReadBoard } from "@/lib/board-policy/board-policy";
 import { rejectCrossOriginMutation } from "@/lib/auth/csrf";
 import { createSessionToken, verifySessionToken } from "@/lib/auth/session-token";
-import { getEditablePost, getReadablePost } from "@/lib/db/post-repository";
+import { getAttachmentForDownload, getEditablePost, getPublicReadablePost, getReadablePost, listPaginatedPublicReportPosts, listPublicReportPosts } from "@/lib/db/post-repository";
 import { saveDemoDatabase } from "@/lib/db/local-store";
 import { createSeedDatabase } from "@/lib/db/seed-data";
 
@@ -60,5 +60,23 @@ describe("G005 security metadata", () => {
     await expect(getReadablePost({ id: "post-interview-1", expectedBoardType: "TEAM_IB_OUTPUT", actorRole: "MEMBER" })).resolves.toBeNull();
     await expect(getReadablePost({ id: "post-team-ib-1", expectedBoardType: "TEAM_IB_OUTPUT", actorRole: "MEMBER" })).resolves.toMatchObject({ id: "post-team-ib-1" });
     await expect(getEditablePost({ id: "post-team-ib-1", expectedBoardType: "TEAM_IB_OUTPUT", actor: { id: "user-pending", role: "PENDING_USER" } })).resolves.toBeNull();
-  });
+  }, 20_000);
+
+  it("enforces PRIVATE visibility on public reports for legacy detail readers", async () => {
+    const database = createSeedDatabase();
+    database.posts.find((post) => post.id === "post-public-1")!.visibility = "PRIVATE";
+    await saveDemoDatabase(database);
+
+    await expect(getReadablePost({ id: "post-public-1", expectedBoardType: "PUBLIC_REPORT", actorRole: "VISITOR" })).resolves.toBeNull();
+    await expect(getReadablePost({ id: "post-public-1", expectedBoardType: "PUBLIC_REPORT", actorRole: "PENDING_USER" })).resolves.toBeNull();
+    await expect(getReadablePost({ id: "post-public-1", expectedBoardType: "PUBLIC_REPORT", actorRole: "MEMBER" })).resolves.toMatchObject({ id: "post-public-1", visibility: "PRIVATE" });
+    await expect(getPublicReadablePost("post-public-1")).resolves.toBeNull();
+    await expect(getAttachmentForDownload({ attachmentId: "att-public-1", actorRole: "VISITOR" })).rejects.toThrow("접근 권한");
+    await expect(getAttachmentForDownload({ attachmentId: "att-public-1", actorRole: "PENDING_USER" })).rejects.toThrow("접근 권한");
+    await expect(getAttachmentForDownload({ attachmentId: "att-public-1", actorRole: "MEMBER", actorId: "user-member" })).resolves.toMatchObject({ post: { id: "post-public-1" } });
+    await expect(listPublicReportPosts()).resolves.not.toEqual(expect.arrayContaining([expect.objectContaining({ id: "post-public-1" })]));
+    await expect(listPaginatedPublicReportPosts({})).resolves.toMatchObject({
+      posts: expect.not.arrayContaining([expect.objectContaining({ id: "post-public-1" })]),
+    });
+  }, 20_000);
 });

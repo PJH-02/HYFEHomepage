@@ -1,48 +1,54 @@
 import { randomUUID } from "node:crypto";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import type { StoredRole } from "@/lib/authorization/roles";
-import type { UserRecord } from "@/lib/db/schema";
-import { assertSingleAdmin, loadDemoDatabase, saveDemoDatabase } from "@/lib/db/local-store";
+import { appendAuditLog } from "@/lib/db/audit";
+import { query, transaction } from "@/lib/db/postgres";
+import { rowToUser, type UserRow } from "@/lib/db/rows";
+import type { AuditAction, UserRecord } from "@/lib/db/schema";
 
 const now = () => new Date().toISOString();
 
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505";
+}
+
 export async function listUsers(): Promise<UserRecord[]> {
-  return (await loadDemoDatabase()).users;
+  const rows = await query<UserRow>("SELECT * FROM users ORDER BY created_at ASC, id ASC");
+  return rows.map(rowToUser);
 }
 
 export async function getUserById(id: string): Promise<UserRecord | null> {
-  return (await loadDemoDatabase()).users.find((user) => user.id === id && !user.deletedAt) ?? null;
+  const rows = await query<UserRow>("SELECT * FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1", [id]);
+  return rows[0] ? rowToUser(rows[0]) : null;
 }
 
 export async function getUserByLoginId(loginId: string): Promise<UserRecord | null> {
-  return (await loadDemoDatabase()).users.find((user) => user.loginId === loginId && !user.deletedAt) ?? null;
+  const rows = await query<UserRow>("SELECT * FROM users WHERE login_id = $1 AND deleted_at IS NULL LIMIT 1", [loginId]);
+  return rows[0] ? rowToUser(rows[0]) : null;
 }
 
 export async function createPendingUser(input: { name: string; loginId: string; password: string }): Promise<UserRecord> {
-  const db = await loadDemoDatabase();
-  if (db.users.some((user) => user.loginId === input.loginId && !user.deletedAt)) throw new Error("loginId already exists");
-  const user: UserRecord = {
-    id: randomUUID(),
-    loginId: input.loginId,
-    passwordHash: hashPassword(input.password),
-    name: input.name.trim(),
-    role: "PENDING_USER",
-    approvedAt: null,
-    approvedBy: null,
-    rejectedAt: null,
-    rejectedBy: null,
-    rejectionReason: null,
-    lastLoginAt: null,
-    failedLoginCount: 0,
-    lockedUntil: null,
-    createdAt: now(),
-    updatedAt: now(),
-    deletedAt: null,
-  };
-  db.users.push(user);
-  assertSingleAdmin(db.users);
-  await saveDemoDatabase(db);
-  return user;
+  const timestamp = now();
+  try {
+    return await transaction(async (client) => {
+      const existing = await client.query<{ id: string }>("SELECT id FROM users WHERE login_id = $1 AND deleted_at IS NULL LIMIT 1", [input.loginId]);
+      if (existing.rows.length > 0) throw new Error("loginId already exists");
+
+      const rows = await client.query<UserRow>(
+        `INSERT INTO users (
+          id, login_id, password_hash, name, role, approved_at, approved_by, rejected_at,
+          rejected_by, rejection_reason, last_login_at, failed_login_count, locked_until,
+          created_at, updated_at, deleted_at
+        ) VALUES ($1, $2, $3, $4, 'PENDING_USER', NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, $5, $5, NULL)
+        RETURNING *`,
+        [randomUUID(), input.loginId, hashPassword(input.password), input.name.trim(), timestamp],
+      );
+      return rowToUser(rows.rows[0]);
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new Error("loginId already exists");
+    throw error;
+  }
 }
 
 export async function verifyLogin(loginId: string, password: string): Promise<UserRecord | null> {
@@ -52,79 +58,93 @@ export async function verifyLogin(loginId: string, password: string): Promise<Us
 }
 
 export async function changeUserRole(params: { actorId: string; userId: string; role: StoredRole }): Promise<UserRecord> {
-  const db = await loadDemoDatabase();
-  const user = db.users.find((candidate) => candidate.id === params.userId && !candidate.deletedAt);
-  if (!user) throw new Error("user not found");
-  user.role = params.role;
-  if (params.role !== "PENDING_USER" && !user.approvedAt) {
-    user.approvedAt = now();
-    user.approvedBy = params.actorId;
-  }
-  user.updatedAt = now();
-  assertSingleAdmin(db.users);
-  db.auditLogs.push({
-    id: randomUUID(),
-    actorId: params.actorId,
-    action: params.role === "MEMBER" && !user.approvedAt ? "USER_APPROVED" : "ROLE_CHANGED",
-    resourceType: "user",
-    resourceId: user.id,
-    ipAddress: null,
-    userAgent: "local-demo",
-    metadata: { role: params.role },
-    createdAt: now(),
+  return transaction(async (client) => {
+    const existing = await client.query<UserRow>("SELECT * FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", [params.userId]);
+    if (!existing.rows[0]) throw new Error("user not found");
+    const user = rowToUser(existing.rows[0]);
+
+    const timestamp = now();
+    let approvedAt = user.approvedAt;
+    let approvedBy = user.approvedBy;
+    if (params.role !== "PENDING_USER" && !user.approvedAt) {
+      approvedAt = timestamp;
+      approvedBy = params.actorId;
+    }
+
+    const updated = await client.query<UserRow>(
+      `UPDATE users
+        SET role = $2, approved_at = $3, approved_by = $4, updated_at = $5
+        WHERE id = $1
+        RETURNING *`,
+      [params.userId, params.role, approvedAt, approvedBy, timestamp],
+    );
+
+    const action: AuditAction = "ROLE_CHANGED";
+    await appendAuditLog(client, {
+      actorId: params.actorId,
+      action,
+      resourceType: "user",
+      resourceId: params.userId,
+      metadata: { role: params.role },
+    });
+
+    return rowToUser(updated.rows[0]);
   });
-  await saveDemoDatabase(db);
-  return user;
 }
 
 export async function approveUser(params: { actorId: string; userId: string }): Promise<UserRecord> {
-  const db = await loadDemoDatabase();
-  const user = db.users.find((candidate) => candidate.id === params.userId && !candidate.deletedAt);
-  if (!user) throw new Error("user not found");
-  user.role = "MEMBER";
-  user.approvedAt = now();
-  user.approvedBy = params.actorId;
-  user.updatedAt = now();
-  assertSingleAdmin(db.users);
-  db.auditLogs.push({
-    id: randomUUID(),
-    actorId: params.actorId,
-    action: "USER_APPROVED",
-    resourceType: "user",
-    resourceId: user.id,
-    ipAddress: null,
-    userAgent: "local-demo",
-    metadata: { role: "MEMBER" },
-    createdAt: now(),
+  return transaction(async (client) => {
+    const existing = await client.query<UserRow>("SELECT * FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", [params.userId]);
+    if (!existing.rows[0]) throw new Error("user not found");
+    if (existing.rows[0].role === "ADMIN") throw new Error("existing admin cannot be approved as a member");
+
+    const timestamp = now();
+    const updated = await client.query<UserRow>(
+      `UPDATE users
+        SET role = 'MEMBER', approved_at = $2, approved_by = $3,
+            rejected_at = NULL, rejected_by = NULL, rejection_reason = NULL, updated_at = $2
+        WHERE id = $1
+        RETURNING *`,
+      [params.userId, timestamp, params.actorId],
+    );
+
+    await appendAuditLog(client, {
+      actorId: params.actorId,
+      action: "USER_APPROVED",
+      resourceType: "user",
+      resourceId: params.userId,
+      metadata: { role: "MEMBER" },
+    });
+
+    return rowToUser(updated.rows[0]);
   });
-  await saveDemoDatabase(db);
-  return user;
 }
 
 export async function rejectUser(params: { actorId: string; userId: string; reason?: string | null }): Promise<UserRecord> {
-  const db = await loadDemoDatabase();
-  const user = db.users.find((candidate) => candidate.id === params.userId && !candidate.deletedAt);
-  if (!user) throw new Error("user not found");
-  if (user.role === "ADMIN") throw new Error("admin cannot be rejected");
-  user.role = "PENDING_USER";
-  user.rejectedAt = now();
-  user.rejectedBy = params.actorId;
-  user.rejectionReason = params.reason?.trim() || "관리자 반려";
-  user.approvedAt = null;
-  user.approvedBy = null;
-  user.updatedAt = now();
-  assertSingleAdmin(db.users);
-  db.auditLogs.push({
-    id: randomUUID(),
-    actorId: params.actorId,
-    action: "USER_REJECTED",
-    resourceType: "user",
-    resourceId: user.id,
-    ipAddress: null,
-    userAgent: "local-demo",
-    metadata: { reason: user.rejectionReason },
-    createdAt: now(),
+  return transaction(async (client) => {
+    const existing = await client.query<UserRow>("SELECT * FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", [params.userId]);
+    if (!existing.rows[0]) throw new Error("user not found");
+    if (existing.rows[0].role === "ADMIN") throw new Error("admin cannot be rejected");
+
+    const timestamp = now();
+    const reason = params.reason?.trim() || "관리자 반려";
+    const updated = await client.query<UserRow>(
+      `UPDATE users
+        SET role = 'PENDING_USER', rejected_at = $2, rejected_by = $3, rejection_reason = $4,
+            approved_at = NULL, approved_by = NULL, updated_at = $2
+        WHERE id = $1
+        RETURNING *`,
+      [params.userId, timestamp, params.actorId, reason],
+    );
+
+    await appendAuditLog(client, {
+      actorId: params.actorId,
+      action: "USER_REJECTED",
+      resourceType: "user",
+      resourceId: params.userId,
+      metadata: { reason },
+    });
+
+    return rowToUser(updated.rows[0]);
   });
-  await saveDemoDatabase(db);
-  return user;
 }
