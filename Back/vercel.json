@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "ignoreCommand": "bash -c 'set -eu; p=\"${VERCEL_GIT_PREVIOUS_SHA:-}\"; c=\"${VERCEL_GIT_COMMIT_SHA:-}\"; if [ -z \"$p\" ] || ! git cat-file -e \"$p^{commit}\" 2>/dev/null; then echo Missing-or-invalid-previous-SHA-build-required; exit 1; fi; if git diff --quiet \"$p\" \"$c\" -- .; then echo No-Back-changes-skip-build; exit 0; else echo Back-changed-build-required; exit 1; fi'"
+}
