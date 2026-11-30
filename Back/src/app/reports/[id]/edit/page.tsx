@@ -4,6 +4,7 @@ import { canEditPost } from "@/lib/authorization/roles";
 import { requireRole } from "@/lib/auth/session";
 import { REPORT_CATEGORY_OPTIONS, RECRUIT_CATEGORY_OPTIONS } from "@/lib/board-policy/post-categories";
 import { getPost } from "@/lib/db/post-repository";
+import { query } from "@/lib/db/postgres";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,11 @@ export default async function EditReportPage({ params }: { params: Promise<{ id:
     );
   }
   const categoryOptions = post.boardType === "RECRUIT_MATERIAL" ? RECRUIT_CATEGORY_OPTIONS : REPORT_CATEGORY_OPTIONS;
+  const reportMetadata = post.boardType === "PUBLIC_REPORT"
+    ? (await query<{ team: string | null; subKind: string | null; subject: string | null; cohort: number | null }>(
+        'SELECT team,sub_kind AS "subKind",subject,cohort FROM posts WHERE id=$1', [id],
+      ))[0]
+    : undefined;
 
   return (
     <main className="section">
@@ -38,6 +44,9 @@ export default async function EditReportPage({ params }: { params: Promise<{ id:
           initialContent={post.content}
           initialCategory={post.category}
           categoryOptions={categoryOptions}
+          reportMetadata={reportMetadata}
+          allowVisibility={post.boardType === "PUBLIC_REPORT"}
+          initialVisibility={post.visibility}
         />
       </div>
     </main>

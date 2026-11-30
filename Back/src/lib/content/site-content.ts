@@ -34,10 +34,10 @@ export const recruitingTabs = [
 ];
 
 export const memberTabs = [
-  { href: "/member/teams/research", label: "팀 게시판" },
-  { href: "/member/market", label: "시황" },
-  { href: "/member/interviews", label: "면접 후기" },
-  { href: "/member/notices", label: "공지사항" },
+  { href: "/lounge/teams/research", label: "팀 게시판" },
+  { href: "/lounge/market", label: "시황" },
+  { href: "/lounge/interviews", label: "면접 후기" },
+  { href: "/lounge/notices", label: "공지사항" },
 ];
 
 export const homeStats = [
@@ -135,10 +135,10 @@ export const recruitingSteps = [
 ];
 
 export const teamCards = [
-  { href: "/member/teams/ib", title: "IB Team", count: "5", body: "딜 구조와 시장 자료" },
-  { href: "/member/teams/research", title: "Research Team", count: "8", body: "기업과 산업 분석" },
-  { href: "/member/teams/derivatives", title: "Derivatives Team", count: "4", body: "금리와 파생상품" },
-  { href: "/member/teams/quant", title: "Quant Team", count: "6", body: "팩터와 백테스트" },
+  { href: "/lounge/teams/ib", title: "IB Team", count: "5", body: "딜 구조와 시장 자료" },
+  { href: "/lounge/teams/research", title: "Research Team", count: "8", body: "기업과 산업 분석" },
+  { href: "/lounge/teams/derivatives", title: "Derivatives Team", count: "4", body: "금리와 파생상품" },
+  { href: "/lounge/teams/quant", title: "Quant Team", count: "6", body: "팩터와 백테스트" },
 ];
 
 export function withActive<T extends { href: string }>(links: T[], href: string): Array<T & { active: boolean }> {

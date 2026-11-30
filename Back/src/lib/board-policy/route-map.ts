@@ -3,12 +3,12 @@ import type { BoardType } from "@/lib/board-policy/board-policy";
 const ROUTE_BOARD_MAP: Array<[RegExp, BoardType]> = [
   [/^\/reports\/recruiting(?:\/|$)/, "RECRUIT_MATERIAL"],
   [/^\/reports(?:\/|$)/, "PUBLIC_REPORT"],
-  [/^\/member\/teams\/ib(?:\/|$)/, "TEAM_IB_OUTPUT"],
-  [/^\/member\/teams\/research(?:\/|$)/, "TEAM_RESEARCH_OUTPUT"],
-  [/^\/member\/teams\/derivatives(?:\/|$)/, "TEAM_DERIVATIVES_OUTPUT"],
-  [/^\/member\/teams\/quant(?:\/|$)/, "TEAM_QUANT_OUTPUT"],
-  [/^\/member\/notices(?:\/|$)/, "MEMBER_NOTICE"],
-  [/^\/member\/interviews(?:\/|$)/, "INTERVIEW_REVIEW"],
+  [/^\/(?:member|lounge)\/teams\/ib(?:\/|$)/, "TEAM_IB_OUTPUT"],
+  [/^\/(?:member|lounge)\/teams\/research(?:\/|$)/, "TEAM_RESEARCH_OUTPUT"],
+  [/^\/(?:member|lounge)\/teams\/derivatives(?:\/|$)/, "TEAM_DERIVATIVES_OUTPUT"],
+  [/^\/(?:member|lounge)\/teams\/quant(?:\/|$)/, "TEAM_QUANT_OUTPUT"],
+  [/^\/(?:member|lounge)\/notices(?:\/|$)/, "MEMBER_NOTICE"],
+  [/^\/(?:member|lounge)\/interviews(?:\/|$)/, "INTERVIEW_REVIEW"],
   [/^\/recruiting\/materials(?:\/|$)/, "RECRUIT_MATERIAL"],
   [/^\/admin\/recruiting\/materials(?:\/|$)/, "RECRUIT_MATERIAL"],
 ];

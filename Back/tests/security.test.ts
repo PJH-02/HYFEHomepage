@@ -14,7 +14,8 @@ describe("G005 security metadata", () => {
     expect(typeof nextConfig.headers).toBe("function");
     const headers = await nextConfig.headers!();
     const sources = headers.map((entry) => entry.source);
-    expect(sources).toEqual(expect.arrayContaining(["/member/:path*", "/admin/:path*", "/api/member/:path*", "/api/admin/:path*", "/api/attachments/:path*"]));
+    expect(sources).toEqual(expect.arrayContaining(["/member/edit/:path*", "/lounge/:path*", "/admin/:path*", "/api/:path*", "/reset-password"]));
+    expect(sources).not.toContain("/member/:path*");
     for (const entry of headers) {
       expect(entry.headers).toEqual(expect.arrayContaining([
         { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
@@ -25,9 +26,11 @@ describe("G005 security metadata", () => {
 
   it("robots and sitemap exclude private routes", () => {
     const robotRules = robots().rules as { disallow?: string[] };
-    expect(robotRules.disallow).toEqual(expect.arrayContaining(["/member/", "/admin/", "/api/member/", "/api/admin/", "/api/attachments/"]));
+    expect(robotRules.disallow).toEqual(expect.arrayContaining(["/member/edit", "/lounge/", "/admin/", "/api/"]));
+    expect(robotRules.disallow).not.toContain("/member/");
     const urls = sitemap().map((entry) => entry.url);
-    expect(urls.some((url) => url.includes("/member"))).toBe(false);
+    expect(urls.some((url) => url.endsWith("/member"))).toBe(true);
+    expect(urls.some((url) => url.includes("/lounge") || url.includes("/member/edit"))).toBe(false);
     expect(urls.some((url) => url.includes("/admin"))).toBe(false);
   });
 

@@ -22,6 +22,7 @@ export function PostEditor({
   companyTypeOptions = [],
   allowVisibility = false,
   allowAttachments = true,
+  reportMetadata,
 }: {
   endpoint: string;
   initialTitle?: string;
@@ -34,6 +35,7 @@ export function PostEditor({
   companyTypeOptions?: readonly CategoryOption[];
   allowVisibility?: boolean;
   allowAttachments?: boolean;
+  reportMetadata?: { team?: string | null; subKind?: string | null; subject?: string | null; cohort?: number | null };
 }) {
   const [message, setMessage] = useState("");
   const isEdit = Boolean(initialTitle);
@@ -55,6 +57,10 @@ export function PostEditor({
             category: form.get("category"),
             companyType: form.get("companyType"),
             visibility: form.get("visibility"),
+            ...(reportMetadata ? {
+              team: form.get("team"), subKind: form.get("subKind"), subject: form.get("subject"),
+              cohort: form.get("cohort") === "" ? null : Number(form.get("cohort")),
+            } : {}),
           }),
           headers: { "content-type": "application/json" },
         });
@@ -74,6 +80,18 @@ export function PostEditor({
         setMessage("저장되었습니다.");
       }}
     >
+      {reportMetadata ? <>
+        <div className="formGroup">
+          <label htmlFor="team">팀</label>
+          <select id="team" className="select" name="team" defaultValue={reportMetadata.team ?? "RESEARCH"}>
+            <option value="DERIVATIVES">Derivatives</option><option value="QUANT">Quant</option>
+            <option value="IBD">IBD</option><option value="RESEARCH">Research</option>
+          </select>
+        </div>
+        <div className="formGroup"><label htmlFor="subKind">세부 분류</label><input id="subKind" className="field" name="subKind" maxLength={80} defaultValue={reportMetadata.subKind ?? ""} /></div>
+        <div className="formGroup"><label htmlFor="subject">기업 · 산업 · 주제</label><input id="subject" className="field" name="subject" maxLength={160} defaultValue={reportMetadata.subject ?? ""} /></div>
+        <div className="formGroup"><label htmlFor="cohort">기수</label><input id="cohort" className="field" name="cohort" type="number" min={0} max={99} step={1} defaultValue={reportMetadata.cohort ?? ""} /></div>
+      </> : null}
       {categoryOptions.length ? (
         <div className="formGroup">
           <label htmlFor="category">{categoryLabel}</label>

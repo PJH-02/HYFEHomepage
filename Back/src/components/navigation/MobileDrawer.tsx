@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { TOP_NAV } from "@/lib/navigation/site-map";
 
-export function MobileDrawer({ userName, accountHref = "/member" }: { userName: string | null; accountHref?: string }) {
+export function MobileDrawer({ userName, accountHref = "/member", approved = false }: { userName: string | null; accountHref?: string; approved?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -26,6 +26,7 @@ export function MobileDrawer({ userName, accountHref = "/member" }: { userName: 
                 {item.label}
               </Link>
             ))}
+            {approved ? <Link href="/lounge/boards" onClick={() => setOpen(false)}>LOUNGE</Link> : null}
             {userName ? (
               <>
                 <Link href={accountHref} onClick={() => setOpen(false)}>

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth/session";
+import { hasRoleAtLeast } from "@/lib/authorization/roles";
 import { TOP_NAV } from "@/lib/navigation/site-map";
 import { MobileDrawer } from "@/components/navigation/MobileDrawer";
 
 export async function Header() {
   const user = await getSessionUser();
-  const accountHref = user?.role === "ADMIN" ? "/admin" : "/member";
+  const approved = Boolean(user && hasRoleAtLeast(user.role, "MEMBER"));
+  const accountHref = user?.role === "ADMIN" ? "/admin" : approved ? "/member/edit" : "/";
 
   return (
     <header className="siteHeader">
@@ -25,6 +27,7 @@ export async function Header() {
               {item.label}
             </Link>
           ))}
+          {approved ? <Link href="/lounge/boards">LOUNGE</Link> : null}
         </nav>
 
         <nav className="accountNav" aria-label="회원 메뉴">
@@ -45,7 +48,7 @@ export async function Header() {
           )}
         </nav>
 
-        <MobileDrawer userName={user?.name ?? null} accountHref={accountHref} />
+        <MobileDrawer userName={user?.name ?? null} accountHref={accountHref} approved={approved} />
       </div>
     </header>
   );

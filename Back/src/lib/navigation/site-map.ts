@@ -1,4 +1,4 @@
-export const PUBLIC_ROUTES = ["/", "/about", "/curriculum", "/history", "/reports", "/alumni", "/recruiting", "/signup", "/login"] as const;
+export const PUBLIC_ROUTES = ["/", "/about", "/curriculum", "/history", "/reports", "/alumni", "/member", "/recruiting", "/signup", "/login"] as const;
 export const TOP_NAV = [
   { href: "/about", label: "ABOUT" },
   { href: "/reports", label: "REPORTS" },

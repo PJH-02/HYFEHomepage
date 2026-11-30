@@ -9,15 +9,22 @@ const privateHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
-    "/**": ["./data/**/*", "./storage/**/*", "./src/lib/db/migrations/**/*.sql"],
+    "/**": ["./src/lib/db/migrations/**/*.sql"],
+  },
+  async redirects() {
+    return ["teams", "notices", "market", "interviews"].map((section) => ({
+      source: `/member/${section}/:path*`,
+      destination: `/lounge/${section}/:path*`,
+      permanent: true,
+    }));
   },
   async headers() {
     return [
-      { source: "/member/:path*", headers: privateHeaders },
+      { source: "/member/edit/:path*", headers: privateHeaders },
+      { source: "/lounge/:path*", headers: privateHeaders },
       { source: "/admin/:path*", headers: privateHeaders },
-      { source: "/api/member/:path*", headers: privateHeaders },
-      { source: "/api/admin/:path*", headers: privateHeaders },
-      { source: "/api/attachments/:path*", headers: privateHeaders },
+      { source: "/api/:path*", headers: privateHeaders },
+      { source: "/reset-password", headers: privateHeaders },
     ];
   },
 };

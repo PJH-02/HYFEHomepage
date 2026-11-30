@@ -1,17 +1,31 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { SubNavigation } from "@/components/navigation/SubNavigation";
 import { SubHero } from "@/components/sections/SubHero";
 import { getSessionUser } from "@/lib/auth/session";
+import { hasRoleAtLeast } from "@/lib/authorization/roles";
+import { isTeamBoardType } from "@/lib/board-policy/board-policy";
 import { categoryLabel } from "@/lib/board-policy/post-categories";
 import { banners, recruitingTabs, reportTabs, withActive } from "@/lib/content/site-content";
-import { getPublicReadablePost, listAttachments } from "@/lib/db/post-repository";
+import { getPost, getPublicReadablePost, getReadablePost, listAttachments } from "@/lib/db/post-repository";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const post = await getPublicReadablePost((await params).id);
+  return post ? {} : { robots: { index: false, follow: false, noarchive: true } };
+}
 
 export default async function ReportDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const post = await getPublicReadablePost(id);
+  const user = await getSessionUser();
+  let post = await getPublicReadablePost(id);
+  if (!post && user && hasRoleAtLeast(user.role, "MEMBER")) {
+    const candidate = await getPost(id);
+    if (candidate && (candidate.boardType === "PUBLIC_REPORT" || isTeamBoardType(candidate.boardType))) {
+      post = await getReadablePost({ id, expectedBoardType: candidate.boardType, actorRole: user.role });
+    }
+  }
   if (!post) return <main className="section container"><h1>자료를 찾을 수 없습니다.</h1></main>;
   const attachments = await listAttachments(id);
-  const user = await getSessionUser();
   const isRecruiting = post.boardType === "RECRUIT_MATERIAL";
   const isMarket = post.boardType.startsWith("TEAM_");
   const listHref = isRecruiting ? "/reports/recruiting" : isMarket ? "/reports?category=market" : "/reports";

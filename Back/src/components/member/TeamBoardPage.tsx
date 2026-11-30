@@ -40,7 +40,7 @@ export async function TeamBoardPage({ team, searchParams }: { team: TeamSlug; se
   const q = firstParam(params.q).trim();
   const category = firstParam(params.category).trim();
   const page = pageParam(params.page);
-  const activeHref = `/member/teams/${team}`;
+  const activeHref = `/lounge/teams/${team}`;
   const result = await listPaginatedPosts({ boardType: config.boardType, category, q, page, pageSize: 6 });
 
   return (
@@ -52,7 +52,7 @@ export async function TeamBoardPage({ team, searchParams }: { team: TeamSlug; se
         parent="Member"
         current="팀 게시판"
       />
-      <SubNavigation section="MEMBER" links={withActive(memberTabs, "/member/teams/research")} />
+      <SubNavigation section="MEMBER" links={withActive(memberTabs, "/lounge/teams/research")} />
 
       <section className="section">
         <div className="container boardShell">
