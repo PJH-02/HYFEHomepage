@@ -16,7 +16,7 @@
   /* v75 (사용자): 글씨체 전체 Times New Roman. 한글은 Times에 없으므로 비슷한 명조 Noto Serif KR로 */
   :root { --font-ko: "Times New Roman", "Noto Serif KR", "Nanum Myeongjo", Batang, serif; --font-en: "Times New Roman", Times, "Noto Serif KR", serif; --font-display: "Times New Roman", Times, "Noto Serif KR", serif; }
   body, button, input, select, textarea { font-family: var(--font-ko); }
-  /* ===== 홈페이지 시안 v90 (v89 + About 설립 제목 "From One Desk to Four", 11/27) ===== */
+  /* ===== 홈페이지 시안 v92 (v91 + About 하위 탭(History · Curriculum · Alumni) 머리 사진도 About 사진으로 · 홈 버튼 "Curriculum", 11/30) ===== */
   /* 이전: 홈 v13 (v12 + 퀀트 문구: 선규 GitHub 수정 반영 · 파생 문구 교체, 11/26) */
   /* 이전: 홈 v12 (v11 + 커리큘럼 남색 배경·섹션 스크롤 멈춤 복원, 11/26) */
   /* 이전: 홈 v11 (v10 + IBD 사진 위치 중간값): 짧은 홈(4블록) + 메뉴는 각 페이지로 (토큰만 사용) ===== */
@@ -374,7 +374,7 @@
   body.is-alumni #page { display: none !important; }
   @media (min-width: 1024px) { #alumniPage .block > .container { padding-right: var(--gutter); } }
   #alumniPage .page-hero { min-height: min(48svh, 460px); padding-block: calc(var(--header-h) + var(--sp-8)) var(--sp-7); }
-  #alumniPage .page-hero::before { background-image: url("img/bg-alumni.jpg"), url("img/hero.png"); background-position: 80% 40%; }
+  #alumniPage .page-hero::before { background-image: url("img/bg-about.jpg"), url("img/hero.png"); background-position: 50% 68%; }   /* v92: About 하위 탭 4개 모두 같은 About 사진(사용자) */
   #alumniPage .statement { font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3rem); }
 
   /* 1. 네트워크 (선택 A) */
@@ -554,8 +554,8 @@
   body.is-cur #page, body.is-hist #page, body.is-rec #page { display: none !important; }
   @media (min-width: 1024px) { .real-page .block > .container { padding-right: var(--gutter); } }
   .real-page .page-hero { min-height: min(48svh, 460px); padding-block: calc(var(--header-h) + var(--sp-8)) var(--sp-7); }
-  #curHero::before { background-image: url("img/bg-curriculum-page.jpg"), url("img/hero.png"); background-position: 15% 45%; }
-  #histHero::before { background-image: url("img/bg-history.jpg"), url("img/hero.png"); background-position: 55% 20%; }
+  #curHero::before { background-image: url("img/bg-about.jpg"), url("img/hero.png"); background-position: 50% 68%; }   /* v92: About 하위 탭 4개 모두 같은 About 사진(사용자) */
+  #histHero::before { background-image: url("img/bg-about.jpg"), url("img/hero.png"); background-position: 50% 68%; }   /* v92: About 하위 탭 4개 모두 같은 About 사진(사용자) */
   #recHero::before { background-image: url("img/bg-recruiting-c.jpg"), url("img/hero.png"); background-position: 50% 62%; }   /* v55: 금융가 스카이라인 C안 원본 그대로(사용자: 빨간 테두리 빌딩 유지) */
   .cur-title { font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3rem); margin-bottom: var(--sp-7); }
   .real-page .block.is-dark { background: var(--hy-blue-night); color: var(--on-dark); }
@@ -1145,7 +1145,7 @@
       </h1>
       <p class="hero__sub">2007년부터 <strong>파생상품 · 퀀트 · IBD · 리서치</strong>, 4개 팀으로 함께 공부해 온 한양대학교 금융공학회입니다.</p>
       <div class="hero__cta">
-        <a class="btn btn--on-dark btn--primary btn--l" href="/curriculum">팀·커리큘럼 보기 <svg class="icon btn__icon btn__icon--trailing"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--on-dark btn--primary btn--l" href="/curriculum">Curriculum <svg class="icon btn__icon btn__icon--trailing"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
@@ -1204,7 +1204,6 @@
     <div class="container">
       <div class="reports__head">
         <div class="lead-col">
-          <p class="label">Latest Reports</p>
           <h2 class="statement" id="reportsTitle"><strong>Reports</strong></h2>
         </div>
         <a class="btn btn--text" href="/reports"><span class="btn__label">More Reports</span><svg class="icon btn__icon btn__icon--trailing"><use href="#i-arrow"/></svg></a>

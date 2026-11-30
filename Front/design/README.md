@@ -11,7 +11,7 @@
 | `design-system/tokens.css` | 색·글꼴·간격 값(CSS 변수). **모든 화면은 이 값만 사용** |
 | `design-system/components.css` | 버튼·헤더·메뉴·카드·배지·빈 상태 등 공통 컴포넌트 |
 | `design-system/catalog.html` | 컴포넌트 모음 페이지 (브라우저로 열어서 확인) |
-| `mockup/home.html` | **사이트 전체 시안 (11/27 최신, 내부 버전 v90)** — 한 파일 안에 모든 페이지. 브라우저로 열기 |
+| `mockup/home.html` | **사이트 전체 시안 (11/27 최신, 내부 버전 v92)** — 한 파일 안에 모든 페이지. 브라우저로 열기 |
 | `mockup/img/` | 시안 사진: 페이지 머리 사진(코덱스 생성, 사람 없음) · 진출 기관 로고(`logos_clean/`) · 39기 임원진 사진(`members/`) · 팀 결과물(`works/`) |
 
 ## 시안 보는 법
