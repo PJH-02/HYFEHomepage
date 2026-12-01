@@ -1,21 +1,21 @@
-name: Sync Upstream Front
+name: Sync Upstream to Fork
 
 on:
-  schedule:
-    - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       upstream_branch:
-        description: "Upstream branch to sync Front/ from"
+        description: "Upstream branch to sync from"
         required: false
         type: string
         default: "main"
+  schedule:
+    - cron: "0 */6 * * *"
 
 permissions:
   contents: read
 
 concurrency:
-  group: sync-upstream-front
+  group: sync-upstream
   cancel-in-progress: false
 
 jobs:
@@ -28,6 +28,7 @@ jobs:
     outputs:
       status: ${{ steps.sync.outputs.status }}
       upstream_sha: ${{ steps.sync.outputs.upstream_sha }}
+      pr_number: ${{ steps.pr.outputs.pr_number }}
       pr_created: ${{ steps.pr.outputs.pr_created }}
     steps:
       - uses: actions/checkout@v4
@@ -36,15 +37,15 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.SYNC_PR_TOKEN || github.token }}
 
-      - name: Sync Front/ from upstream
+      - name: Sync repository from upstream
         id: sync
         env:
           UPSTREAM_URL: https://github.com/Sunnyhan5651/HYFE_Homepage.git
           UPSTREAM_BRANCH: ${{ inputs.upstream_branch || 'main' }}
           BASE_BRANCH: main
-          SYNC_BRANCH: sync/upstream-front
+          SYNC_BRANCH: sync/upstream-main
           REMOTE_NAME: origin
-        run: bash .github/scripts/sync-upstream-front.sh
+        run: bash .github/scripts/sync-upstream.sh
 
       - name: Push sync branch and open or update PR
         id: pr
@@ -57,28 +58,31 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$SYNC_STATUS" = "synced" ]; then
-            git push --force-with-lease origin sync/upstream-front
+            git push --force-with-lease origin sync/upstream-main
           fi
 
-          EXISTING_PR="$(gh pr list --head sync/upstream-front --base main --state open --json number --jq '.[0].number // ""')"
-          TITLE="sync(front): update Front from upstream (${UPSTREAM_BRANCH}@${UPSTREAM_SHA:0:7})"
+          EXISTING_PR="$(gh pr list --head sync/upstream-main --base main --state open --json number --jq '.[0].number // ""')"
+          TITLE="sync(upstream): sync ${UPSTREAM_BRANCH}@${UPSTREAM_SHA:0:7} into fork main"
           BODY=$(cat <<EOF
-          Automated synchronization of \`Front/\` from upstream \`Sunnyhan5651/HYFE_Homepage\`.
+          Automated full-repository synchronization from upstream \`Sunnyhan5651/HYFE_Homepage\`.
 
           - **Upstream branch:** \`${UPSTREAM_BRANCH}\`
           - **Upstream commit:** \`${UPSTREAM_SHA}\`
-          - **Synced path:** \`Front/\` only (\`Back/\`, workflows, and deployment config untouched)
-          - **Auto-merge:** Disabled (requires review and merge into \`main\`)
+          - **Scope:** Full repository (\`Front/\`, \`Back/\`, and all tracked paths)
+          - **Auto-merge:** Enabled automatically after \`Back CI\` passes
           EOF
           )
 
           if [ -z "$EXISTING_PR" ]; then
-            gh pr create --base main --head sync/upstream-front --title "$TITLE" --body "$BODY"
+            PR_URL="$(gh pr create --base main --head sync/upstream-main --title "$TITLE" --body "$BODY")"
+            PR_NUMBER="${PR_URL##*/}"
+            echo "pr_number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
             echo "pr_created=true" >> "$GITHUB_OUTPUT"
-          elif [ "$SYNC_STATUS" = "synced" ]; then
-            gh pr edit "$EXISTING_PR" --title "$TITLE" --body "$BODY"
-            echo "pr_created=false" >> "$GITHUB_OUTPUT"
           else
+            if [ "$SYNC_STATUS" = "synced" ]; then
+              gh pr edit "$EXISTING_PR" --title "$TITLE" --body "$BODY"
+            fi
+            echo "pr_number=${EXISTING_PR}" >> "$GITHUB_OUTPUT"
             echo "pr_created=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -87,4 +91,20 @@ jobs:
     if: github.repository == 'PJH-02/HYFEHomepage' && (needs.sync.outputs.status == 'synced' || needs.sync.outputs.pr_created == 'true')
     uses: ./.github/workflows/ci.yml
     with:
-      ref: sync/upstream-front
+      ref: sync/upstream-main
+
+  auto_merge:
+    needs: [sync, verify]
+    if: github.repository == 'PJH-02/HYFEHomepage' && needs.verify.result == 'success' && needs.sync.outputs.pr_number != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.SYNC_PR_TOKEN || github.token }}
+      PR_NUMBER: ${{ needs.sync.outputs.pr_number }}
+    steps:
+      - name: Auto-merge verified sync PR into main
+        run: |
+          set -euo pipefail
+          gh pr merge "$PR_NUMBER" --merge --delete-branch || gh pr merge "$PR_NUMBER" --auto --merge --delete-branch
