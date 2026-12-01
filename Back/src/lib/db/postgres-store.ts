@@ -53,6 +53,10 @@ export async function resetLocalFixtureDatabase(database: DemoDatabase): Promise
   }
 
   await transaction(async (client) => {
+    await client.query("DELETE FROM password_reset_tokens");
+    await client.query("DELETE FROM member_profiles");
+    await client.query("DELETE FROM schedule_events");
+    await client.query("DELETE FROM request_rate_limits");
     await client.query("DELETE FROM audit_logs");
     await client.query("DELETE FROM attachments");
     await client.query("DELETE FROM recruitment_assets");

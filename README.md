@@ -21,6 +21,8 @@ npm run dev
 
 ```bash
 npm ci
+npm run sync:design
+npm run verify:design
 npm run seed
 npm run typecheck
 npm test
@@ -29,4 +31,4 @@ npm run smoke
 npm run smoke:http
 ```
 
-배포 및 통합 단계는 [통합 계획](docs/integration-plan.md)과 [PR1 인프라 체크리스트](docs/pr1-infrastructure.md)를 참고하세요.
+직접 진행할 Vercel·Neon·Blob 설정과 전환 순서는 [수동 설정 안내](docs/manual-cloud-setup.md), 코드 검증 결과는 [통합 검증 기록](docs/integration-acceptance.md)을 참고하세요. 원본 `Front/`는 변경하지 않으며 `npm run sync:design`으로 실행 앱에 동기화합니다.

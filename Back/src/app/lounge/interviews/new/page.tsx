@@ -19,13 +19,14 @@ export default async function NewInterviewPage() {
           <p className="sectionLead">외부 공유가 가능한 범위에서 전형 흐름과 준비 포인트를 작성해 주세요.</p>
         </div>
         <PostEditor
-          endpoint="/api/member/interviews"
+          endpoint="/api/lounge/interviews"
           categoryOptions={INTERVIEW_CATEGORY_OPTIONS}
           categoryLabel="직무"
           companyTypeOptions={INTERVIEW_COMPANY_TYPE_OPTIONS}
           initialCategory="research"
           initialCompanyType="securities-firm"
           allowAttachments={false}
+          interviewMetadata={{}}
         />
       </div>
     </main>

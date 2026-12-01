@@ -8,7 +8,7 @@
 
 Node.js 22.x가 필요합니다. `.env.example`은 로컬 전용 예시이며 실제 비밀값을 포함하지 않습니다. 로컬 어댑터를 명시하려면 `.env.local`에 `HYFE_DB_ADAPTER=local`, `HYFE_STORAGE_ADAPTER=local`을 설정하세요. 이 설정은 운영에서 사용하지 않습니다.
 
-운영(Neon)에서는 `DATABASE_URL`이 필수이며, 없으면 앱이 로컬 데모 DB로 조용히 대체하지 않고 시작 시 실패합니다. 운영 마이그레이션은 자동 실행하지 않으며 `npm run migrate`로만 적용합니다. `saveDemoDatabase()`는 로컬/테스트 픽스처 초기화 전용이며 원격 어댑터가 선택되면 거부합니다.
+운영(Neon)에서는 `DATABASE_URL`이 필수이며, 없으면 앱이 로컬 데모 DB로 조용히 대체하지 않고 시작 시 실패합니다. 요청 처리 중에는 운영 마이그레이션을 실행하지 않습니다. Vercel의 `npm run vercel-build`가 `npm run migrate`를 먼저 실행하고 앱을 빌드합니다. `saveDemoDatabase()`는 로컬/테스트 픽스처 초기화 전용이며 원격 어댑터가 선택되면 거부합니다. 직접 진행할 설정과 DB 공유 전환 절차는 [수동 설정 안내](../docs/manual-cloud-setup.md)를 참고하세요.
 
 ## Setup
 
@@ -43,6 +43,8 @@ These seeded accounts are for local development only; they are not production cr
 ## Verification
 
 ```bash
+npm run sync:design
+npm run verify:design
 npm run seed
 npm run typecheck
 npm test

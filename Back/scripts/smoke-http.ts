@@ -35,18 +35,18 @@ async function request(path: string, expectedStatus: number, redirect: RequestRe
 }
 
 try {
-  const deadline = Date.now() + 45_000;
+  const deadline = Date.now() + 120_000;
   let ready = false;
   while (Date.now() < deadline) {
     if (spawnError) throw new Error(`Could not start Next server: ${spawnError.message}`);
     if (server.exitCode !== null) throw new Error(`Next server exited early (${server.exitCode}).\n${output}`);
     try {
-      const response = await fetch(baseUrl, { redirect: "manual", signal: AbortSignal.timeout(1_500) });
+      const response = await fetch(baseUrl, { redirect: "manual", signal: AbortSignal.timeout(5_000) });
       if (response.status === 200) { ready = true; break; }
     } catch { /* server is not listening yet */ }
     await delay(500);
   }
-  if (!ready) throw new Error(`Next server did not become ready within 45 seconds.\n${output}`);
+  if (!ready) throw new Error(`Next server did not become ready within 120 seconds.\n${output}`);
   for (const path of ["/", "/about", "/login", "/reports"]) await request(path, 200);
   await request("/api/member/interviews", 401, "manual");
   await request("/api/member/notices", 401, "manual");

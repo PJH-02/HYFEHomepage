@@ -55,14 +55,15 @@ describe("ordered SQL migrations", () => {
     try {
       const { client, transaction } = createHarness(db);
       const first = await runMigrations(transaction, loadMigrations(), { advisoryLock: false });
-      expect(first.applied).toEqual(["0001_baseline"]);
+      const versions = loadMigrations().map((migration) => migration.version);
+      expect(first.applied).toEqual(versions);
 
       const second = await runMigrations(transaction, loadMigrations(), { advisoryLock: false });
       expect(second.applied).toEqual([]);
-      expect(second.skipped).toEqual(["0001_baseline"]);
+      expect(second.skipped).toEqual(versions);
 
       const ledger = await client.query<{ version: string }>("SELECT version FROM schema_migrations ORDER BY version");
-      expect(ledger.rows.map((row) => row.version)).toEqual(["0001_baseline"]);
+      expect(ledger.rows.map((row) => row.version)).toEqual(versions);
     } finally {
       await db.close();
     }

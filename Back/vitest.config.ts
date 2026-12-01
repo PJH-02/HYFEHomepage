@@ -6,6 +6,8 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     fileParallelism: false,
+    // Cold PGlite/WASM initialization on mounted Windows checkouts can exceed 5s.
+    testTimeout: 30_000,
   },
   resolve: {
     alias: {

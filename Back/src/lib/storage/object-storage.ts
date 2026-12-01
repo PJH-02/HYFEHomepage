@@ -8,9 +8,13 @@ export type ObjectBody = Buffer | ReadableStream<Uint8Array>;
 export function shouldUseBlobStorage(): boolean {
   const adapter = process.env.HYFE_STORAGE_ADAPTER?.trim().toLowerCase();
   if (adapter && adapter !== "local" && adapter !== "blob") throw new Error("HYFE_STORAGE_ADAPTER must be local or blob");
-  if (adapter === "local" || (process.env.NODE_ENV === "test" && adapter !== "blob")) return false;
+  if (adapter === "local") {
+    if (process.env.VERCEL === "1") throw new Error("Vercel requires Blob; refusing to use ephemeral local file storage");
+    return false;
+  }
+  if (process.env.NODE_ENV === "test" && adapter !== "blob") return false;
   const configured = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim() || (process.env.VERCEL_OIDC_TOKEN?.trim() && process.env.BLOB_STORE_ID?.trim()));
-  if (!configured && (adapter === "blob" || process.env.NODE_ENV === "production")) {
+  if (!configured && (adapter === "blob" || process.env.NODE_ENV === "production" || process.env.VERCEL === "1")) {
     throw new Error("Blob credentials are required; refusing to store production files on the local filesystem");
   }
   return configured;
@@ -44,7 +48,7 @@ export async function writeObject(storage: ObjectStorageClass, key: string, cont
   const body = typeof contents === "string" ? contents : Buffer.from(contents);
   const { put } = await import("@vercel/blob");
   await put(key, body, {
-    access: blobAccess(),
+    access: storage === "private" ? "private" : blobAccess(),
     allowOverwrite: true,
   });
 }
@@ -64,7 +68,7 @@ export async function readObjectBody(storage: ObjectStorageClass, key: string): 
 
   const { get } = await import("@vercel/blob");
   const result = await get(key, {
-    access: blobAccess(),
+    access: storage === "private" ? "private" : blobAccess(),
     useCache: false,
   });
   if (!result || result.statusCode !== 200 || !result.stream) throw new Error(`blob object not found: ${key}`);

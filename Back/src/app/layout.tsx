@@ -1,19 +1,78 @@
-import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { SiteChrome } from "@/components/layout/SiteChrome";
+import { getSessionUser } from "@/lib/auth/session";
+import { hasRoleAtLeast, type Role } from "@/lib/authorization/roles";
+import { isFrontendPath, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
 
-export const metadata: Metadata = {
-  title: "HYFE | 한양대학교 금융공학회",
-  description: "한양대학교 금융공학회 HYFE 공식 로컬 데모 웹사이트입니다.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const pathname = normalizeAuthoredPath((await headers()).get("x-hyfe-pathname") ?? "/");
+  const titles: Record<string, string> = {
+    "/": "HYFE 한양금융공학회",
+    "/about": "About", "/history": "History", "/curriculum": "Curriculum", "/alumni": "Alumni",
+    "/member": "Member", "/reports": "Reports", "/recruiting": "Recruiting", "/login": "Login",
+    "/signup": "Join", "/find-id": "Find ID", "/find-password": "Find Password", "/reset-password": "Reset Password",
+    "/member/edit": "My Profile", "/lounge": "Schedule", "/lounge/schedule": "Schedule",
+    "/lounge/interviews": "Interviews", "/lounge/case-study": "Case Study", "/admin": "Admin",
+  };
+  return {
+    title: (titles[pathname] ?? "HYFE 한양금융공학회") + (pathname === "/" ? "" : " | HYFE 한양금융공학회"),
+    description: "한양대학교 금융공학회 HYFE 공식 홈페이지입니다.",
+  };
+}
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const pathname = normalizeAuthoredPath((await headers()).get("x-hyfe-pathname") ?? "/");
+  const frontend = isFrontendPath(pathname);
+  const user = frontend ? await getSessionUser() : null;
+  const requiredRole = REQUIRED_ROUTE_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
+  const denied = Boolean(requiredRole && user && !hasRoleAtLeast(user.role, requiredRole));
+  const routeClass = frontend ? bodyClassForPath(pathname, user?.role, denied) : "";
   return (
     <html lang="ko">
-      <body>
-        <SiteChrome>{children}</SiteChrome>
+      <head>
+        {frontend ? <>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+          <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+          <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+          <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+          <link rel="stylesheet" href="/design/design-system/tokens.css" />
+          <link rel="stylesheet" href="/design/design-system/components.css" />
+          <link rel="stylesheet" href="/design/mockup/home.css" />
+        </> : <link rel="stylesheet" href="/legacy/app/globals.css" />}
+      </head>
+      <body className={frontend ? routeClass : undefined}>
+        {frontend ? children : <SiteChrome>{children}</SiteChrome>}
       </body>
     </html>
   );
+}
+
+const REQUIRED_ROUTE_ROLE: Record<string, Role> = {
+  "/member/edit": "MEMBER",
+  "/lounge": "MEMBER",
+  "/lounge/schedule": "MEMBER",
+  "/lounge/case-study": "MEMBER",
+  "/lounge/interviews": "MEMBER",
+  "/admin": "ADMIN",
+};
+
+function bodyClassForPath(pathname: string, role?: "VISITOR" | "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN", denied = false): string {
+  const classes = ["js"];
+  if (role && hasRoleAtLeast(role, "MEMBER")) classes.push("is-member");
+  if (role === "ADMIN") classes.push("is-admin");
+  if (pathname !== "/") classes.push("is-route");
+  if (pathname === "/about") classes.push("is-about");
+  if (pathname === "/alumni") classes.push("is-alumni");
+  if (pathname === "/member") classes.push("is-memberpage");
+  const routeClasses: Record<string, string> = {
+    "/signup": "is-signup", "/login": "is-login", "/find-id": "is-findid", "/find-password": "is-findpw",
+    "/reset-password": "is-findpw", "/lounge": "is-sch", "/lounge/schedule": "is-sch", "/lounge/case-study": "is-cs",
+    "/lounge/interviews": "is-iv", "/reports": "is-rpt", "/admin": "is-adminpage", "/member/edit": "is-edit",
+    "/curriculum": "is-cur", "/history": "is-hist", "/recruiting": "is-rec",
+  };
+  if (!denied && routeClasses[pathname]) classes.push(routeClasses[pathname]);
+  return classes.join(" ");
 }

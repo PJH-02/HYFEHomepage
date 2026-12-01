@@ -1,0 +1,532 @@
+function installLiveAdapters() {
+  const bootstrap = window.__HYFE_BOOTSTRAP || {};
+  if (bootstrap.accessDenied) {
+    const gate = document.getElementById('pageGate');
+    if (gate) {
+      gate.hidden = false;
+      const label = gate.querySelector('span');
+      if (label) label.textContent = bootstrap.accessDenied;
+    }
+  }
+  const request = async (url, options = {}) => {
+    const response = await fetch(url, { credentials: 'same-origin', ...options });
+    let payload = {};
+    try { payload = await response.json(); } catch {}
+    if (!response.ok) throw new Error(payload.message || payload.error || '요청을 처리하지 못했습니다.');
+    return payload;
+  };
+  const json = (body) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const showResult = (id, message, error = false) => {
+    const box = document.getElementById(id);
+    if (!box) { if (error) window.alert(message); return; }
+    box.hidden = !message;
+    box.textContent = message || '';
+    box.classList.toggle('is-error', error);
+  };
+  const fieldMessage = (form, name, message) => {
+    const field = form.querySelector('[data-f="' + name + '"]');
+    if (!field) return;
+    const helper = field.querySelector('.field__helper');
+    field.classList.toggle('is-error', Boolean(message));
+    if (helper) { helper.hidden = !message; helper.textContent = message || ''; }
+  };
+  const validEmail = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
+
+  const login = document.getElementById('loginForm');
+  const loginGate = document.getElementById('loginGate');
+  const gateStatus = new URLSearchParams(location.search).get('status');
+  if (loginGate && (window.__HYFE_BOOTSTRAP?.session?.role === 'PENDING_USER' || new URLSearchParams(location.search).get('gate') === '1' || gateStatus === 'forbidden')) {
+    loginGate.hidden = false;
+    const label = loginGate.querySelector('span');
+    if (window.__HYFE_BOOTSTRAP?.session?.role === 'PENDING_USER' && label) label.textContent = '관리자 승인 후 로그인할 수 있습니다.';
+    else if (gateStatus === 'forbidden' && label) label.textContent = '이 페이지를 볼 권한이 없습니다.';
+  }
+  if (login) login.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const loginId = document.getElementById('lgId').value.trim();
+    const password = document.getElementById('lgPw').value;
+    fieldMessage(login, 'lgId', loginId ? '' : '아이디를 입력하세요.');
+    fieldMessage(login, 'lgPw', password ? '' : '비밀번호를 입력하세요.');
+    if (!loginId || !password) return;
+    try {
+      const result = await request('/api/auth/login', json({ loginId, password, keep: document.getElementById('lgKeep').checked }));
+      if (result.user?.role === 'PENDING_USER') {
+        if (loginGate) {
+          loginGate.hidden = false;
+          const label = loginGate.querySelector('span');
+          if (label) label.textContent = '관리자 승인 후 로그인할 수 있습니다.';
+        }
+        return;
+      }
+      const rawNext = new URLSearchParams(location.search).get('next') || '/';
+      const target = rawNext.startsWith('/') && !rawNext.startsWith('//') ? new URL(rawNext, location.origin) : new URL('/', location.origin);
+      location.assign(target.origin === location.origin ? target.href : '/');
+    } catch (error) { showResult('loginResult', error.message, true); }
+  });
+
+  const findId = document.getElementById('findIdForm');
+  if (findId) findId.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const name = document.getElementById('fiName').value.trim();
+    const email = document.getElementById('fiMail').value.trim();
+    fieldMessage(findId, 'fiName', name ? '' : '이름을 입력하세요.');
+    fieldMessage(findId, 'fiMail', validEmail(email) ? '' : '이메일 주소를 확인하세요.');
+    if (!name || !validEmail(email)) return;
+    try {
+      const result = await request('/api/auth/find-id', json({ name, email }));
+      showResult('fiResult', result.message || '입력한 정보와 일치하는 계정이 없거나 안내를 보낼 수 없습니다.');
+    } catch (error) { showResult('fiResult', error.message, true); }
+  });
+
+  const findPassword = document.getElementById('findPwForm');
+  if (findPassword) findPassword.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const loginId = document.getElementById('fpId').value.trim();
+    const email = document.getElementById('fpMail').value.trim();
+    fieldMessage(findPassword, 'fpId', loginId ? '' : '아이디를 입력하세요.');
+    fieldMessage(findPassword, 'fpMail', validEmail(email) ? '' : '이메일 주소를 확인하세요.');
+    if (!loginId || !validEmail(email)) return;
+    try {
+      const result = await request('/api/auth/password-reset/request', json({ loginId, email }));
+      showResult('fpResult', result.message || '비밀번호 재설정 안내를 요청했습니다.');
+    } catch (error) { showResult('fpResult', error.message, true); }
+  });
+  const resetPassword = document.getElementById('resetPwForm');
+  if (resetPassword) resetPassword.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const password = document.getElementById('rpPassword').value;
+    const confirmation = document.getElementById('rpPasswordConfirm').value;
+    const valid = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
+    fieldMessage(resetPassword, 'rpPassword', valid ? '' : '영문 · 숫자를 섞어 8자 이상으로 입력하세요.');
+    fieldMessage(resetPassword, 'rpPasswordConfirm', confirmation && confirmation === password ? '' : '비밀번호가 서로 다릅니다.');
+    if (!valid || confirmation !== password) return;
+    const token = new URLSearchParams(location.search).get('token') || '';
+    try {
+      const result = await request('/api/auth/password-reset/confirm', json({ token, password, passwordConfirm: confirmation }));
+      showResult('rpResult', result.message || '비밀번호를 변경했습니다.');
+    } catch (error) { showResult('rpResult', error.message, true); }
+  });
+
+  const signup = document.getElementById('signupForm');
+  const idCheck = document.getElementById('suIdCheck');
+  let checkedLoginId = '';
+  if (idCheck && signup) idCheck.addEventListener('click', async () => {
+    const input = document.getElementById('suId');
+    const loginId = input.value.trim();
+    if (!/^[A-Za-z0-9]{4,16}$/.test(loginId)) {
+      fieldMessage(signup, 'suId', '영문 · 숫자 4~16자로 입력하세요.');
+      checkedLoginId = '';
+      return;
+    }
+    idCheck.disabled = true;
+    try {
+      const result = await request('/api/auth/check-login-id?' + new URLSearchParams({ loginId }));
+      checkedLoginId = result.available ? loginId : '';
+      fieldMessage(signup, 'suId', result.available ? '' : '이미 쓰는 아이디입니다. 다른 아이디를 입력하세요.');
+      const field = signup.querySelector('[data-f="suId"]');
+      field.classList.toggle('is-ok', Boolean(result.available));
+      field.querySelector('.field__helper').textContent = result.available ? '쓸 수 있는 아이디입니다.' : '이미 쓰는 아이디입니다. 다른 아이디를 입력하세요.';
+    } catch (error) { fieldMessage(signup, 'suId', error.message); }
+    finally { idCheck.disabled = false; }
+  });
+  const suId = document.getElementById('suId');
+  if (suId) suId.addEventListener('input', () => { checkedLoginId = ''; const field = signup.querySelector('[data-f="suId"]'); field.classList.remove('is-ok'); });
+  if (signup) signup.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const name = document.getElementById('suName').value.trim();
+    const cohort = document.getElementById('suGen').value;
+    const team = document.getElementById('suTeam').value;
+    const loginId = document.getElementById('suId').value.trim();
+    const password = document.getElementById('suPw').value;
+    const passwordConfirm = document.getElementById('suPw2').value;
+    const email = document.getElementById('suMail').value.trim();
+    const checks = [
+      ['suName', name ? '' : '이름을 입력하세요.'],
+      ['suGen', cohort ? '' : '입회 기수를 고르세요.'],
+      ['suTeam', team ? '' : '팀을 고르세요.'],
+      ['suId', checkedLoginId === loginId ? '' : '아이디 중복 확인을 눌러 주세요.'],
+      ['suPw', password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password) ? '' : '영문 · 숫자를 섞어 8자 이상으로 입력하세요.'],
+      ['suPw2', passwordConfirm && passwordConfirm === password ? '' : '비밀번호가 서로 다릅니다.'],
+      ['suMail', validEmail(email) ? '' : '이메일 주소를 확인하세요.'],
+    ];
+    checks.forEach(([key, message]) => fieldMessage(signup, key, message));
+    const privacyConsent = document.getElementById('suAgree').checked;
+    const consentError = document.getElementById('suAgreeErr');
+    consentError.hidden = privacyConsent;
+    consentError.textContent = privacyConsent ? '' : '개인정보 수집 · 이용에 동의해야 신청할 수 있습니다.';
+    if (checks.some(([, message]) => message) || !privacyConsent) return;
+    try {
+      await request('/api/auth/signup', json({ name, cohort: Number(cohort), team, loginId, password, passwordConfirm, email, privacyConsent }));
+      showResult('suResult', '가입 신청을 받았습니다. 관리자가 확인한 뒤 승인 여부를 안내합니다.');
+      signup.querySelectorAll('input:not([type=checkbox]), select, .auth-check').forEach((element) => { element.disabled = true; });
+      signup.querySelector('.auth-submit').disabled = true;
+    } catch (error) { showResult('suResult', error.message, true); }
+  });
+
+  document.addEventListener('click', async (event) => {
+    const link = event.target.closest('a[href="/logout"]');
+    if (!link) return;
+    event.preventDefault();
+    try { await request('/api/auth/logout', { method: 'POST' }); } catch {}
+    const protectedPath = location.pathname.startsWith('/lounge') || location.pathname.startsWith('/member/edit') || location.pathname === '/admin';
+    location.assign(protectedPath ? '/' : location.href);
+  }, true);
+
+  if (typeof APPLY !== 'undefined' && typeof apBody !== 'undefined') {
+    apBody.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-ap]');
+      if (!button) return;
+      button.disabled = true;
+      const action = button.dataset.ap === 'ok' ? 'approve' : 'reject';
+      try { await request('/api/admin/users/' + encodeURIComponent(button.dataset.id) + '/' + action, { method: 'POST' }); location.reload(); }
+      catch (error) { button.disabled = false; showResult('adminResult', error.message, true); }
+    });
+  }
+  if (typeof rptBody !== 'undefined') rptBody.addEventListener('change', async (event) => {
+    const select = event.target.closest('.rpt-scope');
+    if (!select) return;
+    select.disabled = true;
+    try {
+      await request('/api/admin/reports/' + encodeURIComponent(select.dataset.no) + '/visibility', { ...json({ visibility: select.value === 'public' ? 'PUBLIC' : 'PRIVATE' }), method: 'PATCH' });
+      const record = RPT.find((row) => String(row.id ?? row.no) === select.dataset.no);
+      if (record) record.scope = select.value;
+    } catch (error) { const empty = document.getElementById('rptEmpty'); if (empty) { empty.hidden = false; empty.textContent = error.message; } renderRpt(); }
+    finally { select.disabled = false; }
+  });
+  installSearchFormGuards();
+  populateHomeReports();
+  const profileReady = installProfileEditor();
+  applyConfiguredBanners();
+  window.__HYFE_DATA_READY = Promise.all([profileReady, installLiveBoardSearch(), installLiveSchedule(), installLiveReportSearch()]);
+}
+
+function applyConfiguredBanners() {
+  const targets = { home: ['hero'], about: ['aboutHero'], curriculum: ['curHero'], history: ['histHero'], reports: ['rptHero'], alumni: ['alumniHero'], recruiting: ['recHero'], 'member-team': ['memberHero'], 'interview-review': ['ivHero'], auth: ['loginHero', 'signupHero', 'findIdHero', 'findPwHero'], admin: ['adminHero'] };
+  const rules = [];
+  for (const banner of window.__HYFE_BOOTSTRAP?.bannerOverrides || []) {
+    const opacity = Number(banner.overlayOpacity);
+    for (const id of targets[banner.pageKey] || []) {
+      const element = document.getElementById(id);
+      if (!element) continue;
+      if (banner.altText) element.setAttribute('aria-description', String(banner.altText));
+      if (Number.isFinite(opacity)) rules.push('#' + id + '::after{opacity:' + Math.min(0.9, Math.max(0, opacity)).toFixed(3) + '!important}');
+    }
+  }
+  if (rules.length) {
+    const style = document.createElement('style');
+    style.dataset.hyfeBanners = 'configured';
+    style.textContent = rules.join('\n');
+    document.head.append(style);
+  }
+}
+
+function installSearchFormGuards() {
+  ['ivQ', 'csQ'].forEach((id) => {
+    const input = document.getElementById(id);
+    const form = input && input.closest('form');
+    if (form) form.addEventListener('submit', (event) => event.preventDefault());
+  });
+}
+
+function populateHomeReports() {
+  if (typeof RPT === 'undefined') return;
+  const grid = document.getElementById('reportGrid');
+  if (!grid) return;
+  const reports = RPT.filter((row) => row.scope === 'public').slice(0, 4);
+  document.body.classList.toggle('has-reports', reports.length > 0);
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  grid.innerHTML = reports.map((row) => {
+    const id = encodeURIComponent(String(row.id || row.no));
+    const filename = (String(row.co || '') + ' ' + String(row.title || '')).replace(/[\\/:*?"<>|]/g, '');
+    return '<article class="report-card"><div class="report-card__top"><span class="badge badge--team">' + escapeHtml(row.team) + '</span><span class="report-card__term">' + escapeHtml(row.gen == null ? '기수 미등록' : row.gen + '기') + '</span></div>' +
+      '<p class="report-card__company">' + escapeHtml(row.co) + '</p><h3 class="report-card__title"><a href="/reports/' + id + '">' + escapeHtml(row.title) + '</a></h3>' +
+      '<div class="report-card__foot"><span class="num">' + escapeHtml(row.at) + '</span><a class="report-card__pdf" href="/api/reports/' + id + '/download" download="' + escapeHtml(filename) + '.pdf" data-pdf><svg class="icon"><use href="#i-file"/></svg>PDF</a></div></article>';
+  }).join('');
+}
+
+function installProfileEditor() {
+  if (location.pathname !== '/member/edit') return;
+  const form = document.getElementById('editForm');
+  if (!form) return;
+  const bootstrap = window.__HYFE_BOOTSTRAP || {};
+  const admin = document.body.classList.contains('is-admin');
+  let profileId = bootstrap.session && bootstrap.session.id;
+  let selectedProfile = null;
+  let photoPreview = '';
+  const api = async (url, options = {}) => {
+    const response = await fetch(url, { credentials: 'same-origin', ...options });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.message || payload.error || '요청을 처리하지 못했습니다.');
+    return payload.profile || payload;
+  };
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fillCard = (profile) => {
+    const card = document.getElementById('editCard');
+    if (!card) return;
+    const photo = profile.photoUrl || photoPreview;
+    card.innerHTML = '<div class="person__photo">' + (photo ? '<img src="' + escapeHtml(photo) + '" alt="">' : '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="38" r="22"/><path d="M8 110c4-26 22-40 42-40s38 14 42 40z"/></svg>') +
+      '</div><div class="person__info"><p class="person__name">' + escapeHtml(profile.name) + '</p><p class="person__gen">' + escapeHtml(profile.cohort ?? '') + '기</p><p class="person__role">' + escapeHtml(profile.roleTitle || '') + '</p><p class="person__dept">' + escapeHtml(profile.department || '') + '</p>' +
+      careerHtml(profile.careers) + '</div>';
+  };
+  const careerHtml = (careers) => {
+    if (!Array.isArray(careers)) return '';
+    const full = careers.filter((item) => item.type === 'full');
+    const intern = careers.filter((item) => item.type === 'intern');
+    return '<div class="person__careers">' + [['full', '정규직', full], ['intern', '인턴', intern]].map(([type, label, rows]) =>
+      rows.length ? '<p class="pc__k">' + label + '</p><ul>' + rows.map((item) => '<li>' + escapeHtml(item.org) + '</li>').join('') + '</ul>' : '').join('') + '</div>';
+  };
+  const careerRow = (career = { org: '', type: 'intern' }) => '<div class="career-row"><input class="field__control" value="' + escapeHtml(career.org) + '" placeholder="예: 한국투자파트너스 투자지원실" aria-label="기관 · 부서"><select class="field__control" aria-label="구분"><option value="intern"' + (career.type === 'intern' ? ' selected' : '') + '>인턴</option><option value="full"' + (career.type === 'full' ? ' selected' : '') + '>정규직</option></select><button type="button" aria-label="이 경력 삭제">×</button></div>';
+  const readCareers = () => [...document.querySelectorAll('#eCareers .career-row')].map((row) => ({
+    org: row.querySelector('input').value.trim(),
+    type: row.querySelector('select').value,
+  })).filter((career) => career.org);
+  const preview = () => {
+    if (!selectedProfile) return;
+    fillCard({ ...selectedProfile, name: document.getElementById('eName').value, cohort: document.getElementById('eGen').value, roleTitle: document.getElementById('eRole').value, department: document.getElementById('eDept').value, careers: readCareers() });
+  };
+  const loadProfile = async () => {
+    if (!profileId) return;
+    const base = admin ? '/api/admin/profiles/' + encodeURIComponent(profileId) : '/api/profile/me';
+    try {
+      selectedProfile = await api(base);
+      if (!selectedProfile || !selectedProfile.id) {
+        selectedProfile = {
+          id: profileId || '', userId: bootstrap.session?.id || '',
+          name: bootstrap.session?.name || '', cohort: bootstrap.session?.cohort ?? '',
+          roleTitle: '', department: '', careers: [], photoUrl: '', publicConsentAt: null,
+        };
+      }
+      document.getElementById('eName').value = selectedProfile.name || '';
+      document.getElementById('eGen').value = selectedProfile.cohort ?? '';
+      document.getElementById('eRole').value = selectedProfile.roleTitle || '';
+      document.getElementById('eDept').value = selectedProfile.department || '';
+      document.getElementById('eConsent').checked = Boolean(selectedProfile.publicConsentAt ?? selectedProfile.publicConsent);
+      const careers = document.getElementById('eCareers');
+      careers.innerHTML = (selectedProfile.careers || []).map(careerRow).join('');
+      document.getElementById('eGen').disabled = !admin;
+      document.getElementById('eRole').disabled = !admin;
+      fillCard(selectedProfile);
+    } catch (error) {
+      const saved = document.getElementById('eSaved');
+      saved.hidden = false;
+      saved.textContent = error.message;
+      saved.classList.add('is-error');
+    }
+  };
+  const selector = document.getElementById('eWho');
+  if (selector) {
+    selector.closest('.field')?.classList.toggle('admin-only', !admin);
+    const profiles = bootstrap.profiles || [];
+    selector.innerHTML = profiles.map((profile) => '<option value="' + escapeHtml(profile.id) + '">' + escapeHtml(profile.name) + '</option>').join('');
+    const requestedProfile = new URLSearchParams(location.search).get('profile');
+    if (admin && profiles.length) profileId = profiles.find((profile) => profile.id === requestedProfile)?.id || profiles[0].id;
+    selector.value = profileId || '';
+    selector.addEventListener('change', () => { profileId = selector.value; photoPreview = ''; void loadProfile(); });
+  }
+  document.getElementById('eAdd')?.addEventListener('click', () => { document.getElementById('eCareers').insertAdjacentHTML('beforeend', careerRow()); preview(); });
+  document.getElementById('eCareers')?.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button) { button.closest('.career-row').remove(); preview(); }
+  });
+  form.addEventListener('input', preview);
+  document.getElementById('ePhoto')?.addEventListener('change', () => {
+    const file = document.getElementById('ePhoto').files[0];
+    if (!file) return;
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    photoPreview = URL.createObjectURL(file);
+    preview();
+  });
+  const cropPhoto = async (file) => {
+    const image = await createImageBitmap(file);
+    const width = Math.min(900, image.width, Math.round(image.height * 3 / 4));
+    const height = Math.min(1200, image.height, Math.round(image.width * 4 / 3));
+    const cropWidth = Math.min(image.width, Math.round(height * 3 / 4));
+    const cropHeight = Math.min(image.height, Math.round(width * 4 / 3));
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 1200;
+    const sx = Math.max(0, (image.width - cropWidth) / 2);
+    const sy = Math.max(0, (image.height - cropHeight) / 2);
+    canvas.getContext('2d').drawImage(image, sx, sy, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+    image.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('사진은 2MB 이하로 선택하세요.');
+    return new File([blob], 'profile.jpg', { type: 'image/jpeg' });
+  };
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const saved = document.getElementById('eSaved');
+    saved.hidden = true;
+    saved.classList.remove('is-error');
+    const payload = {
+      name: document.getElementById('eName').value.trim(),
+      department: document.getElementById('eDept').value.trim(),
+      careers: readCareers(),
+      publicConsent: document.getElementById('eConsent').checked,
+    };
+    if (admin) {
+      payload.cohort = document.getElementById('eGen').value === '' ? null : Number(document.getElementById('eGen').value);
+      payload.roleTitle = document.getElementById('eRole').value.trim();
+    }
+    try {
+      const base = admin ? '/api/admin/profiles/' + encodeURIComponent(profileId) : '/api/profile/me';
+      await api(base, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+      const file = document.getElementById('ePhoto').files[0];
+      if (file) {
+        const photo = await cropPhoto(file);
+        const data = new FormData();
+        data.append('photo', photo);
+        const photoBase = admin ? '/api/admin/profiles/' + encodeURIComponent(profileId) + '/photo' : '/api/profile/me/photo';
+        await api(photoBase, { method: 'POST', body: data });
+      }
+      selectedProfile = await api(admin ? '/api/admin/profiles/' + encodeURIComponent(profileId) : '/api/profile/me');
+      fillCard(selectedProfile);
+      saved.hidden = false;
+      saved.textContent = '저장했습니다. Member 카드에 바로 반영됩니다.';
+    } catch (error) {
+      saved.hidden = false;
+      saved.textContent = error.message;
+      saved.classList.add('is-error');
+    }
+  });
+  return loadProfile();
+}
+
+function installLiveBoardSearch() {
+  const path = location.pathname;
+  const prefix = path === '/lounge/interviews' ? 'iv' : path === '/lounge/case-study' ? 'cs' : null;
+  if (!prefix || !window.__HYFE_BOOTSTRAP?.session || window.__HYFE_BOOTSTRAP.accessDenied) return;
+  const input = document.getElementById(prefix + 'Q'), scope = document.getElementById(prefix + 'Scope');
+  const filters = document.getElementById(prefix + 'Type'), list = document.getElementById(prefix + 'List');
+  const empty = document.getElementById(prefix + 'Empty'), defaultEmpty = empty?.textContent;
+  const rows = prefix === 'iv' ? IV : CASES;
+  let internal = false, controller, version = 0, page = 0, total = 0, loading = false, timer;
+  const redraw = () => { internal = true; input.dispatchEvent(new Event('input')); internal = false; };
+  const observer = new IntersectionObserver((entries) => {
+    if (entries.some(entry => entry.isIntersecting) && !loading && rows.length < total) void load(false);
+  }, { rootMargin: '250px' });
+  const load = async (reset) => {
+    if (!reset && loading) return;
+    if (reset) { controller?.abort(); controller = new AbortController(); version++; page = 0; }
+    const requestVersion = version, nextPage = reset ? 1 : page + 1;
+    loading = true;
+    const params = new URLSearchParams({ q: input.value.trim(), scope: scope.value, page: String(nextPage), pageSize: '50' });
+    const selected = filters?.querySelector('[aria-pressed="true"]')?.dataset.t || 'all';
+    if (prefix === 'iv' && selected !== 'all') params.set('type', selected === '인턴' ? 'intern' : selected === '정규직' ? 'full' : selected);
+    if (prefix === 'cs' && selected !== 'all') params.set('category', selected);
+    try {
+      const response = await fetch('/api/lounge/' + (prefix === 'iv' ? 'interviews' : 'case-study') + '?' + params, { signal: controller.signal, cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || '검색 결과를 불러오지 못했습니다.');
+      if (requestVersion !== version) return;
+      const records = Array.isArray(data.records) ? data.records : [];
+      if (reset) rows.splice(0, rows.length, ...records); else rows.push(...records);
+      total = Number(data.total) || 0; page = nextPage;
+      if (empty) empty.textContent = defaultEmpty;
+      redraw();
+      observer.disconnect();
+      if (list.lastElementChild && rows.length < total && records.length) observer.observe(list.lastElementChild);
+    } catch (error) {
+      if (error.name !== 'AbortError' && requestVersion === version && empty) { empty.hidden = false; empty.textContent = error.message; }
+    } finally { if (requestVersion === version) loading = false; }
+  };
+  const queue = () => { if (internal) return; clearTimeout(timer); timer = setTimeout(() => void load(true), 200); };
+  input.addEventListener('input', queue);
+  scope.addEventListener('change', queue);
+  filters?.addEventListener('click', queue);
+  return load(true);
+}
+
+function installLiveReportSearch() {
+  if (location.pathname !== '/reports' || typeof RPT === 'undefined') return;
+  const tabs = document.getElementById('rptTabs'), segment = document.getElementById('rptSeg');
+  const input = document.getElementById('rptQ'), empty = document.getElementById('rptEmpty');
+  const pager = document.querySelector('.rpt-pages ol');
+  const defaultEmpty = empty.innerHTML;
+  const initial = new URLSearchParams(location.search);
+  const teams = { RESEARCH: 'Research', DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD' };
+  const initialTeam = teams[(initial.get('team') || '').toUpperCase()];
+  if (initialTeam) rptTeam = initialTeam;
+  const initialKind = initial.get('subKind');
+  if (initialKind) rptKind = ({ corporate: '기업', industry: '산업', ipo: 'IPO' })[initialKind] || initialKind;
+  if (initial.has('q')) input.value = initial.get('q');
+  renderRpt();
+  let controller, version = 0, page = 1, timer;
+  const pageLink = (label, target, current) => {
+    const li = document.createElement('li');
+    const control = document.createElement(target ? 'a' : 'span');
+    control.textContent = label;
+    if (target) { control.href = '#'; control.dataset.page = String(target); }
+    else control.setAttribute('aria-disabled', 'true');
+    if (current) control.setAttribute('aria-current', 'page');
+    li.append(control); return li;
+  };
+  const load = async (target = 1) => {
+    controller?.abort(); controller = new AbortController(); const requestVersion = ++version;
+    const params = new URLSearchParams({ q: input.value.trim(), page: String(target), pageSize: '12' });
+    if (rptTeam !== 'all') params.set('team', rptTeam);
+    if (rptKind !== 'all') params.set('subKind', rptKind);
+    if (initial.get('category')) params.set('category', initial.get('category'));
+    try {
+      const response = await fetch('/api/reports?' + params, { signal: controller.signal, cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok || data.ok !== true) throw new Error(data.message || '리포트를 불러오지 못했습니다.');
+      if (requestVersion !== version) return;
+      RPT.splice(0, RPT.length, ...(data.records || []));
+      const counts = data.teamCounts || {};
+      BOOTSTRAP.reportCounts = Object.fromEntries(Object.entries(teams).map(([key, value]) => [value, Number(counts[key]) || 0]));
+      BOOTSTRAP.reportCounts.all = Object.values(counts).reduce((sum, count) => sum + Number(count), 0);
+      empty.innerHTML = defaultEmpty; renderRpt(); page = data.page;
+      const last = Math.max(1, Number(data.totalPages) || 1), first = Math.max(1, Math.min(page - 2, last - 4));
+      const nodes = [pageLink('‹', page > 1 ? page - 1 : null)];
+      for (let value = first; value <= Math.min(last, first + 4); value++) nodes.push(pageLink(String(value), value, value === page));
+      nodes.push(pageLink('›', page < last ? page + 1 : null)); pager.replaceChildren(...nodes);
+      const url = new URL(location.href); url.search = '';
+      if (input.value.trim()) url.searchParams.set('q', input.value.trim());
+      if (rptTeam !== 'all') url.searchParams.set('team', rptTeam);
+      if (rptKind !== 'all') url.searchParams.set('subKind', rptKind);
+      if (initial.get('category')) url.searchParams.set('category', initial.get('category'));
+      if (page > 1) url.searchParams.set('page', String(page));
+      history.replaceState(null, '', url);
+      const returnTo = location.pathname + location.search;
+      document.querySelectorAll('#rptBody a.table__title[href^="/reports/"]').forEach((anchor) => {
+        const link = new URL(anchor.getAttribute('href'), location.origin);
+        link.searchParams.set('returnTo', returnTo);
+        anchor.setAttribute('href', link.pathname + link.search);
+      });
+    } catch (error) { if (error.name !== 'AbortError' && requestVersion === version) { empty.hidden = false; empty.textContent = error.message; } }
+  };
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => void load(1), 200); });
+  tabs.addEventListener('click', event => { if (event.target.closest('[data-team]')) void load(1); });
+  segment.addEventListener('click', event => { if (event.target.closest('[data-kind]')) void load(1); });
+  pager.addEventListener('click', event => { const link = event.target.closest('[data-page]'); if (link) { event.preventDefault(); void load(Number(link.dataset.page)); } });
+  return load(Math.max(1, Math.floor(Number(initial.get('page')) || 1)));
+}
+function installLiveSchedule() {
+  if (!['/lounge', '/lounge/schedule'].includes(location.pathname) || !window.__HYFE_BOOTSTRAP?.session) return;
+  let controller, version = 0;
+  const load = async () => {
+    controller?.abort(); controller = new AbortController(); const requestVersion = ++version;
+    try {
+      const month = String(schY).padStart(4, '0') + '-' + String(schM + 1).padStart(2, '0');
+      const response = await fetch('/api/lounge/schedule?' + new URLSearchParams({ month }), { signal: controller.signal, cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || '일정을 불러오지 못했습니다.');
+      if (requestVersion !== version) return;
+      const teams = { ALL: 'all', DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD', RESEARCH: 'Research' };
+      const records = (data.events || []).map(event => {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(event.startsAt)).map(part => [part.type, part.value]));
+        const linked = (window.__HYFE_BOOTSTRAP.cases || []).find(item => item.id === event.sourcePostId);
+        return { id: event.id, d: parts.year + '-' + parts.month + '-' + parts.day, t: parts.hour + ':' + parts.minute, team: event.sourcePostId ? 'cs' : teams[event.scope] || 'all', w: event.title, who: linked?.by || '', presenters: linked?.presenters || [] };
+      });
+      SCH.splice(0, SCH.length, ...records); renderSch();
+    } catch (error) {
+      if (error.name !== 'AbortError' && requestVersion === version) {
+        const row = document.createElement('li'); row.className = 'sch-empty'; row.textContent = error.message;
+        document.getElementById('schList').replaceChildren(row);
+      }
+    }
+  };
+  document.querySelectorAll('.sch-nav').forEach(button => button.addEventListener('click', () => void load()));
+  return load();
+}

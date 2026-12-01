@@ -34,6 +34,7 @@ export async function Header() {
           {user ? (
             <>
               <Link href={accountHref}>{user.name}님</Link>
+              <Link href="/account">계정 설정</Link>
               <form action="/api/auth/logout" method="post">
                 <button className="textButton" type="submit">
                   LOGOUT

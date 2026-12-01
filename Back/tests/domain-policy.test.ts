@@ -15,6 +15,7 @@ const BOARD_TYPES: BoardType[] = [
   "TEAM_QUANT_OUTPUT",
   "MEMBER_NOTICE",
   "INTERVIEW_REVIEW",
+  "CASE_STUDY",
   "RECRUIT_MATERIAL",
 ];
 
@@ -42,6 +43,7 @@ describe("board policy", () => {
     expect(BOARD_POLICY.PUBLIC_REPORT).toMatchObject({ readRole: "VISITOR", createRole: "ADMIN", storage: "public", allowAttachments: true, indexable: true });
     expect(BOARD_POLICY.INTERVIEW_REVIEW).toMatchObject({ readRole: "INTERVIEW_REVIEWER", createRole: "INTERVIEW_REVIEWER", storage: "none", allowAttachments: false, copyProtection: true });
     expect(BOARD_POLICY.MEMBER_NOTICE).toMatchObject({ readRole: "MEMBER", createRole: "MEMBER", storage: "none", allowAttachments: false, indexable: false });
+    expect(BOARD_POLICY.CASE_STUDY).toMatchObject({ readRole: "MEMBER", createRole: "MEMBER", storage: "private", allowAttachments: true, indexable: false });
     for (const type of ["TEAM_IB_OUTPUT", "TEAM_RESEARCH_OUTPUT", "TEAM_DERIVATIVES_OUTPUT", "TEAM_QUANT_OUTPUT"] as const) {
       expect(BOARD_POLICY[type]).toMatchObject({ readRole: "MEMBER", createRole: "MEMBER", storage: "private", allowAttachments: true, indexable: false });
     }
@@ -124,10 +126,12 @@ describe("G002 auth and public route constraints", () => {
     expect(validateSignup({ name: "홍", loginId: "bad id", password: "short", passwordConfirm: "nope" }).length).toBeGreaterThan(0);
   });
 
-  it("public route list excludes private member and admin routes", async () => {
+  it("public route list includes the member directory and excludes private tools", async () => {
     const { PUBLIC_ROUTES } = await import("@/lib/navigation/site-map");
     expect(PUBLIC_ROUTES).toContain("/recruiting");
-    expect(PUBLIC_ROUTES).not.toContain("/member");
+    expect(PUBLIC_ROUTES).toContain("/member");
+    expect(PUBLIC_ROUTES).not.toContain("/member/edit");
+    expect(PUBLIC_ROUTES).not.toContain("/lounge");
     expect(PUBLIC_ROUTES).not.toContain("/admin");
   });
 });

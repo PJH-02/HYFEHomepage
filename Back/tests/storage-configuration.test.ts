@@ -12,6 +12,15 @@ function productionWithoutStorage() {
 }
 
 describe("production file storage configuration", () => {
+  it("rejects a local adapter accidentally copied into a Vercel project", async () => {
+    productionWithoutStorage();
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("HYFE_STORAGE_ADAPTER", "local");
+    expect(() => shouldUseBlobStorage()).toThrow("Vercel requires Blob");
+    vi.stubEnv("HYFE_DB_ADAPTER", "local");
+    const { isRemoteDatabase } = await import("@/lib/db/postgres");
+    expect(() => isRemoteDatabase()).toThrow("Vercel requires Neon");
+  });
   it("fails closed instead of silently losing uploads on ephemeral disk", () => {
     productionWithoutStorage();
     expect(() => shouldUseBlobStorage()).toThrow("Blob credentials are required");

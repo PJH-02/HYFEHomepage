@@ -9,6 +9,7 @@ const ROUTE_BOARD_MAP: Array<[RegExp, BoardType]> = [
   [/^\/(?:member|lounge)\/teams\/quant(?:\/|$)/, "TEAM_QUANT_OUTPUT"],
   [/^\/(?:member|lounge)\/notices(?:\/|$)/, "MEMBER_NOTICE"],
   [/^\/(?:member|lounge)\/interviews(?:\/|$)/, "INTERVIEW_REVIEW"],
+  [/^\/lounge\/case-study(?:\/|$)/, "CASE_STUDY"],
   [/^\/recruiting\/materials(?:\/|$)/, "RECRUIT_MATERIAL"],
   [/^\/admin\/recruiting\/materials(?:\/|$)/, "RECRUIT_MATERIAL"],
 ];

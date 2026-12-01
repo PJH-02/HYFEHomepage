@@ -21,7 +21,7 @@ function migrationsDirCandidates(): string[] {
 
 function resolveMigrationsDir(): string {
   for (const candidate of migrationsDirCandidates()) {
-    if (existsSync(candidate) && statSync(candidate).isDirectory()) {
+    if (existsSync(/* turbopackIgnore: true */ candidate) && statSync(/* turbopackIgnore: true */ candidate).isDirectory()) {
       return candidate;
     }
   }
@@ -32,7 +32,7 @@ function resolveMigrationsDir(): string {
 
 export function loadMigrations(): readonly Migration[] {
   const dir = resolveMigrationsDir();
-  const files = readdirSync(dir)
+  const files = readdirSync(/* turbopackIgnore: true */ dir)
     .filter((name) => name.toLowerCase().endsWith(".sql"))
     .sort();
 
@@ -44,7 +44,7 @@ export function loadMigrations(): readonly Migration[] {
     }
     byVersion.set(version, {
       version,
-      sql: readFileSync(join(dir, file), "utf8"),
+      sql: readFileSync(/* turbopackIgnore: true */ join(/* turbopackIgnore: true */ dir, file), "utf8"),
     });
   }
 

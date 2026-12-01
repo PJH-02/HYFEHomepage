@@ -242,6 +242,7 @@ export async function getPublicReadablePost(id: string): Promise<PostRecord | nu
 export async function getEditablePost(params: { id: string; expectedBoardType: BoardType; actor: Actor }): Promise<PostRecord | null> {
   const post = await getReadablePost({ id: params.id, expectedBoardType: params.expectedBoardType, actorRole: params.actor.role });
   if (!post) return null;
+  if (!hasRoleAtLeast(params.actor.role, getBoardPolicy(post.boardType).createRole)) return null;
   return canEditPost({ userId: params.actor.id, userRole: params.actor.role, postAuthorId: post.authorId }) ? post : null;
 }
 
@@ -310,6 +311,7 @@ export async function updatePost(params: { actor: Actor; id: string; payload: { 
     if (!existing.rows[0]) throw new Error("post not found");
     const post = rowToPost(existing.rows[0]);
     if (!canEditPost({ userId: params.actor.id, userRole: params.actor.role, postAuthorId: post.authorId })) throw new Error("접근 권한이 없습니다.");
+    if (!hasRoleAtLeast(params.actor.role, getBoardPolicy(post.boardType).createRole)) throw new Error("접근 권한이 없습니다.");
 
     let category = post.category;
     if (typeof params.payload.category === "string") category = params.payload.category.trim() || defaultCategoryForBoard(post.boardType);
@@ -351,6 +353,7 @@ export async function deletePost(params: { actor: Actor; id: string }): Promise<
     if (!existing.rows[0]) throw new Error("post not found");
     const post = rowToPost(existing.rows[0]);
     if (!canEditPost({ userId: params.actor.id, userRole: params.actor.role, postAuthorId: post.authorId })) throw new Error("접근 권한이 없습니다.");
+    if (!hasRoleAtLeast(params.actor.role, getBoardPolicy(post.boardType).createRole)) throw new Error("접근 권한이 없습니다.");
 
     const timestamp = now();
     await client.query("UPDATE posts SET deleted_at = $2, updated_at = $2 WHERE id = $1", [params.id, timestamp]);
@@ -374,6 +377,7 @@ export async function addAttachment(params: { actor: Actor; postId: string; file
   const post = await getPost(params.postId);
   if (!post) throw new Error("post not found");
   if (!canEditPost({ userId: params.actor.id, userRole: params.actor.role, postAuthorId: post.authorId })) throw new Error("접근 권한이 없습니다.");
+    if (!hasRoleAtLeast(params.actor.role, getBoardPolicy(post.boardType).createRole)) throw new Error("접근 권한이 없습니다.");
   const policy = getBoardPolicy(post.boardType);
   if (!policy.allowAttachments || policy.storage === "none") throw new Error("attachments are not allowed for this board");
   const fallbackContents = "local demo attachment\n";
@@ -418,6 +422,7 @@ export async function recordAttachmentBlob(params: {
     if (!existingPost.rows[0]) throw new Error("post not found");
     const post = rowToPost(existingPost.rows[0]);
     if (!canEditPost({ userId: params.actor.id, userRole: params.actor.role, postAuthorId: post.authorId })) throw new Error("access denied");
+    if (!hasRoleAtLeast(params.actor.role, getBoardPolicy(post.boardType).createRole)) throw new Error("access denied");
     const policy = getBoardPolicy(post.boardType);
     if (!policy.allowAttachments || policy.storage === "none") throw new Error("attachments are not allowed for this board");
 

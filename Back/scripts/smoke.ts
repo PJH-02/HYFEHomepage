@@ -18,7 +18,7 @@ for (const file of requiredFiles) {
   if (!existsSync(file)) throw new Error(`missing smoke file: ${file}`);
 }
 
-if (PUBLIC_ROUTES.some((route) => route.startsWith("/member") || route.startsWith("/admin"))) {
+if (PUBLIC_ROUTES.some((route) => route.startsWith("/member/") || route.startsWith("/lounge") || route.startsWith("/account") || route.startsWith("/admin"))) {
   throw new Error("PUBLIC_ROUTES must exclude private routes");
 }
 

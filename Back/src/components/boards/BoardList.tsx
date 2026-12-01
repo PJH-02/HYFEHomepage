@@ -12,6 +12,7 @@ const boardLabels: Record<PostRecord["boardType"], string> = {
   MEMBER_NOTICE: "공지",
   INTERVIEW_REVIEW: "회원",
   RECRUIT_MATERIAL: "자료",
+  CASE_STUDY: "Case Study",
 };
 
 function authorLabel(authorId: string) {

@@ -31,6 +31,8 @@ jobs:
           cache: npm
           cache-dependency-path: Back/package-lock.json
       - run: npm ci
+      - run: npm run sync:design
+      - run: npm run verify:design
       - run: npm run seed
       - run: npm run typecheck
       - run: npm test

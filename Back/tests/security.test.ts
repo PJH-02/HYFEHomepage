@@ -8,8 +8,18 @@ import { createSessionToken, verifySessionToken } from "@/lib/auth/session-token
 import { getAttachmentForDownload, getEditablePost, getPublicReadablePost, getReadablePost, listPaginatedPublicReportPosts, listPublicReportPosts } from "@/lib/db/post-repository";
 import { saveDemoDatabase } from "@/lib/db/local-store";
 import { createSeedDatabase } from "@/lib/db/seed-data";
+import { addAttachment, deletePost, getPost, recordAttachmentBlob, updatePost } from "@/lib/db/post-repository";
 
 describe("G005 security metadata", () => {
+  it("revokes mutation rights even when a pending account still owns an old post", async () => {
+    await saveDemoDatabase(createSeedDatabase());
+    const actor = { id: "user-member", role: "PENDING_USER" as const };
+    await expect(updatePost({ actor, id: "post-team-research-1", payload: { title: "forbidden" } })).rejects.toThrow();
+    await expect(deletePost({ actor, id: "post-team-research-1" })).rejects.toThrow();
+    await expect(addAttachment({ actor, postId: "post-team-research-1", filename: "a.pdf", mimeType: "application/pdf", contents: "test" })).rejects.toThrow();
+    await expect(recordAttachmentBlob({ actor, postId: "post-team-research-1", storageKey: "posts/post-team-research-1/a.pdf", filename: "a.pdf", mimeType: "application/pdf", fileSize: 4 })).rejects.toThrow();
+    expect((await getPost("post-team-research-1"))?.title).not.toBe("forbidden");
+  }, 30_000);
   it("sets private noindex/no-store headers for member/admin/private APIs", async () => {
     expect(typeof nextConfig.headers).toBe("function");
     const headers = await nextConfig.headers!();

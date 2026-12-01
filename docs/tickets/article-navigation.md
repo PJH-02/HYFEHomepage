@@ -1,0 +1,25 @@
+# Authored article detail, return navigation, and interview member access
+
+Objective: fix user reports: report/interview details use legacy theme; report detail list buttons return only market subset; MEMBER interview list/detail incorrectly gated. Preserve all existing main changes.
+
+Work only in isolated clone. Allowed paths:
+- Back/src/app/reports/[id]/page.tsx, Back/src/app/lounge/interviews/[id]/page.tsx
+- Back/src/components/frontend/FrontendPage.tsx and new AuthoredArticle.tsx / AuthoredArticle.module.css
+- Back/src/lib/navigation/frontend-paths.ts, Back/src/app/layout.tsx, Back/src/lib/frontend/bootstrap.ts
+- Back/scripts/sync-design.ts, Back/src/lib/frontend/adapters.js and generated frontend artifacts via sync ONLY
+- Back/src/lib/board-policy/board-policy.ts, Back/src/lib/integration/bootstrap.ts
+- Back/src/app/api/lounge/interviews/route.ts, [id]/route.ts
+- Back/tests/domain-policy.test.ts, security.test.ts, integration-features.test.ts and new article-navigation.test.ts
+- docs/tickets/article-navigation-result.md
+Never change Front/**, authored CSS/assets, migrations, packages, legacy other tools, or write/attachment permissions. No browser, commit/push/deploy, account/cloud actions or recursive delegation. Dependencies are a read-only symlink to main checkout.
+
+Architecture/invariants:
+1. Add shared authored-route normalizer: exact /reports/{id} -> /reports, /lounge/interviews/{id} -> /lounge/interviews. Exclude reserved legacy routes /reports/new, /reports/industry, /reports/session, /reports/recruiting, and /lounge/interviews/new; edit routes stay legacy. isFrontendPath plus root body classes/metadata use canonical path. Raw pathname still goes into server bootstrap. Add bootstrap routePath canonical string; generated router uses window.__HYFE_BOOTSTRAP?.routePath || location.pathname (not BOOTSTRAP const: declared later, avoid TDZ).
+2. Extend FrontendPage with optional article ReactNode. Detail pages render it, preserving original header/footer, exact Reports/Interviews hero and Lounge nav. Original source has no article detail template: create content using existing typography, tokens, badges, buttons, container and a narrowly scoped CSS module. Do not import legacy SubHero/SubNavigation/SiteChrome/articleShell. Render title, date, metadata, whitespace-preserved safe text content, attachment download links, list/back controls, permission-checked edit control. Keep report privacy/SEO and interview copy protection/watermark/view audit. No unsafe HTML.
+3. IMPORTANT vanilla runtime unconditionally references every original list/form ID. Keep original parsed DOM nodes available, hiding only active detail's original list section within an inert hidden wrapper and inserting authored article alongside it. Do not delete required IDs. Parser replacement should affect only the active rptPage/ivPage direct child list SECTION, retaining hero/nav. domToReact with options avoiding recursive replacement is appropriate. No visible change to any existing list/public page. Runtime should not install live list fetch on detail URLs.
+4. Return navigation: normal anchors/full document navigation for article list/back links, so cached root layout/bootstrap never replaces new shell with stale legacy data. Never automatically add category=market based on post board type. Default list href /reports. Carry explicit list query/team/subKind/page context using safe `returnTo` from row links, validate same internal list pathname, reject protocol-relative/external URLs. Adapter updates report row links after history.replaceState so current page/query retained. Missing/unsafe returnTo falls back /reports. Handle browser back: no stale 4-card home bootstrap; verify with real list-detail-list flow. Preserve normal tab navigation.
+5. Interview readRole MEMBER, createRole remains INTERVIEW_REVIEWER. Change only read gates in FrontendPage/root layout, bootstrap, GET list/detail APIs. Shared detail API access must enforce reviewer on PATCH/DELETE as well as author/admin checks (do not let a downgraded owner mutate). Generic repository/legacy API inherit read policy. Anonymous and pending still denied, data noindex/no-store, no attachments remain. New/edit pages keep reviewer write gate. Do not broadly replace every INTERVIEW_REVIEWER occurrence.
+6. Tests: add returnTo/route normalization tests; update expected readRole in existing policy tests; integration regression MEMBER GET list/detail 200, pending 403/anonymous401, member POST/PATCH/DELETE403 including owning old record, audit remains. Preserve old reviewer mutation tests. No tests asserting template source strings only.
+
+Exact checks: cd Back && npm run sync:design && npm run verify:design && npm run typecheck && npm test -- tests/article-navigation.test.ts tests/domain-policy.test.ts tests/security.test.ts tests/integration-features.test.ts
+Record actual individual exit codes, model, selected files, design rationale, blockers. Existing baseline whitespace warnings must not be repaired outside scope. Lead independently reviews and performs headless UI verification on current localhost preview.

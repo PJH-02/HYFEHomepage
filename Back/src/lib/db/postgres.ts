@@ -1,4 +1,6 @@
 import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import nodeProcess from "node:process";
 import { Pool, type PoolClient, type QueryResultRow } from "@neondatabase/serverless";
 import { loadMigrations, runMigrations } from "@/lib/db/migrations";
 import type { Queryable, QueryResult, TransactionRunner } from "@/lib/db/queryable";
@@ -38,14 +40,17 @@ function explicitAdapter(): DatabaseAdapter | null {
 
 function resolveAdapter(): DatabaseAdapter {
   const explicit = explicitAdapter();
-  if (explicit === "local") return "local";
+  if (explicit === "local") {
+    if (process.env.VERCEL === "1") throw new Error("Vercel requires Neon; the local database adapter is only for isolated development/tests");
+    return "local";
+  }
   if (explicit === "neon") {
     if (!process.env.DATABASE_URL?.trim()) throw new Error("DATABASE_URL is required when HYFE_DB_ADAPTER=neon");
     return "neon";
   }
   if (process.env.NODE_ENV === "test") return "local";
   if (process.env.DATABASE_URL?.trim()) return "neon";
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
     throw new Error("DATABASE_URL is required in production; refusing to fall back to a local demo database");
   }
   return "local";
@@ -85,6 +90,15 @@ type Backend = {
 };
 
 let backendPromise: Promise<Backend> | null = null;
+// Next can load route modules separately. A disk-backed PGlite database must have
+// one engine, including across hot reloads; node:process is shared by those contexts.
+const localBackends = ((nodeProcess as typeof nodeProcess & {
+  __hyfeLocalBackends?: Map<string, Promise<Backend>>;
+}).__hyfeLocalBackends ??= new Map<string, Promise<Backend>>());
+
+function localBackendKey(): string {
+  return process.env.NODE_ENV === "test" ? `test:${nodeProcess.cwd()}` : resolve(/* turbopackIgnore: true */ localDataDir());
+}
 
 function localDataDir(): string {
   return process.env.HYFE_PGLITE_PATH?.trim() || "./data/pglite";
@@ -135,8 +149,19 @@ function createNeonBackend(): Backend {
 }
 
 function getBackend(): Promise<Backend> {
+  if (resolveAdapter() === "local") {
+    const key = localBackendKey();
+    const existing = localBackends.get(key);
+    if (existing) return existing;
+    const pending = createLocalBackend().catch((error) => {
+      if (localBackends.get(key) === pending) localBackends.delete(key);
+      throw error;
+    });
+    localBackends.set(key, pending);
+    return pending;
+  }
   if (!backendPromise) {
-    backendPromise = (async () => (resolveAdapter() === "local" ? createLocalBackend() : createNeonBackend()))().catch((error) => {
+    backendPromise = Promise.resolve().then(createNeonBackend).catch((error) => {
       backendPromise = null;
       throw error;
     });
@@ -156,6 +181,14 @@ export async function transaction<T>(callback: (client: Queryable) => Promise<T>
 }
 
 export async function closeDatabase(): Promise<void> {
+  if (resolveAdapter() === "local") {
+    const key = localBackendKey();
+    const pending = localBackends.get(key);
+    if (!pending) return;
+    localBackends.delete(key);
+    await (await pending).close();
+    return;
+  }
   const pending = backendPromise;
   backendPromise = null;
   if (!pending) return;

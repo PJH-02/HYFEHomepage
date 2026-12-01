@@ -5,6 +5,8 @@ import { hasRoleAtLeast } from "@/lib/authorization/roles";
 import { recordRecruitmentAssetBlob } from "@/lib/db/admin-repository";
 import { isRecruitmentAssetType } from "@/lib/recruiting/assets";
 import { validateUpload } from "@/lib/storage/upload-validation";
+import { rejectCrossOriginMutation } from "@/lib/auth/csrf";
+import { getUserById } from "@/lib/db/user-repository";
 
 type UploadPayload = {
   actorId?: unknown;
@@ -20,6 +22,7 @@ function parseClientPayload(payload: string | null): UploadPayload {
 }
 
 export async function POST(request: Request) {
+  const csrf=rejectCrossOriginMutation(request);if(csrf)return csrf;
   try {
     const body = (await request.json()) as HandleUploadBody;
     const response = await handleUpload({
@@ -61,8 +64,10 @@ export async function POST(request: Request) {
         const fileSize = Number(payload.fileSize);
         if (!Number.isFinite(fileSize)) throw new Error("invalid file size");
 
+        const currentUser=await getUserById(payload.actorId);
+        if(!currentUser||currentUser.deletedAt||!hasRoleAtLeast(currentUser.role,"ADMIN"))throw new Error("administrator access was revoked");
         await recordRecruitmentAssetBlob({
-          actorId: payload.actorId,
+          actorId: currentUser.id,
           assetType: payload.assetType,
           storageKey: blob.pathname,
           filename: payload.filename,

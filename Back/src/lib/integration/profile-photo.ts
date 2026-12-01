@@ -1,0 +1,10 @@
+import { query, transaction } from "@/lib/db/postgres";
+import { deleteProfilePhoto, saveProfilePhoto, validateAndReencodePhoto } from "@/lib/storage/profile-storage";
+
+export async function replaceProfilePhoto(profileId:string,actorId:string,file:File){
+ const bytes=await validateAndReencodePhoto(file);const newKey=await saveProfilePhoto(profileId,bytes);let oldKey:string|null=null;
+ try{await transaction(async client=>{const found=await client.query<{photo_key:string|null}>("SELECT photo_key FROM member_profiles WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",[profileId]);if(!found.rows[0])throw new Error("profile not found");oldKey=found.rows[0].photo_key;await client.query("UPDATE member_profiles SET photo_key=$2,updated_by=$3,updated_at=$4 WHERE id=$1",[profileId,newKey,actorId,new Date().toISOString()]);await client.query("INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'PROFILE_PHOTO_UPDATED','profile',$2,'{}'::jsonb,$3)",[actorId,profileId,new Date().toISOString()]);});}catch(error){await deleteProfilePhoto(newKey).catch(()=>{});throw error;}
+ if(oldKey&&oldKey!==newKey)await deleteProfilePhoto(oldKey).catch(()=>console.error("Unable to remove superseded profile photo",profileId));
+ return newKey;
+}
+export async function getPhotoAccess(profileId:string,actor:{id:string;role:string}|null){const rows=await query<{photo_key:string|null;public_consent_at:string|null;user_id:string|null;deleted_at:string|null;account_role:string|null;account_deleted_at:string|null}>("SELECT p.photo_key,p.public_consent_at,p.user_id,p.deleted_at,u.role AS account_role,u.deleted_at AS account_deleted_at FROM member_profiles p LEFT JOIN users u ON u.id=p.user_id WHERE p.id=$1",[profileId]);const p=rows[0];if(!p||p.deleted_at||!p.photo_key)return null;const privileged=actor&&(actor.role==="ADMIN"||actor.id===p.user_id);const approved=p.user_id===null||(!p.account_deleted_at&&["MEMBER","INTERVIEW_REVIEWER","ADMIN"].includes(p.account_role??""));if(!approved&&!privileged)return null;if(!p.public_consent_at&&!privileged)return null;return p.photo_key;}

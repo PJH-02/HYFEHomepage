@@ -7,7 +7,7 @@ import { createPost, listPosts } from "@/lib/db/post-repository";
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ ok: false, message: "회원 전용 페이지입니다. 로그인 후 이용해 주세요." }, { status: 401 });
-  if (!hasRoleAtLeast(user.role, "INTERVIEW_REVIEWER")) return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
+  if (!hasRoleAtLeast(user.role, "INTERVIEW_REVIEWER")) return NextResponse.json({ ok: false, message: "면접 후기 이용 권한이 필요합니다." }, { status: 403 });
   const url = new URL(request.url);
   return NextResponse.json({
     ok: true,

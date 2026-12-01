@@ -4,15 +4,21 @@ import { requireRole } from "@/lib/auth/session";
 import { loadDemoDatabase } from "@/lib/db/local-store";
 import { activeRecruitmentAsset, RECRUITMENT_ASSET_CONFIG, RECRUITMENT_ASSET_TYPES } from "@/lib/recruiting/assets";
 import { blobAccess } from "@/lib/storage/object-storage";
+import { RecruitingSettingsForm } from "@/components/admin/RecruitingSettingsForm";
+import { query } from "@/lib/db/postgres";
+import { normalizeRecruiting, type RecruitingSettings } from "@/lib/integration/recruiting";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminRecruitingPage() {
   await requireRole("ADMIN");
   const db = await loadDemoDatabase();
+  const settingRows=await query<{value:Record<string,unknown>}>("SELECT value FROM site_settings WHERE key='recruiting'");
+  const recruiting=normalizeRecruiting(settingRows[0]?.value) as RecruitingSettings;
 
   return (
     <AdminShell activeHref="/admin/recruiting" title="리크루팅 자료 관리" description="지원서와 학회 안내자료 파일을 업로드하고 활성 상태를 관리합니다.">
+      <RecruitingSettingsForm initial={recruiting}/>
       <div className="featureGrid">
         {RECRUITMENT_ASSET_TYPES.map((assetType) => {
           const config = RECRUITMENT_ASSET_CONFIG[assetType];

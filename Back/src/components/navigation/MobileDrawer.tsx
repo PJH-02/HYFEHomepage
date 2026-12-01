@@ -32,6 +32,7 @@ export function MobileDrawer({ userName, accountHref = "/member", approved = fal
                 <Link href={accountHref} onClick={() => setOpen(false)}>
                   {userName}님
                 </Link>
+                <Link href="/account" onClick={() => setOpen(false)}>계정 설정</Link>
                 <form action="/api/auth/logout" method="post">
                   <button className="textButton" type="submit">
                     LOGOUT

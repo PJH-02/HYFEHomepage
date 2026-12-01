@@ -18,10 +18,10 @@ async function touchDemoFile(path: string, contents: string) {
 }
 
 await saveDemoDatabase(createSeedDatabase());
-await touchDemoFile(`${publicRoot}/reports/demo-report.pdf`, "local demo public report placeholder\n");
+await touchDemoFile(`${publicRoot}/reports/ai-semiconductor.pdf`, "local demo public report placeholder\n");
 await touchDemoFile(`${publicRoot}/recruiting/application-form.pdf`, "local demo application placeholder\n");
 await touchDemoFile(`${publicRoot}/recruiting/recruiting-guide.pdf`, "local demo recruiting guide placeholder\n");
-await touchDemoFile(`${privateRoot}/teams/ib/demo-team-material.pdf`, "local demo private team material placeholder\n");
+await touchDemoFile(`${privateRoot}/teams/ib/market-update.pdf`, "local demo private team material placeholder\n");
 await closeDatabase();
 
 console.log(`Seeded local PGlite database at ${pglitePath}`);
