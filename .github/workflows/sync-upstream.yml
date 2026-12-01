@@ -107,4 +107,4 @@ jobs:
       - name: Auto-merge verified sync PR into main
         run: |
           set -euo pipefail
-          gh pr merge "$PR_NUMBER" --merge --delete-branch || gh pr merge "$PR_NUMBER" --auto --merge --delete-branch
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --merge --delete-branch || gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --merge --delete-branch
