@@ -3,7 +3,10 @@ import Link from "next/link";
 
 const adminNav = [
   ["/admin", "Dashboard"],
+  ["/admin/dashboard", "Overview"],
   ["/admin/users", "Members"],
+  ["/admin/profiles", "Profiles"],
+  ["/admin/schedule", "Schedule"],
   ["/admin/posts", "Reports"],
   ["/admin/recruiting", "Recruiting"],
   ["/admin/banners", "Banners"],

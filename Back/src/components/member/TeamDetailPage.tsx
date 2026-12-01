@@ -15,7 +15,7 @@ export async function TeamDetailPage({ team, id }: { team: TeamSlug; id: string 
   const post = await getReadablePost({ id, expectedBoardType: config.boardType, actorRole: user.role });
   if (!post) return <main className="section container"><h1>자료를 찾을 수 없습니다.</h1></main>;
   const attachments = await listAttachments(id);
-  const basePath = `/member/teams/${team}`;
+  const basePath = `/lounge/teams/${team}`;
 
   return (
     <main className="section">

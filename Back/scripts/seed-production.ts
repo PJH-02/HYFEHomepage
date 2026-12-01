@@ -45,7 +45,6 @@ await query(
     created_at, updated_at, deleted_at
   ) VALUES ($1, $2, $3, $4, 'ADMIN', $5, NULL, NULL, NULL, NULL, NULL, 0, NULL, $5, $5, NULL)
   ON CONFLICT (login_id) DO UPDATE SET
-    password_hash = EXCLUDED.password_hash,
     name = EXCLUDED.name,
     role = 'ADMIN',
     approved_at = COALESCE(users.approved_at, EXCLUDED.approved_at),

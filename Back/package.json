@@ -1,25 +1,45 @@
 {
-  "name": "hyfe-website",
+  "name": "hyfe-homepage",
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "npm run migrate && next build",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "sync:design": "tsx scripts/sync-design.ts",
+    "verify:design": "tsx scripts/verify-design.ts",
     "migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",
     "seed:production": "tsx scripts/seed-production.ts",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "smoke:http": "tsx scripts/smoke-http.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@neondatabase/serverless": "^1.1.0",
     "@vercel/blob": "^2.6.1",
-    "next": "^16.0.0",
+    "html-react-parser": "^6.1.10",
+    "next": "^16.4.6",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "sharp": "^0.35.6",
+    "ws": "^8.23.1"
+  },
+  "overrides": {
+    "undici": "^6.29.1",
+    "source-map-js": "^1.2.2",
+    "baseline-browser-mapping": "^2.11.0",
+    "vite": "^8.1.6",
+    "@vercel/cli-config": {
+      "zod": "^4.6.7"
+    }
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -27,6 +47,6 @@
     "@types/react-dom": "^19.0.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
-    "vitest": "^4.0.0"
+    "vitest": "^4.1.12"
   }
 }

@@ -13,7 +13,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const policy = getBoardPolicy(post.boardType);
     if (policy.storage === "none") throw new Error("attachment storage unavailable");
     const body = await readObjectBody(policy.storage, attachment.storageKey);
-    return new Response(objectBodyToResponseBody(body), { headers: { "content-type": attachment.mimeType, "content-disposition": `attachment; filename="${attachment.originalFilename}"` } });
+    const fallback=attachment.originalFilename.replace(/[^A-Za-z0-9._-]/g,"_").slice(0,120)||"download";
+    return new Response(objectBodyToResponseBody(body), { headers: { "content-type": attachment.mimeType, "content-disposition": `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(attachment.originalFilename)}`, "X-Content-Type-Options":"nosniff", "Cache-Control":"private, no-store" } });
   } catch (error) {
     return NextResponse.json({ ok: false, message: (error as Error).message }, { status: 403 });
   }

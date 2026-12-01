@@ -1,0 +1,62 @@
+const FRONTEND_PATHS = new Set([
+  "/", "/about", "/history", "/curriculum", "/alumni", "/member", "/reports", "/recruiting",
+  "/login", "/signup", "/find-id", "/find-password", "/reset-password", "/member/edit", "/lounge",
+  "/lounge/schedule", "/lounge/interviews", "/lounge/case-study", "/admin",
+]);
+
+export function isFrontendPath(pathname: string): boolean {
+  return FRONTEND_PATHS.has(normalizeAuthoredPath(pathname));
+}
+
+const RESERVED = new Set(["/reports/new", "/reports/industry", "/reports/session", "/reports/recruiting", "/lounge/interviews/new"]);
+export function normalizeAuthoredPath(pathname: string): string {
+  const path = pathname.replace(/\/$/, "") || "/";
+  if (RESERVED.has(path) || /\/edit(?:\/|$)/.test(path)) return path;
+  if (/^\/reports\/[^/]+$/.test(path)) return "/reports";
+  if (/^\/lounge\/interviews\/[^/]+$/.test(path)) return "/lounge/interviews";
+  return path;
+}
+
+const REPORT_LIST_PARAMS = ["q", "team", "subKind", "category", "page"] as const;
+const REPORT_LIST_PARAM_LIMITS: Record<(typeof REPORT_LIST_PARAMS)[number], number> = {
+  q: 120,
+  team: 32,
+  subKind: 32,
+  category: 32,
+  page: 6,
+};
+
+/**
+ * Returns a safe same-origin report list return path for detail page back links.
+ * Only the exact list pathname is allowed; detail/canonical routes fall back to /reports.
+ */
+export function safeReportReturnTo(input: unknown): string {
+  if (typeof input !== "string") return "/reports";
+  if (!input.startsWith("/") || input.startsWith("//")) return "/reports";
+  if (input.includes("\\") || /[\u0000-\u001f\u007f]/.test(input)) return "/reports";
+
+  let url: URL;
+  try {
+    url = new URL(input, "http://hyfe.local");
+  } catch {
+    return "/reports";
+  }
+  if (url.origin !== "http://hyfe.local" || url.pathname !== "/reports") return "/reports";
+
+  const safe = new URLSearchParams();
+  for (const key of REPORT_LIST_PARAMS) {
+    const value = url.searchParams.get(key);
+    if (value === null) continue;
+    if (key === "page") {
+      if (!/^[1-9]\d{0,2}$/.test(value)) continue;
+      safe.set(key, String(Number(value)));
+      continue;
+    }
+    const trimmed = value.trim();
+    if (!trimmed || /[\u0000-\u001f\u007f\\]/.test(trimmed)) continue;
+    safe.set(key, trimmed.slice(0, REPORT_LIST_PARAM_LIMITS[key]));
+  }
+
+  const query = safe.toString();
+  return query ? `/reports?${query}` : "/reports";
+}

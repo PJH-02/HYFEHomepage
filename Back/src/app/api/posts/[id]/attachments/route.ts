@@ -6,6 +6,9 @@ import { ROLE_LEVEL, canEditPost, type Role } from "@/lib/authorization/roles";
 import { canReadBoard, getBoardPolicy } from "@/lib/board-policy/board-policy";
 import { addAttachment, getPost, listAttachments, recordAttachmentBlob } from "@/lib/db/post-repository";
 import { validateUpload } from "@/lib/storage/upload-validation";
+import { getUserById } from "@/lib/db/user-repository";
+import { hasRoleAtLeast } from "@/lib/authorization/roles";
+import { blobAccess, shouldUseBlobStorage } from "@/lib/storage/object-storage";
 
 type UploadPayload = {
   actorId?: unknown;
@@ -54,7 +57,9 @@ async function assertCanAttach(params: {
   if (!canEditPost({ userId: params.actorId, userRole: params.actorRole, postAuthorId: post.authorId })) throw new Error("access denied");
 
   const policy = getBoardPolicy(post.boardType);
+  if (!hasRoleAtLeast(params.actorRole, policy.createRole)) throw new Error("access denied");
   if (!policy.allowAttachments || policy.storage === "none") throw new Error("attachments are not allowed for this board");
+  if(policy.storage==="private"&&shouldUseBlobStorage()&&blobAccess()!=="private")throw new Error("Private attachments require private Blob storage.");
 
   const prefix = `posts/${params.postId}/`;
   if (!params.pathname.startsWith(prefix)) throw new Error("invalid attachment storage key");
@@ -65,7 +70,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const post = await getPost(id);
   if (!post) return NextResponse.json({ ok: false, message: "post not found" }, { status: 404 });
   const user = await getSessionUser();
-  if (!canReadBoard(post.boardType, user?.role ?? "VISITOR")) return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
+  const role=user?.role??"VISITOR";
+  if (post.boardType==="PUBLIC_REPORT"&&post.visibility==="PRIVATE"?!user||!hasRoleAtLeast(role,"MEMBER"):!canReadBoard(post.boardType,role)) return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
   return NextResponse.json({ ok: true, attachments: await listAttachments(id) });
 }
 
@@ -140,8 +146,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           const fileSize = Number(payload.fileSize);
           if (!Number.isFinite(fileSize)) throw new Error("invalid file size");
 
+          const currentUser=await getUserById(payload.actorId);
+          if(!currentUser||currentUser.deletedAt)throw new Error("account no longer active");
+          await assertCanAttach({actorId:currentUser.id,actorRole:currentUser.role,postId:id,filename:payload.filename,fileSize,pathname:blob.pathname});
           await recordAttachmentBlob({
-            actor: { id: payload.actorId, role: payload.actorRole },
+            actor: { id: currentUser.id, role: currentUser.role },
             postId: id,
             storageKey: blob.pathname,
             filename: payload.filename,

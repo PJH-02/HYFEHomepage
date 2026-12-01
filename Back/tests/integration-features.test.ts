@@ -1,0 +1,396 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { randomUUID } from "node:crypto";
+import { readdir } from "node:fs/promises";
+import { createSessionToken } from "@/lib/auth/session-token";
+import { getSessionUser } from "@/lib/auth/session";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { closeDatabase, query } from "@/lib/db/postgres";
+import { saveDemoDatabase } from "@/lib/db/local-store";
+import { createSeedDatabase } from "@/lib/db/seed-data";
+import { createApplicant, consumeRateLimit, normalizeCareers, normalizeEmail, normalizeTeam, validateIntegrationSignup, validNewLoginId } from "@/lib/integration/repository";
+import { approveApplicant, completePasswordReset, createResetRequest, createResetToken } from "@/lib/integration/operations";
+import { getIntegrationBootstrap } from "@/lib/integration/bootstrap";
+import { getPhotoAccess } from "@/lib/integration/profile-photo";
+import { validImageSignature } from "@/lib/storage/profile-storage";
+import { readProfilePhotoBody, deleteProfilePhoto, validateAndReencodePhoto } from "@/lib/storage/profile-storage";
+import { replaceProfilePhoto } from "@/lib/integration/profile-photo";
+import { resolveStoragePath } from "@/lib/storage/local-storage";
+
+const session = vi.hoisted(() => ({ token: null as string | null }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => session.token ? { value: session.token } : undefined }) }));
+
+const goodSignup = { name: "Lee Member", loginId: "member39", password: "secure1234", passwordConfirm: "secure1234", email: "LEE@EXAMPLE.ORG", team: "IBD", cohort: 39, privacyConsent: true };
+const mutationHeaders = { host: "localhost", origin: "http://localhost", "content-type": "application/json" };
+
+async function resetFixture() {
+  await query("DELETE FROM schedule_events");
+  await query("DELETE FROM member_profiles");
+  await query("DELETE FROM password_reset_tokens");
+  await query("DELETE FROM request_rate_limits");
+  await saveDemoDatabase(createSeedDatabase());
+  session.token = null;
+}
+
+describe("integration feature validation and persistence", () => {
+  beforeAll(async () => { await query("SELECT 1"); }, 120_000);
+  afterAll(closeDatabase);
+  beforeEach(resetFixture);
+
+  it("grants members interview reading and writing together and revokes both for the existing session", async () => {
+    const list = await import("@/app/api/lounge/interviews/route");
+    const item = await import("@/app/api/lounge/interviews/[id]/route");
+    const legacy = await import("@/app/api/member/interviews/route");
+    const grant = await import("@/app/api/admin/users/[id]/role/route");
+    const context = { params: Promise.resolve({ id: "post-interview-1" }) };
+    const read = () => new Request("http://localhost/api/lounge/interviews");
+    const mutation = (method: string) => new Request("http://localhost/api/lounge/interviews", { method, headers: mutationHeaders, body: method === "DELETE" ? undefined : JSON.stringify({ title: "허가된 회원의 면접 후기", content: "작성 내용" }) });
+    const grantRequest = (role: string) => new Request("http://localhost/api/admin/users/user-member/role", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ role }) });
+    const grantContext = { params: Promise.resolve({ id: "user-member" }) };
+    expect((await list.GET(read())).status).toBe(401);
+    expect((await item.GET(read(), context)).status).toBe(401);
+    session.token = createSessionToken("user-pending", Date.now() + 60_000, 0);
+    expect((await list.GET(read())).status).toBe(403);
+    expect((await item.GET(read(), context)).status).toBe(403);
+    const memberToken = createSessionToken("user-member", Date.now() + 60_000, 0);
+    session.token = memberToken;
+    expect((await list.GET(read())).status).toBe(403);
+    expect((await list.POST(mutation("POST"))).status).toBe(403);
+    expect((await grant.POST(grantRequest("INTERVIEW_REVIEWER"), grantContext)).status).toBe(403);
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await grant.POST(grantRequest("INTERVIEW_REVIEWER"), grantContext)).status).toBe(200);
+    session.token = memberToken;
+    const records = await (await list.GET(read())).json();
+    expect(records.records).toHaveLength(2);
+    expect((await legacy.GET(read())).status).toBe(200);
+    expect((await item.GET(read(), context)).status).toBe(200);
+    expect(await query("SELECT id FROM audit_logs WHERE actor_id='user-member' AND action='INTERVIEW_VIEWED' AND resource_id='post-interview-1'")).toHaveLength(1);
+    const bootstrap = await getIntegrationBootstrap("/lounge/interviews");
+    expect(bootstrap.interviews).toHaveLength(2);
+    const created = await list.POST(mutation("POST"));
+    expect(created.status).toBe(201);
+    const createdId = (await created.json()).id;
+    const ownContext = { params: Promise.resolve({ id: createdId }) };
+    expect((await item.PATCH(mutation("PATCH"), ownContext)).status).toBe(200);
+    expect((await item.DELETE(mutation("DELETE"), ownContext)).status).toBe(200);
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await grant.POST(grantRequest("MEMBER"), grantContext)).status).toBe(200);
+    session.token = memberToken;
+    expect((await list.GET(read())).status).toBe(403);
+    expect((await item.GET(read(), context)).status).toBe(403);
+    expect((await getIntegrationBootstrap("/lounge/interviews")).interviews).toHaveLength(0);
+    await query("UPDATE posts SET author_id='user-member' WHERE id='post-interview-1'");
+    expect((await list.POST(mutation("POST"))).status).toBe(403);
+    expect((await legacy.POST(mutation("POST"))).status).toBe(403);
+    expect((await item.PATCH(mutation("PATCH"), context)).status).toBe(403);
+    expect((await item.DELETE(mutation("DELETE"), context)).status).toBe(403);
+    expect((await query<{ title: string; deleted_at: string | null }>("SELECT title,deleted_at FROM posts WHERE id='post-interview-1'"))[0]).toMatchObject({ title: "자산운용 리서치 인턴 1차 면접 후기", deleted_at: null });
+  });
+
+  it("keeps executive service cohort separate and restricts changes to admins", async () => {
+    const list = await import("@/app/api/admin/profiles/route");
+    const item = await import("@/app/api/admin/profiles/[id]/route");
+    const request = (body: Record<string, unknown>, method = "POST") => new Request("http://localhost/api/admin/profiles", { method, headers: mutationHeaders, body: JSON.stringify(body) });
+    const profile = { name: "QA 임원", cohort: 37, executiveCohort: 39, team: "QUANT", isExecutive: true, publicConsent: true };
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await list.POST(request(profile))).status).toBe(403);
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    const created = await list.POST(request(profile));
+    expect(created.status).toBe(201);
+    const { id } = await created.json();
+    const context = { params: Promise.resolve({ id }) };
+    const read = async () => (await (await item.GET(new Request("http://localhost/api/admin/profiles/id"), context)).json()).profile;
+    expect(await read()).toMatchObject({ cohort: 37, executiveCohort: 39 });
+    expect((await item.PATCH(request({ name: "QA 임원 수정" }, "PATCH"), context)).status).toBe(200);
+    expect((await read()).executiveCohort).toBe(39);
+    for (const value of ["39", -1, 100, 1.5]) expect((await item.PATCH(request({ executiveCohort: value }, "PATCH"), context)).status).toBe(400);
+    expect((await item.PATCH(request({ executiveCohort: 0 }, "PATCH"), context)).status).toBe(200);
+    expect((await read()).executiveCohort).toBe(0);
+    expect((await item.PATCH(request({ executiveCohort: null }, "PATCH"), context)).status).toBe(200);
+    expect((await read()).executiveCohort).toBeNull();
+    expect((await read()).cohort).toBe(37);
+  });
+
+  it("accepts the authored photo form field for owner and admin uploads", async () => {
+    const sharp = (await import("sharp")).default;
+    const bytes = await sharp({ create: { width: 3, height: 4, channels: 3, background: "white" } }).png().toBuffer();
+    const request = () => { const form = new FormData(); form.set("photo", new File([new Uint8Array(bytes)], "photo.png", { type: "image/png" })); return new Request("http://localhost/api/profile/me/photo", { method: "POST", headers: { host: "localhost", origin: "http://localhost" }, body: form }); };
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const owner = await import("@/app/api/profile/me/photo/route");
+    const response = await owner.POST(request());
+    expect(response.status).toBe(200);
+    const id = (await response.json()).photoUrl.split("/")[3];
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    const admin = await import("@/app/api/admin/profiles/[id]/photo/route");
+    expect((await admin.POST(request(), { params: Promise.resolve({ id }) })).status).toBe(200);
+  });
+
+  it("returns the owner's photo endpoint and role title without exposing the storage key", async () => {
+    await query("INSERT INTO member_profiles(id,user_id,name,role_title,photo_key,created_at,updated_at) VALUES('owner-profile','user-member','일반회원','팀장','profiles/private-photo.jpg',$1,$1)", [new Date().toISOString()]);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const { GET } = await import("@/app/api/profile/me/route");
+    const data = await (await GET()).json();
+    expect(data.profile).toMatchObject({ id: "owner-profile", roleTitle: "팀장", photoUrl: "/api/profiles/owner-profile/photo" });
+    expect(JSON.stringify(data)).not.toContain("profiles/private-photo.jpg");
+  });
+
+  it("updates listed report visibility with current admin permissions and an atomic audit", async () => {
+    const route = await import("@/app/api/admin/reports/[id]/visibility/route");
+    const request = () => new Request("http://localhost/api/admin/reports/id/visibility", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify({ visibility: "PRIVATE" }) });
+    const context = (id: string) => ({ params: Promise.resolve({ id }) });
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await route.PATCH(request(), context("post-public-1"))).status).toBe(403);
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    for (const id of ["post-public-1", "post-team-quant-1"]) {
+      expect((await route.PATCH(request(), context(id))).status).toBe(200);
+      expect((await query<{ visibility: string }>("SELECT visibility FROM posts WHERE id=$1", [id]))[0].visibility).toBe("PRIVATE");
+      expect(await query("SELECT id FROM audit_logs WHERE action='REPORT_VISIBILITY_CHANGED' AND resource_id=$1", [id])).toHaveLength(1);
+    }
+  }, 30_000);
+
+  it("keeps IBD subcategories, legacy team filters and authorized totals consistent", async () => {
+    const route = await import("@/app/api/reports/route");
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    const created = await route.POST(new Request("http://localhost/api/reports", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ title: "IPO report", content: "본문", team: "IBD", subKind: "IPO", subject: "상장회사", cohort: 39, visibility: "PRIVATE" }) }));
+    expect(created.status).toBe(200);
+    const { post } = await created.json();
+    const admin = await (await route.GET(new Request("http://localhost/api/reports?team=IBD&subKind=IPO"))).json();
+    expect(admin.records).toEqual(expect.arrayContaining([expect.objectContaining({ id: post.id, kind: "IPO", team: "IBD" })]));
+    session.token = null;
+    const visitor = await (await route.GET(new Request("http://localhost/api/reports?team=IBD&subKind=IPO"))).json();
+    expect(visitor.total).toBe(0);
+    expect(visitor.teamCounts.IBD).toBe(admin.teamCounts.IBD - 1);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const legacy = await (await route.GET(new Request("http://localhost/api/reports?team=Quant"))).json();
+    expect(legacy.posts.some((item: {id:string}) => item.id === "post-team-quant-1")).toBe(true);
+    const literal = await (await route.GET(new Request("http://localhost/api/reports?q=%25"))).json();
+    expect(literal.total).toBe(0);
+  }, 30_000);
+
+  it("rejects malformed login values before password hashing", async () => {
+    const { POST } = await import("@/app/api/auth/login/route");
+    const malformed = new Request("http://localhost/api/auth/login", { method: "POST", headers: mutationHeaders, body: "{" });
+    expect((await POST(malformed)).status).toBe(400);
+    const oversized = new Request("http://localhost/api/auth/login", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ loginId: "member", password: "x".repeat(129) }) });
+    expect((await POST(oversized)).status).toBe(400);
+  }, 30_000);
+
+  it("updates only the signed-in account recovery email without changing profile publication", async () => {
+    const { PATCH, GET } = await import("@/app/api/auth/me/route");
+    const request = () => new Request("http://localhost/api/auth/me", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify({ email: "OWNER@EXAMPLE.ORG", userId: "user-admin", role: "ADMIN" }) });
+    expect((await PATCH(request())).status).toBe(401);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await PATCH(request())).status).toBe(200);
+    expect((await query<{email:string}>("SELECT email FROM users WHERE id='user-member'"))[0].email).toBe("owner@example.org");
+    expect((await query<{email:string|null}>("SELECT email FROM users WHERE id='user-admin'"))[0].email).toBeNull();
+    expect(await query("SELECT id FROM member_profiles WHERE user_id='user-member'")).toHaveLength(0);
+    const me = await (await GET()).json();
+    expect(me.user.emailRegistered).toBe(true);
+    expect(me.user.email).toBeUndefined();
+    expect(me.user.role).toBe("MEMBER");
+  }, 30_000);
+
+  it("preserves legacy interview categories alongside new fields and audits detail reads", async () => {
+    session.token = createSessionToken("user-interview", Date.now() + 60_000, 0);
+    const create = await import("@/app/api/lounge/interviews/route");
+    const response = await create.POST(new Request("http://localhost/api/lounge/interviews", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ title: "면접 후기 제목", content: "실제 후기", category: "research", companyType: "securities-firm", subject: "증권사", department: "리서치", employmentType: "intern", cohort: 0 }) }));
+    expect(response.status).toBe(201);
+    const { id } = await response.json();
+    const item = await import("@/app/api/lounge/interviews/[id]/route");
+    const context = { params: Promise.resolve({ id }) };
+    expect((await item.PATCH(new Request("http://localhost/api/lounge/interviews/id", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify({ employmentType: "full" }) }), context)).status).toBe(200);
+    const data = await (await item.GET(new Request("http://localhost/api/lounge/interviews/id"), context)).json();
+    expect(data.post).toMatchObject({ category: "research", companyType: "securities-firm", subject: "증권사", department: "리서치", employmentType: "full", cohort: 0 });
+    expect(await query("SELECT id FROM audit_logs WHERE action='INTERVIEW_VIEWED' AND resource_id=$1", [id])).toHaveLength(1);
+  }, 30_000);
+
+  it("searches protected full bodies beyond the bootstrap excerpt and keeps literal wildcards literal", async () => {
+    const route = await import("@/app/api/lounge/interviews/route");
+    await query("UPDATE posts SET content=$1 WHERE id='post-interview-1'", ["x".repeat(3000) + "needle"]);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await route.GET(new Request("http://localhost/api/lounge/interviews?q=needle&scope=b"))).status).toBe(403);
+    session.token = createSessionToken("user-interview", Date.now() + 60_000, 0);
+    const response = await route.GET(new Request("http://localhost/api/lounge/interviews?q=needle&scope=b"));
+    const data = await response.json();
+    expect(data.total).toBe(1);
+    expect(data.records[0].body).toContain("needle");
+    expect(data.records[0].body.length).toBeLessThanOrEqual(360);
+    const literal = await (await route.GET(new Request("http://localhost/api/lounge/interviews?q=%25&scope=b"))).json();
+    expect(literal.total).toBe(0);
+  }, 30_000);
+
+  it("loads every team for members and expands only Monday/Thursday recurring events in the requested month", async () => {
+    const now = new Date().toISOString();
+    await query("INSERT INTO schedule_events(id,title,starts_at,ends_at,scope,recurrence,created_at,updated_at) VALUES($1,'반복 일정','2026-12-01T10:00:00.000Z','2026-12-01T13:00:00.000Z','QUANT','WEEKLY_MON_THU',$2,$2)", [randomUUID(), now]);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const { GET } = await import("@/app/api/lounge/schedule/route");
+    const response = await GET(new Request("http://localhost/api/lounge/schedule?month=2026-12&scope=QUANT"));
+    expect(response.status).toBe(200);
+    const { events } = await response.json();
+    expect(events.length).toBeGreaterThan(0);
+    for (const event of events) {
+      const starts = new Date(event.startsAt);
+      expect(event.scope).toBe("QUANT");
+      expect([1, 4]).toContain(starts.getUTCDay());
+      expect(event.startsAt.slice(0, 7)).toBe("2026-12");
+      expect(new Date(event.endsAt).getTime() - starts.getTime()).toBe(3 * 60 * 60_000);
+    }
+  }, 30_000);
+
+  it("normalizes allowed signup spellings and rejects unsafe IDs, credentials, cohort, and careers", () => {
+    expect(normalizeTeam("Investment Banking")).toBe("IBD");
+    expect(normalizeEmail(goodSignup.email)).toBe("lee@example.org");
+    expect(validateIntegrationSignup(goodSignup, 39)).toEqual([]);
+    expect(validNewLoginId("Abcd1234")).toBe(true);
+    expect(validNewLoginId("legacy_user_2018")).toBe(false);
+    expect(validateIntegrationSignup({ ...goodSignup, cohort: 40, password: "password", team: "OTHER", email: "bad", privacyConsent: false }, 39)).toHaveLength(6);
+    expect(validateIntegrationSignup({ ...goodSignup, password: "x".repeat(129), passwordConfirm: "x".repeat(129) }, 39).length).toBeGreaterThan(0);
+    expect(normalizeCareers([{ org: "Fund", type: "intern" }])).toEqual([{ org: "Fund", type: "intern" }]);
+    expect(normalizeCareers([{ org: "Fund", type: "manager" }])).toBeNull();
+  });
+
+  it("checks extension, declared MIME, and image signatures before decoding", () => {
+    expect(validImageSignature(Uint8Array.from([0xff, 0xd8, 1, 0xff, 0xd9]), "image/jpeg", "photo.jpg")).toBe(true);
+    expect(validImageSignature(Uint8Array.from([0xff, 0xd8, 1, 0xff, 0xd9]), "image/png", "photo.png")).toBe(false);
+    expect(validImageSignature(new TextEncoder().encode("<svg></svg>"), "image/svg+xml", "photo.svg")).toBe(false);
+  });
+
+  it("bounds photo input, re-encodes valid images, and removes newly stored orphans on DB failure", async () => {
+    const tooLarge = new File([new Uint8Array(2 * 1024 * 1024 + 1)], "large.png", { type: "image/png" });
+    await expect(validateAndReencodePhoto(tooLarge)).rejects.toThrow(/2MB/);
+    const sharp = (await import("sharp")).default;
+    const png = await sharp({ create: { width: 3, height: 4, channels: 3, background: "white" } }).png().toBuffer();
+    await expect(validateAndReencodePhoto(new File([new Uint8Array([255,216,1,255,217])], "fake.jpg", { type: "image/jpeg" }))).rejects.toThrow();
+    const file=new File([png],"member.png",{type:"image/png"});
+    const profileId=randomUUID(),now=new Date().toISOString();
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,created_at,updated_at) VALUES($1,'user-member','Member',39,'IBD',$2,$2)",[profileId,now]);
+    const key=await replaceProfilePhoto(profileId,"user-member",file);
+    const output=await readProfilePhotoBody(key);
+    expect(Buffer.isBuffer(output)?output.subarray(0,2):new Uint8Array()).toEqual(Buffer.from([0xff,0xd8]));
+    const metadata = await (await import("sharp")).default(output as Buffer).metadata();
+    expect([metadata.width, metadata.height]).toEqual([900, 1200]);
+    await deleteProfilePhoto(key);
+    const missingProfile=randomUUID();
+    await expect(replaceProfilePhoto(missingProfile,"user-member",file)).rejects.toThrow(/profile not found/);
+    await expect(readdir(resolveStoragePath("private",`profiles/${missingProfile}`))).resolves.toEqual([]);
+  });
+
+  it("atomically consumes reset tokens once, expires old tokens, and revokes prior sessions", async () => {
+    await query("UPDATE users SET email=$2,failed_login_count=7,locked_until=$3 WHERE id=$1", ["user-member", "member@example.org", "2099-01-01T00:00:00.000Z"]);
+    const token = createResetToken();
+    expect(await createResetRequest("member", "member@example.org", token)).toBe("user-member");
+    expect(await completePasswordReset(token, "nextPass123")).toBe(true);
+    expect(await completePasswordReset(token, "otherPass123")).toBe(false);
+    const account = (await query<{ password_hash: string; session_version: number; failed_login_count: number; locked_until: string | null }>("SELECT password_hash,session_version,failed_login_count,locked_until FROM users WHERE id=$1", ["user-member"]))[0];
+    expect(verifyPassword("nextPass123", account.password_hash)).toBe(true);
+    expect(account).toMatchObject({ session_version: 1, failed_login_count: 0, locked_until: null });
+    session.token=createSessionToken("user-member",Date.now()+60_000);
+    expect(await getSessionUser()).toBeNull();
+    session.token=createSessionToken("user-member",Date.now()+60_000,1);
+    expect(await getSessionUser()).toMatchObject({id:"user-member",role:"MEMBER"});
+    const expired = createResetToken();
+    const { createHash } = await import("node:crypto");
+    await query("INSERT INTO password_reset_tokens(id,user_id,token_hash,expires_at,created_at) VALUES($1,$2,$3,$4,$5)", [randomUUID(), "user-member", createHash("sha256").update(expired).digest("hex"), "2000-01-01T00:00:00.000Z", new Date().toISOString()]);
+    expect(await completePasswordReset(expired, "thirdPass123")).toBe(false);
+  });
+
+  it("stores signup fields, enforces duplicate IDs, and atomically approves/reapproves applicants", async () => {
+    const first = { ...goodSignup, loginId: "Fresh39" };
+    await createApplicant({ name: first.name, loginId: first.loginId, passwordHash: hashPassword(first.password), email: normalizeEmail(first.email)!, cohort: first.cohort, team: normalizeTeam(first.team)! });
+    await expect(createApplicant({ name: first.name, loginId: "fresh39", passwordHash: hashPassword(first.password), email: "other@example.org", cohort: 39, team: "IBD" })).rejects.toThrow();
+    const applicant = (await query<{ id: string }>("SELECT id FROM users WHERE lower(login_id)='fresh39'"))[0];
+    await query("UPDATE users SET rejected_at=$2,rejected_by='user-admin',rejection_reason='retry' WHERE id=$1", [applicant.id, new Date().toISOString()]);
+    expect(await approveApplicant("user-admin", applicant.id)).toMatchObject({ id: applicant.id, role: "MEMBER" });
+    expect(await approveApplicant("user-admin", applicant.id)).toMatchObject({ role: "MEMBER" });
+    const profile = (await query("SELECT user_id,name,cohort,team FROM member_profiles WHERE user_id=$1", [applicant.id]))[0];
+    expect(profile).toMatchObject({ user_id: applicant.id, name: "Lee Member", cohort: 39, team: "IBD" });
+    expect((await query("SELECT id FROM member_profiles WHERE user_id=$1", [applicant.id]))).toHaveLength(1);
+    const cleared = (await query<{ rejected_at: string | null; rejection_reason: string | null }>("SELECT rejected_at,rejection_reason FROM users WHERE id=$1", [applicant.id]))[0];
+    expect(cleared).toEqual({ rejected_at: null, rejection_reason: null });
+  });
+
+  it("uses an atomic persisted rate bucket", async () => {
+    const key = `feature-test:${randomUUID()}`;
+    expect(await consumeRateLimit(key, 2)).toBe(true);
+    expect(await consumeRateLimit(key, 2)).toBe(true);
+    expect(await consumeRateLimit(key, 2)).toBe(false);
+  });
+
+  it("uses uniform find-ID and reset responses without making live mail requests in tests", async () => {
+    await query("UPDATE users SET email=$2 WHERE id=$1",["user-member","member@example.org"]);
+    const send=vi.spyOn(globalThis,"fetch");
+    const findId=await import("@/app/api/auth/find-id/route");
+    const reset=await import("@/app/api/auth/password-reset/request/route");
+    const matching=await findId.POST(new Request("http://localhost/api/auth/find-id",{method:"POST",headers:mutationHeaders,body:JSON.stringify({name:"일반회원",email:"MEMBER@example.org"})}));
+    const missing=await findId.POST(new Request("http://localhost/api/auth/find-id",{method:"POST",headers:mutationHeaders,body:JSON.stringify({name:"nobody",email:"missing@example.org"})}));
+    expect(await matching.json()).toEqual(await missing.json());
+    const passMatch=await reset.POST(new Request("http://localhost/api/auth/password-reset/request",{method:"POST",headers:mutationHeaders,body:JSON.stringify({loginId:"member",email:"member@example.org"})}));
+    const passMissing=await reset.POST(new Request("http://localhost/api/auth/password-reset/request",{method:"POST",headers:mutationHeaders,body:JSON.stringify({loginId:"nobody",email:"missing@example.org"})}));
+    expect(await passMatch.json()).toEqual(await passMissing.json());
+    expect(send).not.toHaveBeenCalled();send.mockRestore();
+  },30_000);
+
+  it("hides pending or revoked profiles and photos until approved, consented members", async () => {
+    const profileId = randomUUID(), photoKey = `profiles/${profileId}/${randomUUID()}.jpg`, now = new Date().toISOString();
+    await query("UPDATE users SET cohort=39,team='IBD' WHERE id='user-pending'");
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,photo_key,public_consent_at,created_at,updated_at) VALUES($1,'user-pending','Pending',39,'IBD',$2,$3,$3,$3)", [profileId, photoKey, now]);
+    expect(await getPhotoAccess(profileId, null)).toBeNull();
+    expect((await getIntegrationBootstrap("/member", {}, null)).profiles.some((p) => p.id === profileId)).toBe(false);
+    await approveApplicant("user-admin", "user-pending");
+    expect(await getPhotoAccess(profileId, null)).toBe(photoKey);
+    expect((await getIntegrationBootstrap("/member", {}, null)).profiles.some((p) => p.id === profileId)).toBe(true);
+    await query("UPDATE member_profiles SET public_consent_at=NULL WHERE id=$1", [profileId]);
+    expect(await getPhotoAccess(profileId, null)).toBeNull();
+    await query("UPDATE users SET deleted_at=$1 WHERE id='user-pending'", [now]);
+    await query("UPDATE member_profiles SET public_consent_at=$2 WHERE id=$1", [profileId, now]);
+    expect(await getPhotoAccess(profileId, null)).toBeNull();
+  },30_000);
+
+  it("ignores protected self profile fields while saving whitelisted profile data", async () => {
+    const { PATCH } = await import("@/app/api/profile/me/route");
+    session.token = createSessionToken("user-pending", Date.now() + 60_000, 0);
+    const response = await PATCH(new Request("http://localhost/api/profile/me", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify({ name: "Pending Updated", cohort: 99, team: "ADMIN", role: "ADMIN", careers: [{ org: "New Org", type: "intern" }] }) }));
+    expect(response.status).toBe(200);
+    const user = (await query<{ name: string; role: string; cohort: number | null; team: string | null }>("SELECT name,role,cohort,team FROM users WHERE id='user-pending'"))[0];
+    expect(user).toMatchObject({ name: "Pending Updated", role: "PENDING_USER", cohort: null, team: null });
+    const profile = (await query<{ careers: unknown }>("SELECT careers FROM member_profiles WHERE user_id='user-pending'"))[0];
+    expect(profile.careers).toEqual([{ org: "New Org", type: "intern" }]);
+  },30_000);
+
+  it("denies PRIVATE report details, attachment metadata, and report listings to visitors", async () => {
+    await query("UPDATE posts SET visibility='PRIVATE' WHERE id='post-public-1'");
+    await query("INSERT INTO attachments(id,post_id,storage_key,original_filename,mime_type,file_size,uploaded_by,created_at) VALUES('private-report-file','post-public-1','posts/post-public-1/a.pdf','a.pdf','application/pdf',10,'user-admin',$1)", [new Date().toISOString()]);
+    const detail = await import("@/app/api/posts/[id]/route");
+    const attachmentList = await import("@/app/api/posts/[id]/attachments/route");
+    const reportList = await import("@/app/api/reports/route");
+    const context = { params: Promise.resolve({ id: "post-public-1" }) };
+    expect((await detail.GET(new Request("http://localhost/api/posts/post-public-1"), context)).status).toBe(403);
+    expect((await attachmentList.GET(new Request("http://localhost/api/posts/post-public-1/attachments"), context)).status).toBe(403);
+    const visitorList = await reportList.GET(new Request("http://localhost/api/reports"));
+    const visitorBody = await visitorList.json();
+    expect(visitorBody.posts.some((post: { id: string }) => post.id === "post-public-1")).toBe(false);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await detail.GET(new Request("http://localhost/api/posts/post-public-1"), context)).status).toBe(200);
+    expect((await attachmentList.GET(new Request("http://localhost/api/posts/post-public-1/attachments"), context)).status).toBe(200);
+  },30_000);
+
+  it("creates, updates, and deletes Case Study schedule links transactionally", async () => {
+    const cases = await import("@/app/api/lounge/case-study/route");
+    const item = await import("@/app/api/lounge/case-study/[id]/route");
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const presenters = [{ team: "IBD", name: "A" }, { team: "RESEARCH", name: "B" }, { team: "QUANT", name: "C" }, { team: "DERIVATIVES", name: "D" }];
+    const created = await cases.POST(new Request("http://localhost/api/lounge/case-study", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ title: "Case Study", content: "Body", category: "equity", eventDate: "2026-12-03", presenters }) }));
+    expect(created.status).toBe(201);
+    const { id } = await created.json();
+    expect(await query("SELECT id FROM schedule_events WHERE source_post_id=$1", [id])).toHaveLength(1);
+    const ctx = { params: Promise.resolve({ id }) };
+    const changed = await item.PATCH(new Request("http://localhost/api/lounge/case-study/id", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify({ title: "Updated Case", category: "macro" }) }), ctx);
+    expect(changed.status).toBe(200);
+    expect((await query<{ title: string; description: string }>("SELECT title,description FROM schedule_events WHERE source_post_id=$1", [id]))[0]).toEqual({ title: "Updated Case", description: "macro" });
+    const generic = await (await import("@/app/api/posts/[id]/route")).DELETE(new Request(`http://localhost/api/posts/${id}`, { method: "DELETE", headers: mutationHeaders }), ctx);
+    expect(generic.status).toBe(400);
+    expect((await query("SELECT id FROM schedule_events WHERE source_post_id=$1 AND deleted_at IS NULL", [id]))).toHaveLength(1);
+    const removed = await item.DELETE(new Request("http://localhost/api/lounge/case-study/id", { method: "DELETE", headers: mutationHeaders }), ctx);
+    expect(removed.status).toBe(200);
+    expect((await query("SELECT id FROM schedule_events WHERE source_post_id=$1 AND deleted_at IS NULL", [id]))).toHaveLength(0);
+  });
+});

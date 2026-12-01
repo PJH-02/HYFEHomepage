@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { loadDemoDatabase, saveDemoDatabase } from "@/lib/db/local-store";
+import { appendAuditLog } from "@/lib/db/audit";
+import { transaction } from "@/lib/db/postgres";
+import { rowToBanner, rowToRecruitmentAsset, type BannerRow, type RecruitmentAssetRow } from "@/lib/db/rows";
 import type { BannerRecord, RecruitmentAssetRecord, RecruitmentAssetType } from "@/lib/db/schema";
 import { writeObject } from "@/lib/storage/object-storage";
 import { sanitizeFilename, validateUpload } from "@/lib/storage/upload-validation";
@@ -12,29 +14,36 @@ export async function updateBanner(params: {
   altText?: string;
   overlayOpacity?: number;
 }): Promise<BannerRecord> {
-  const db = await loadDemoDatabase();
-  const banner = db.banners.find((candidate) => candidate.id === params.bannerId);
-  if (!banner) throw new Error("banner not found");
+  return transaction(async (client) => {
+    const existing = await client.query<BannerRow>("SELECT * FROM banners WHERE id = $1 FOR UPDATE", [params.bannerId]);
+    if (!existing.rows[0]) throw new Error("banner not found");
+    const banner = rowToBanner(existing.rows[0]);
 
-  if (typeof params.altText === "string" && params.altText.trim()) banner.altText = params.altText.trim();
-  if (typeof params.overlayOpacity === "number" && Number.isFinite(params.overlayOpacity)) {
-    banner.overlayOpacity = Math.min(0.9, Math.max(0, params.overlayOpacity));
-  }
-  banner.updatedBy = params.actorId;
-  banner.updatedAt = now();
-  db.auditLogs.push({
-    id: randomUUID(),
-    actorId: params.actorId,
-    action: "BANNER_UPDATED",
-    resourceType: "banner",
-    resourceId: banner.id,
-    ipAddress: null,
-    userAgent: "local-demo",
-    metadata: { pageKey: banner.pageKey },
-    createdAt: now(),
+    let altText = banner.altText;
+    let overlayOpacity = banner.overlayOpacity;
+    if (typeof params.altText === "string" && params.altText.trim()) altText = params.altText.trim();
+    if (typeof params.overlayOpacity === "number" && Number.isFinite(params.overlayOpacity)) {
+      overlayOpacity = Math.min(0.9, Math.max(0, params.overlayOpacity));
+    }
+
+    const updated = await client.query<BannerRow>(
+      `UPDATE banners
+        SET alt_text = $2, overlay_opacity = $3, updated_by = $4, updated_at = $5
+        WHERE id = $1
+        RETURNING *`,
+      [params.bannerId, altText, overlayOpacity, params.actorId, now()],
+    );
+
+    await appendAuditLog(client, {
+      actorId: params.actorId,
+      action: "BANNER_UPDATED",
+      resourceType: "banner",
+      resourceId: params.bannerId,
+      metadata: { pageKey: banner.pageKey },
+    });
+
+    return rowToBanner(updated.rows[0]);
   });
-  await saveDemoDatabase(db);
-  return banner;
 }
 
 export async function updateRecruitmentAsset(params: {
@@ -42,30 +51,33 @@ export async function updateRecruitmentAsset(params: {
   assetId: string;
   isActive: boolean;
 }): Promise<RecruitmentAssetRecord> {
-  const db = await loadDemoDatabase();
-  const asset = db.recruitmentAssets.find((candidate) => candidate.id === params.assetId);
-  if (!asset) throw new Error("recruitment asset not found");
+  return transaction(async (client) => {
+    const existing = await client.query<RecruitmentAssetRow>("SELECT * FROM recruitment_assets WHERE id = $1 FOR UPDATE", [params.assetId]);
+    if (!existing.rows[0]) throw new Error("recruitment asset not found");
+    const asset = rowToRecruitmentAsset(existing.rows[0]);
 
-  if (params.isActive) {
-    for (const candidate of db.recruitmentAssets) {
-      if (candidate.assetType === asset.assetType && candidate.id !== asset.id) candidate.isActive = false;
+    if (params.isActive) {
+      await client.query("UPDATE recruitment_assets SET is_active = FALSE WHERE asset_type = $1 AND id <> $2", [asset.assetType, asset.id]);
     }
-  }
-  asset.isActive = params.isActive;
-  asset.updatedAt = now();
-  db.auditLogs.push({
-    id: randomUUID(),
-    actorId: params.actorId,
-    action: "RECRUITMENT_ASSET_UPDATED",
-    resourceType: "recruitment_asset",
-    resourceId: asset.id,
-    ipAddress: null,
-    userAgent: "local-demo",
-    metadata: { assetType: asset.assetType, isActive: asset.isActive },
-    createdAt: now(),
+
+    const updated = await client.query<RecruitmentAssetRow>(
+      `UPDATE recruitment_assets
+        SET is_active = $2, updated_at = $3
+        WHERE id = $1
+        RETURNING *`,
+      [asset.id, params.isActive, now()],
+    );
+
+    await appendAuditLog(client, {
+      actorId: params.actorId,
+      action: "RECRUITMENT_ASSET_UPDATED",
+      resourceType: "recruitment_asset",
+      resourceId: asset.id,
+      metadata: { assetType: asset.assetType, isActive: params.isActive },
+    });
+
+    return rowToRecruitmentAsset(updated.rows[0]);
   });
-  await saveDemoDatabase(db);
-  return asset;
 }
 
 function contentLength(contents: string | Uint8Array): number {
@@ -87,50 +99,50 @@ export async function recordRecruitmentAssetBlob(params: {
   if (!params.storageKey.startsWith(prefix)) throw new Error("invalid recruitment asset storage key");
 
   const cleanFilename = sanitizeFilename(params.filename);
-  const db = await loadDemoDatabase();
-  for (const candidate of db.recruitmentAssets) {
-    if (candidate.assetType === params.assetType) candidate.isActive = false;
-  }
 
-  let asset = db.recruitmentAssets.find((candidate) => candidate.storageKey === params.storageKey);
-  if (asset) {
-    asset.assetType = params.assetType;
-    asset.originalFilename = cleanFilename;
-    asset.mimeType = params.mimeType;
-    asset.fileSize = params.fileSize;
-    asset.isActive = true;
-    asset.uploadedBy = params.actorId;
-    asset.updatedAt = now();
-  } else {
-    asset = {
-      id: randomUUID(),
-      assetType: params.assetType,
-      storageKey: params.storageKey,
-      originalFilename: cleanFilename,
-      mimeType: params.mimeType,
-      fileSize: params.fileSize,
-      downloadCount: 0,
-      isActive: true,
-      uploadedBy: params.actorId,
-      createdAt: now(),
-      updatedAt: now(),
-    };
-    db.recruitmentAssets.push(asset);
-  }
+  return transaction(async (client) => {
+    await client.query("UPDATE recruitment_assets SET is_active = FALSE WHERE asset_type = $1", [params.assetType]);
 
-  db.auditLogs.push({
-    id: randomUUID(),
-    actorId: params.actorId,
-    action: "RECRUITMENT_ASSET_UPDATED",
-    resourceType: "recruitment_asset",
-    resourceId: asset.id,
-    ipAddress: null,
-    userAgent: "local-demo",
-    metadata: { assetType: asset.assetType, filename: asset.originalFilename },
-    createdAt: now(),
+    const existing = await client.query<RecruitmentAssetRow>(
+      "SELECT * FROM recruitment_assets WHERE storage_key = $1 ORDER BY created_at ASC, id ASC LIMIT 1 FOR UPDATE",
+      [params.storageKey],
+    );
+
+    const timestamp = now();
+    let updated: RecruitmentAssetRow;
+    if (existing.rows[0]) {
+      const rows = await client.query<RecruitmentAssetRow>(
+        `UPDATE recruitment_assets
+          SET asset_type = $2, original_filename = $3, mime_type = $4, file_size = $5,
+              is_active = TRUE, uploaded_by = $6, updated_at = $7
+          WHERE id = $1
+          RETURNING *`,
+        [existing.rows[0].id, params.assetType, cleanFilename, params.mimeType, params.fileSize, params.actorId, timestamp],
+      );
+      updated = rows.rows[0];
+    } else {
+      const rows = await client.query<RecruitmentAssetRow>(
+        `INSERT INTO recruitment_assets (
+          id, asset_type, storage_key, original_filename, mime_type, file_size,
+          download_count, is_active, uploaded_by, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, 0, TRUE, $7, $8, $8)
+        RETURNING *`,
+        [randomUUID(), params.assetType, params.storageKey, cleanFilename, params.mimeType, params.fileSize, params.actorId, timestamp],
+      );
+      updated = rows.rows[0];
+    }
+
+    const asset = rowToRecruitmentAsset(updated);
+    await appendAuditLog(client, {
+      actorId: params.actorId,
+      action: "RECRUITMENT_ASSET_UPDATED",
+      resourceType: "recruitment_asset",
+      resourceId: asset.id,
+      metadata: { assetType: asset.assetType, filename: asset.originalFilename },
+    });
+
+    return asset;
   });
-  await saveDemoDatabase(db);
-  return asset;
 }
 
 export async function replaceRecruitmentAsset(params: {

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { loadDemoDatabase } from "@/lib/db/local-store";
+import { closeDatabase } from "@/lib/db/postgres";
 import { PUBLIC_ROUTES } from "@/lib/navigation/site-map";
 import { BOARD_POLICY } from "@/lib/board-policy/board-policy";
 
@@ -17,7 +18,7 @@ for (const file of requiredFiles) {
   if (!existsSync(file)) throw new Error(`missing smoke file: ${file}`);
 }
 
-if (PUBLIC_ROUTES.some((route) => route.startsWith("/member") || route.startsWith("/admin"))) {
+if (PUBLIC_ROUTES.some((route) => route.startsWith("/member/") || route.startsWith("/lounge") || route.startsWith("/account") || route.startsWith("/admin"))) {
   throw new Error("PUBLIC_ROUTES must exclude private routes");
 }
 
@@ -35,4 +36,5 @@ if (!db.auditLogs.every((log) => !("updatedAt" in log) && !("deletedAt" in log))
   throw new Error("audit logs must remain append-only records without update/delete fields");
 }
 
+await closeDatabase();
 console.log("Smoke PASS: routes, policy invariants, seed roles, and audit append-only shape verified.");

@@ -19,7 +19,7 @@ export default async function NewReportPage() {
           <h2>공개 레포트 작성</h2>
           <p className="sectionLead">관리자 계정으로만 공개 게시판 자료를 등록할 수 있습니다.</p>
         </div>
-        <PostEditor endpoint="/api/reports" categoryOptions={REPORT_CATEGORY_OPTIONS} initialCategory="corporate" />
+        <PostEditor endpoint="/api/reports" categoryOptions={REPORT_CATEGORY_OPTIONS} initialCategory="corporate" reportMetadata={{}} allowVisibility initialVisibility="PUBLIC" />
       </div>
     </main>
   );

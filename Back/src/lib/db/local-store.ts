@@ -1,8 +1,6 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
 import { EMPTY_DEMO_DATABASE, type DemoDatabase, type PostRecord, type PostVisibility, type UserRecord } from "@/lib/db/schema";
-import { loadPostgresDatabase, savePostgresDatabase } from "@/lib/db/postgres-store";
-import { shouldUsePostgres } from "@/lib/db/postgres";
+import { isRemoteDatabase } from "@/lib/db/postgres";
+import { loadSqlDatabase, resetLocalFixtureDatabase } from "@/lib/db/postgres-store";
 
 export const DEFAULT_DEMO_DB_PATH = "./data/demo-db.json";
 const VERCEL_RUNTIME_DEMO_DB_PATH = "/tmp/hyfe-demo-db.json";
@@ -37,39 +35,15 @@ function normalizeDemoDatabase(database: DemoDatabase): DemoDatabase {
   };
 }
 
-async function createRuntimeDemoDatabase(path: string): Promise<DemoDatabase> {
-  const { createSeedDatabase } = await import("@/lib/db/seed-data");
-  const database = createSeedDatabase();
-  try {
-    await saveDemoDatabase(database, path);
-  } catch {
-    // Vercel functions may reset or restrict local files. The seeded database is still usable for this request.
-  }
-  return database;
+export async function loadDemoDatabase(_path = defaultDemoDbPath()): Promise<DemoDatabase> {
+  return normalizeDemoDatabase(await loadSqlDatabase());
 }
 
-export async function loadDemoDatabase(path = defaultDemoDbPath()): Promise<DemoDatabase> {
-  if (shouldUsePostgres()) return normalizeDemoDatabase(await loadPostgresDatabase());
-
-  try {
-    const raw = await readFile(path, "utf8");
-    return normalizeDemoDatabase({ ...cloneEmptyDatabase(), ...JSON.parse(raw) } as DemoDatabase);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT" || error instanceof SyntaxError) return createRuntimeDemoDatabase(path);
-    throw error;
+export async function saveDemoDatabase(database: DemoDatabase, _path = defaultDemoDbPath()): Promise<void> {
+  if (isRemoteDatabase()) {
+    throw new Error("saveDemoDatabase can only reset local/test fixtures; refusing to write to a remote database");
   }
-}
-
-export async function saveDemoDatabase(database: DemoDatabase, path = defaultDemoDbPath()): Promise<void> {
-  if (shouldUsePostgres()) {
-    await savePostgresDatabase(normalizeDemoDatabase(database));
-    return;
-  }
-
-  await mkdir(dirname(path), { recursive: true });
-  const temporaryPath = `${path}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, "utf8");
-  await rename(temporaryPath, path);
+  await resetLocalFixtureDatabase(database);
 }
 
 export function assertSingleAdmin(users: UserRecord[]): void {

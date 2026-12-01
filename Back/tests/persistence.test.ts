@@ -1,0 +1,248 @@
+import { describe, expect, it } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import {
+  loadMigrations,
+  migrationChecksum,
+  runMigrations,
+  splitSqlStatements,
+  type Migration,
+} from "@/lib/db/migrations";
+import type { Queryable, TransactionRunner } from "@/lib/db/queryable";
+import { createSeedDatabase } from "@/lib/db/seed-data";
+import { cloneEmptyDatabase, loadDemoDatabase, saveDemoDatabase } from "@/lib/db/local-store";
+import { createPost, getAttachmentForDownload, getPost, listPosts, recordInterviewViewed } from "@/lib/db/post-repository";
+import { approveUser, rejectUser } from "@/lib/db/user-repository";
+import { downloadRecruitmentAsset } from "@/lib/recruiting/download-asset";
+import { writeObject } from "@/lib/storage/object-storage";
+
+type QuerySource = {
+  query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }>;
+};
+
+function wrap(source: QuerySource): Queryable {
+  return {
+    async query(sql: string, values: readonly unknown[] = []) {
+      const result = await source.query(sql, [...values]);
+      return { rows: result.rows };
+    },
+  } as unknown as Queryable;
+}
+
+function createHarness(db: PGlite): { client: Queryable; transaction: TransactionRunner } {
+  const client = wrap(db as unknown as QuerySource);
+  const transaction: TransactionRunner = (callback) => db.transaction(async (tx) => callback(wrap(tx as unknown as QuerySource)));
+  return { client, transaction };
+}
+
+async function openDatabase(): Promise<PGlite> {
+  const db = new PGlite();
+  await db.waitReady;
+  return db;
+}
+
+describe("ordered SQL migrations", () => {
+  it("discovers .sql migrations from disk in filename order", () => {
+    const migrations = loadMigrations();
+    const versions = migrations.map((migration) => migration.version);
+    expect(versions).toContain("0001_baseline");
+    expect([...versions].sort()).toEqual(versions);
+    const baseline = migrations.find((migration) => migration.version === "0001_baseline");
+    expect(baseline?.sql).toMatch(/CREATE TABLE IF NOT EXISTS users/);
+  });
+
+  it("applies the baseline once and is safe to rerun", async () => {
+    const db = await openDatabase();
+    try {
+      const { client, transaction } = createHarness(db);
+      const first = await runMigrations(transaction, loadMigrations(), { advisoryLock: false });
+      const versions = loadMigrations().map((migration) => migration.version);
+      expect(first.applied).toEqual(versions);
+
+      const second = await runMigrations(transaction, loadMigrations(), { advisoryLock: false });
+      expect(second.applied).toEqual([]);
+      expect(second.skipped).toEqual(versions);
+
+      const ledger = await client.query<{ version: string }>("SELECT version FROM schema_migrations ORDER BY version");
+      expect(ledger.rows.map((row) => row.version)).toEqual(versions);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("rolls back a failing migration without recording it", async () => {
+    const db = await openDatabase();
+    try {
+      const { client, transaction } = createHarness(db);
+      const good: Migration = { version: "test_good", sql: "CREATE TABLE migration_good (id INTEGER PRIMARY KEY);" };
+      const bad: Migration = {
+        version: "test_bad",
+        sql: "CREATE TABLE migration_bad (id INTEGER PRIMARY KEY); INSERT INTO missing_table (id) VALUES (1);",
+      };
+
+      await runMigrations(transaction, [good], { advisoryLock: false });
+      await expect(runMigrations(transaction, [bad], { advisoryLock: false })).rejects.toThrow();
+
+      const ledger = await client.query<{ version: string }>("SELECT version FROM schema_migrations ORDER BY version");
+      expect(ledger.rows.map((row) => row.version)).toEqual(["test_good"]);
+
+      const tables = await client.query<{ table_name: string }>(
+        `SELECT table_name FROM information_schema.tables
+         WHERE table_schema = 'public' AND table_name IN ('migration_good', 'migration_bad')
+         ORDER BY table_name`,
+      );
+      expect(tables.rows.map((row) => row.table_name)).toEqual(["migration_good"]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("rejects a changed checksum for an already-applied migration", async () => {
+    const db = await openDatabase();
+    try {
+      const { transaction } = createHarness(db);
+      await runMigrations(transaction, [{ version: "checksum_case", sql: "CREATE TABLE checksum_one (id INTEGER);" }], {
+        advisoryLock: false,
+      });
+
+      await expect(
+        runMigrations(transaction, [{ version: "checksum_case", sql: "CREATE TABLE checksum_two (id INTEGER);" }], {
+          advisoryLock: false,
+        }),
+      ).rejects.toThrow(/checksum mismatch/i);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("normalizes CRLF and LF before computing checksums", async () => {
+    const lf = "CREATE TABLE newline_case (id INTEGER);\nCREATE INDEX newline_case_idx ON newline_case(id);\n";
+    const crlf = lf.replace(/\n/g, "\r\n");
+    expect(migrationChecksum(crlf)).toBe(migrationChecksum(lf));
+
+    const db = await openDatabase();
+    try {
+      const { transaction } = createHarness(db);
+      const applied = await runMigrations(transaction, [{ version: "newline_case", sql: lf }], { advisoryLock: false });
+      expect(applied.applied).toEqual(["newline_case"]);
+
+      const rerun = await runMigrations(transaction, [{ version: "newline_case", sql: crlf }], { advisoryLock: false });
+      expect(rerun.skipped).toEqual(["newline_case"]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("splits literal semicolons, comments and dollar-quoted bodies safely", async () => {
+    const sql = [
+      "-- leading; comment that must not split",
+      'CREATE TABLE "odd;name" (id INTEGER PRIMARY KEY, note TEXT);',
+      "/* block ; comment */ INSERT INTO \"odd;name\" (id, note) VALUES (1, 'a;b');",
+      "INSERT INTO \"odd;name\" (id, note) VALUES (2, 'it''s; escaped');",
+      "DO $body$",
+      "BEGIN",
+      "  INSERT INTO \"odd;name\" (id, note) VALUES (3, 'x;y');",
+      "  RAISE NOTICE 'inside; body';",
+      "END",
+      "$body$;",
+    ].join("\n");
+
+    const statements = splitSqlStatements(sql);
+    expect(statements).toHaveLength(4);
+    expect(statements[1]).toContain("'a;b'");
+    expect(statements[3].startsWith("DO $body$")).toBe(true);
+
+    const db = await openDatabase();
+    try {
+      const { client } = createHarness(db);
+      for (const statement of statements) await client.query(statement);
+      const rows = await client.query<{ count: number }>('SELECT COUNT(*)::int AS count FROM "odd;name"');
+      expect(rows.rows[0].count).toBe(3);
+    } finally {
+      await db.close();
+    }
+  });
+});
+
+describe("row-level repository persistence", () => {
+  it("keeps concurrent independent writes instead of overwriting a snapshot", async () => {
+    await saveDemoDatabase(createSeedDatabase());
+    const created = await Promise.all([
+      createPost({ actor: { id: "user-admin", role: "ADMIN" }, boardType: "PUBLIC_REPORT", payload: { title: "동시 쓰기 A", content: "A" } }),
+      createPost({ actor: { id: "user-admin", role: "ADMIN" }, boardType: "PUBLIC_REPORT", payload: { title: "동시 쓰기 B", content: "B" } }),
+      createPost({ actor: { id: "user-admin", role: "ADMIN" }, boardType: "PUBLIC_REPORT", payload: { title: "동시 쓰기 C", content: "C" } }),
+    ]);
+
+    const posts = await listPosts("PUBLIC_REPORT");
+    const ids = new Set(posts.map((post) => post.id));
+    for (const post of created) expect(ids.has(post.id)).toBe(true);
+  });
+
+  it("increments interview views atomically", async () => {
+    await saveDemoDatabase(createSeedDatabase());
+    const before = await getPost("post-interview-1");
+    expect(before).not.toBeNull();
+
+    await Promise.all(Array.from({ length: 5 }, () => recordInterviewViewed({ actorId: "user-interview", postId: "post-interview-1" })));
+
+    const after = await getPost("post-interview-1");
+    expect(after!.viewCount).toBe(before!.viewCount + 5);
+    const database = await loadDemoDatabase();
+    expect(database.auditLogs.filter((log) => log.action === "INTERVIEW_VIEWED" && log.resourceId === "post-interview-1")).toHaveLength(5);
+  });
+
+  it("increments attachment and recruitment downloads atomically", async () => {
+    await saveDemoDatabase(createSeedDatabase());
+    const beforePost = await getPost("post-team-ib-1");
+    expect(beforePost).not.toBeNull();
+
+    await Promise.all(
+      Array.from({ length: 5 }, () =>
+        getAttachmentForDownload({ actorRole: "MEMBER", actorId: "user-member", attachmentId: "att-team-1" }),
+      ),
+    );
+    const afterPost = await getPost("post-team-ib-1");
+    expect(afterPost!.downloadCount).toBe(beforePost!.downloadCount + 5);
+
+    await writeObject("public", "recruiting/application-form.pdf", "local test asset");
+    const beforeAsset = (await loadDemoDatabase()).recruitmentAssets.find((asset) => asset.id === "recruit-application-1");
+    expect(beforeAsset).toBeDefined();
+    await Promise.all(Array.from({ length: 4 }, () => downloadRecruitmentAsset("APPLICATION_FORM")));
+    const afterAsset = (await loadDemoDatabase()).recruitmentAssets.find((asset) => asset.id === "recruit-application-1");
+    expect(afterAsset!.downloadCount).toBe(beforeAsset!.downloadCount + 4);
+  });
+
+  it("clears rejection fields when a rejected user is approved", async () => {
+    await saveDemoDatabase(createSeedDatabase());
+    const rejected = await rejectUser({ actorId: "user-admin", userId: "user-member", reason: "테스트 반려" });
+    expect(rejected).toMatchObject({ role: "PENDING_USER", rejectionReason: "테스트 반려" });
+    expect(rejected.rejectedAt).not.toBeNull();
+
+    const approved = await approveUser({ actorId: "user-admin", userId: "user-member" });
+    expect(approved).toMatchObject({ role: "MEMBER", rejectedAt: null, rejectedBy: null, rejectionReason: null });
+    expect(approved.approvedAt).not.toBeNull();
+
+    await expect(approveUser({ actorId: "user-admin", userId: "user-admin" })).rejects.toThrow(/admin/);
+  });
+
+  it("does not auto-seed demo accounts when an empty database is loaded", async () => {
+    await saveDemoDatabase(createSeedDatabase());
+    await saveDemoDatabase(cloneEmptyDatabase());
+    const database = await loadDemoDatabase();
+    expect(database.users).toHaveLength(0);
+  });
+
+  it("refuses snapshot saves when a remote adapter is selected", async () => {
+    const previousAdapter = process.env.HYFE_DB_ADAPTER;
+    const previousUrl = process.env.DATABASE_URL;
+    process.env.HYFE_DB_ADAPTER = "neon";
+    process.env.DATABASE_URL = "postgres://invalid.local/hyfe";
+    try {
+      await expect(saveDemoDatabase(createSeedDatabase())).rejects.toThrow(/remote database/i);
+    } finally {
+      if (previousAdapter === undefined) delete process.env.HYFE_DB_ADAPTER;
+      else process.env.HYFE_DB_ADAPTER = previousAdapter;
+      if (previousUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previousUrl;
+    }
+  });
+});

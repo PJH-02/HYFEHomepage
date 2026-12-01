@@ -2,7 +2,8 @@ import { cookies } from "next/headers";
 import type { UserRecord } from "@/lib/db/schema";
 import { getUserById } from "@/lib/db/user-repository";
 import { hasRoleAtLeast, type Role } from "@/lib/authorization/roles";
-import { verifySessionToken } from "@/lib/auth/session-token";
+import { sessionTokenVersion, verifySessionToken } from "@/lib/auth/session-token";
+import { query } from "@/lib/db/postgres";
 
 export const COOKIE_NAME = process.env.COOKIE_NAME ?? "hyfe_demo_session";
 
@@ -15,6 +16,10 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   if (!userId) return null;
   const user = await getUserById(userId);
   if (!user || user.deletedAt) return null;
+  const tokenVersion=sessionTokenVersion(token!);
+  const versions=await query<{session_version:number}>("SELECT session_version FROM users WHERE id=$1 AND deleted_at IS NULL",[userId]);
+  const currentVersion=Number(versions[0]?.session_version ?? 0);
+  if(tokenVersion===null||tokenVersion!==currentVersion)return null;
   return { id: user.id, loginId: user.loginId, name: user.name, role: user.role };
 }
 

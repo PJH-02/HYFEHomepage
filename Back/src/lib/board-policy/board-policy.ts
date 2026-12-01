@@ -8,6 +8,7 @@ export type BoardType =
   | "TEAM_QUANT_OUTPUT"
   | "MEMBER_NOTICE"
   | "INTERVIEW_REVIEW"
+  | "CASE_STUDY"
   | "RECRUIT_MATERIAL";
 
 export type StorageClass = "public" | "private" | "none";
@@ -77,6 +78,14 @@ export const BOARD_POLICY = {
     storage: "none",
     indexable: false,
     copyProtection: true,
+  },
+  CASE_STUDY: {
+    readRole: "MEMBER",
+    createRole: "MEMBER",
+    allowAttachments: true,
+    storage: "private",
+    indexable: false,
+    copyProtection: false,
   },
   RECRUIT_MATERIAL: {
     readRole: "VISITOR",

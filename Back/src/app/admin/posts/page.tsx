@@ -14,8 +14,12 @@ function firstParam(value: string | string[] | undefined): string {
 
 function hrefForPost(post: { id: string; boardType: string }): string {
   if (post.boardType === "PUBLIC_REPORT" || post.boardType === "RECRUIT_MATERIAL") return `/reports/${post.id}`;
-  if (post.boardType === "MEMBER_NOTICE") return `/member/notices/${post.id}`;
-  return "/member";
+  const routes: Record<string, string> = {
+    MEMBER_NOTICE: "/lounge/notices", INTERVIEW_REVIEW: "/lounge/interviews", CASE_STUDY: "/lounge/case-study",
+    TEAM_IB_OUTPUT: "/lounge/teams/ib", TEAM_RESEARCH_OUTPUT: "/lounge/teams/research",
+    TEAM_QUANT_OUTPUT: "/lounge/teams/quant", TEAM_DERIVATIVES_OUTPUT: "/lounge/teams/derivatives",
+  };
+  return routes[post.boardType] ? `${routes[post.boardType]}/${post.id}` : "/lounge/boards";
 }
 
 export default async function AdminPostsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
