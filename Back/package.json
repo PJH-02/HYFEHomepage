@@ -7,9 +7,12 @@
     "node": "22.x"
   },
   "scripts": {
+    "prepare:design": "npm run sync:design && npm run verify:design",
+    "predev": "npm run prepare:design",
     "dev": "next dev",
+    "prebuild": "npm run prepare:design",
     "build": "next build",
-    "vercel-build": "npm run migrate && next build",
+    "vercel-build": "npm run prepare:design && npm run migrate && next build",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

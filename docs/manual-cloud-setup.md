@@ -4,8 +4,9 @@ This work changes code only. No deployment or production migration has been run.
 
 ## Project
 
-- Connect the forked `PJH-02/HYFE_Homepage` repository and the reviewed production branch.
-- Root Directory: `Back`; framework: Next.js; Node: 22.x; install: `npm ci`; build: `npm run vercel-build`.
+- Connect the forked `PJH-02/HYFEHomepage` repository and the reviewed production branch (`main`).
+- Root Directory: `Back`; framework: Next.js; Node: 22.x; install: `npm ci`; build: `npm run vercel-build`; ignore: `bash scripts/vercel-ignore-build.sh`.
+- Enable **"Include source files outside of the Root Directory in the Build Step"** so `npm run prepare:design` inside `vercel-build` can read `../Front/design`. See [manual-vercel-github-setup.md](manual-vercel-github-setup.md) for the full Vercel & GitHub checklist.
 - The build applies checksum-verified SQL migrations under a PostgreSQL advisory lock, then builds Next.js. It never seeds demo accounts.
 - Preview should use a development Neon branch and separate private Blob store. Keep preview credentials out of production.
 

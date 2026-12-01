@@ -14,3 +14,8 @@ storage/private/*
 
 reference
 .omx
+
+# Auto-generated from Front/design (and legacy CSS copies) during prepare:design
+public/design/
+public/legacy/
+src/lib/frontend/generated/
