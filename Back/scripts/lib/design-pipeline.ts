@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const libDir = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_BACK_DIR = resolve(libDir, "../..");
@@ -358,7 +359,7 @@ export function transformAuthoredScript(sourceScript: string): string {
   script = script.replaceAll("(isAdmin() || p.name === ME)", "(isAdmin() || p.id === ME || p.userId === ME)");
   script = replaceBetweenPatterns(
     script,
-    /[ \t]*function\s+canEdit\s*\(/,
+    /[ \t]*const\s+isAdmin\s*=/,
     /[ \t]*(?:\/\*\s*가입 승인|const\s+APPLY\s*=\s*\[)/,
     "  function isAdmin() { return document.body.classList.contains('is-admin'); }\n  function canEdit(p) { return !!BOOTSTRAP.session && (isAdmin() || p.id === BOOTSTRAP.session.id || p.userId === BOOTSTRAP.session.id); }\n  const allExec = () => Object.values(EXEC).flat();\n",
     "profile editor mock state",
@@ -664,6 +665,16 @@ export function verifyDesign(options: DesignPipelinePaths = {}): VerifyDesignRes
   }
   check(runtime.includes("installLiveAdapters") && runtime.includes("/api/auth/login"), "live auth adapters generated");
   check(listFilesRecursive(join(paths.outputDir, "mockup", "img")).length > 0, "authored image tree copied");
+
+  for (const [label, code] of [["home.js", homeJs], ["runtime.js", runtime]] as const) {
+    try {
+      new vm.Script(code, { filename: label });
+      check(true, `generated ${label} has valid JavaScript syntax`);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      check(false, `generated ${label} has valid JavaScript syntax (${detail})`);
+    }
+  }
 
   return { ok: checks.every((item) => item.ok), checks };
 }

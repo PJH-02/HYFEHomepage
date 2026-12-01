@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import vm from "node:vm";
 import { afterEach, describe, expect, it } from "vitest";
 import { syncDesign, validateDesignContract, verifyDesign } from "../scripts/lib/design-pipeline";
 
@@ -161,6 +162,8 @@ describe("front sync pipeline", () => {
     expect(runtimeJs.match(/\/api\/auth\/login/g)?.length).toBe(1);
     expect(runtimeJs.match(/\/api\/auth\/signup/g)?.length).toBe(1);
     expect(runtimeJs).toContain("installLiveAdapters();");
+    expect(() => new vm.Script(homeJs, { filename: "home.js" })).not.toThrow();
+    expect(() => new vm.Script(runtimeJs, { filename: "runtime.js" })).not.toThrow();
   });
 });
 
