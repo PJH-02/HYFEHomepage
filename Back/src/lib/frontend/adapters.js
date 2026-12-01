@@ -12,7 +12,12 @@ function installLiveAdapters() {
     const response = await fetch(url, { credentials: 'same-origin', ...options });
     let payload = {};
     try { payload = await response.json(); } catch {}
-    if (!response.ok) throw new Error(payload.message || payload.error || '요청을 처리하지 못했습니다.');
+    if (!response.ok) {
+      const error = new Error(payload.message || payload.error || '요청을 처리하지 못했습니다.');
+      error.payload = payload;
+      error.status = response.status;
+      throw error;
+    }
     return payload;
   };
   const json = (body) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -23,14 +28,54 @@ function installLiveAdapters() {
     box.textContent = message || '';
     box.classList.toggle('is-error', error);
   };
+  const signupResult = (message, error = false) => {
+    const box = document.getElementById('suResult');
+    if (!box) return;
+    box.hidden = !message;
+    box.textContent = message || '';
+    box.classList.toggle('is-error', error);
+  };
+  const findField = (form, name) => form ? form.querySelector('[data-f="' + name + '"]') : null;
   const fieldMessage = (form, name, message) => {
-    const field = form.querySelector('[data-f="' + name + '"]');
+    const field = findField(form, name);
     if (!field) return;
     const helper = field.querySelector('.field__helper');
+    field.classList.remove('is-ok');
     field.classList.toggle('is-error', Boolean(message));
     if (helper) { helper.hidden = !message; helper.textContent = message || ''; }
   };
-  const validEmail = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
+  const fieldHelp = (form, name) => {
+    const field = findField(form, name);
+    if (!field) return;
+    field.classList.remove('is-error', 'is-ok');
+    const helper = field.querySelector('.field__helper');
+    if (helper) { const help = helper.dataset.help || ''; helper.textContent = help; helper.hidden = !help; }
+  };
+  const fieldStatus = (form, name, message) => { if (message) fieldMessage(form, name, message); else fieldHelp(form, name); };
+  const fieldOk = (form, name, message) => {
+    const field = findField(form, name);
+    if (!field) return;
+    field.classList.remove('is-error');
+    field.classList.add('is-ok');
+    const helper = field.querySelector('.field__helper');
+    if (helper) { helper.textContent = message; helper.hidden = false; }
+  };
+  const validEmail = (value) => value.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
+  document.querySelectorAll('[data-pw]').forEach((button) => {
+    if (button.dataset.pwBound === '1') return;
+    button.dataset.pwBound = '1';
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      const input = document.getElementById(button.dataset.pw);
+      if (!input) return;
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      button.setAttribute('aria-label', reveal ? '비밀번호 숨기기' : '비밀번호 보기');
+      button.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+      const icon = button.querySelector('use');
+      if (icon) icon.setAttribute('href', reveal ? '#i-eye-off' : '#i-eye');
+    });
+  });
 
   const login = document.getElementById('loginForm');
   const loginGate = document.getElementById('loginGate');
@@ -109,59 +154,110 @@ function installLiveAdapters() {
 
   const signup = document.getElementById('signupForm');
   const idCheck = document.getElementById('suIdCheck');
+  const suId = document.getElementById('suId');
   let checkedLoginId = '';
+  let idCheckVersion = 0;
+  const idFormatMessage = '영문 · 숫자 4~16자로 입력하세요.';
+  const idTakenMessage = '이미 쓰는 아이디입니다. 다른 아이디를 입력하세요.';
+  const idAvailableMessage = '쓸 수 있는 아이디입니다.';
   if (idCheck && signup) idCheck.addEventListener('click', async () => {
-    const input = document.getElementById('suId');
-    const loginId = input.value.trim();
+    const loginId = suId.value.trim();
     if (!/^[A-Za-z0-9]{4,16}$/.test(loginId)) {
-      fieldMessage(signup, 'suId', '영문 · 숫자 4~16자로 입력하세요.');
       checkedLoginId = '';
+      fieldMessage(signup, 'suId', idFormatMessage);
       return;
     }
+    const requestVersion = ++idCheckVersion;
     idCheck.disabled = true;
     try {
       const result = await request('/api/auth/check-login-id?' + new URLSearchParams({ loginId }));
-      checkedLoginId = result.available ? loginId : '';
-      fieldMessage(signup, 'suId', result.available ? '' : '이미 쓰는 아이디입니다. 다른 아이디를 입력하세요.');
-      const field = signup.querySelector('[data-f="suId"]');
-      field.classList.toggle('is-ok', Boolean(result.available));
-      field.querySelector('.field__helper').textContent = result.available ? '쓸 수 있는 아이디입니다.' : '이미 쓰는 아이디입니다. 다른 아이디를 입력하세요.';
-    } catch (error) { fieldMessage(signup, 'suId', error.message); }
-    finally { idCheck.disabled = false; }
+      if (requestVersion !== idCheckVersion || !suId || suId.value.trim() !== loginId) return;
+      if (result.ok === false) throw new Error(result.message || '아이디를 확인하지 못했습니다.');
+      if (result.available) {
+        checkedLoginId = loginId;
+        fieldOk(signup, 'suId', idAvailableMessage);
+      } else {
+        checkedLoginId = '';
+        fieldMessage(signup, 'suId', idTakenMessage);
+      }
+    } catch (error) {
+      if (requestVersion === idCheckVersion) {
+        checkedLoginId = '';
+        fieldMessage(signup, 'suId', error.message || '아이디를 확인하지 못했습니다.');
+      }
+    } finally { idCheck.disabled = false; }
   });
-  const suId = document.getElementById('suId');
-  if (suId) suId.addEventListener('input', () => { checkedLoginId = ''; const field = signup.querySelector('[data-f="suId"]'); field.classList.remove('is-ok'); });
-  if (signup) signup.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const name = document.getElementById('suName').value.trim();
-    const cohort = document.getElementById('suGen').value;
-    const team = document.getElementById('suTeam').value;
-    const loginId = document.getElementById('suId').value.trim();
-    const password = document.getElementById('suPw').value;
-    const passwordConfirm = document.getElementById('suPw2').value;
-    const email = document.getElementById('suMail').value.trim();
-    const checks = [
-      ['suName', name ? '' : '이름을 입력하세요.'],
-      ['suGen', cohort ? '' : '입회 기수를 고르세요.'],
-      ['suTeam', team ? '' : '팀을 고르세요.'],
-      ['suId', checkedLoginId === loginId ? '' : '아이디 중복 확인을 눌러 주세요.'],
-      ['suPw', password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password) ? '' : '영문 · 숫자를 섞어 8자 이상으로 입력하세요.'],
-      ['suPw2', passwordConfirm && passwordConfirm === password ? '' : '비밀번호가 서로 다릅니다.'],
-      ['suMail', validEmail(email) ? '' : '이메일 주소를 확인하세요.'],
-    ];
-    checks.forEach(([key, message]) => fieldMessage(signup, key, message));
-    const privacyConsent = document.getElementById('suAgree').checked;
-    const consentError = document.getElementById('suAgreeErr');
-    consentError.hidden = privacyConsent;
-    consentError.textContent = privacyConsent ? '' : '개인정보 수집 · 이용에 동의해야 신청할 수 있습니다.';
-    if (checks.some(([, message]) => message) || !privacyConsent) return;
-    try {
-      await request('/api/auth/signup', json({ name, cohort: Number(cohort), team, loginId, password, passwordConfirm, email, privacyConsent }));
-      showResult('suResult', '가입 신청을 받았습니다. 관리자가 확인한 뒤 승인 여부를 안내합니다.');
-      signup.querySelectorAll('input:not([type=checkbox]), select, .auth-check').forEach((element) => { element.disabled = true; });
-      signup.querySelector('.auth-submit').disabled = true;
-    } catch (error) { showResult('suResult', error.message, true); }
+  if (suId) suId.addEventListener('input', () => {
+    idCheckVersion++;
+    checkedLoginId = '';
+    const field = findField(signup, 'suId');
+    if (!field) return;
+    field.classList.remove('is-ok');
+    if (!field.classList.contains('is-error')) fieldHelp(signup, 'suId');
   });
+  if (signup) {
+    const confirmMismatch = () => {
+      const password = document.getElementById('suPw').value;
+      const confirmation = document.getElementById('suPw2').value;
+      if (confirmation && confirmation !== password) fieldMessage(signup, 'suPw2', '비밀번호가 서로 다릅니다.');
+      else fieldHelp(signup, 'suPw2');
+    };
+    ['suPw', 'suPw2'].forEach((id) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      input.addEventListener('input', confirmMismatch);
+      input.addEventListener('blur', confirmMismatch);
+    });
+    signup.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = document.getElementById('suName').value.trim();
+      const cohortValue = document.getElementById('suGen').value;
+      const cohort = Number(cohortValue);
+      const currentCohort = Number(window.__HYFE_BOOTSTRAP?.latestCohort);
+      const cohortValid = cohortValue !== '' && Number.isInteger(cohort) && cohort >= 0 && (!Number.isFinite(currentCohort) || cohort <= currentCohort);
+      const team = document.getElementById('suTeam').value;
+      const loginId = document.getElementById('suId').value.trim();
+      const password = document.getElementById('suPw').value;
+      const passwordConfirm = document.getElementById('suPw2').value;
+      const email = document.getElementById('suMail').value.trim();
+      const checks = [
+        ['suName', name.length < 2 || name.length > 20 ? '이름은 2~20자로 입력하세요.' : ''],
+        ['suGen', cohortValid ? '' : '입회 기수를 고르세요.'],
+        ['suTeam', team ? '' : '팀을 고르세요.'],
+        ['suId', !/^[A-Za-z0-9]{4,16}$/.test(loginId) ? idFormatMessage : checkedLoginId === loginId ? '' : '아이디 중복 확인을 눌러 주세요.'],
+        ['suPw', password.length >= 8 && password.length <= 128 && /[A-Za-z]/.test(password) && /\d/.test(password) ? '' : '영문 · 숫자를 섞어 8~128자로 입력하세요.'],
+        ['suPw2', passwordConfirm && passwordConfirm === password ? '' : '비밀번호가 서로 다릅니다.'],
+        ['suMail', validEmail(email) ? '' : '이메일 주소를 확인하세요.'],
+      ];
+      checks.forEach(([key, message]) => fieldStatus(signup, key, message));
+      const privacyConsent = document.getElementById('suAgree').checked;
+      const consentError = document.getElementById('suAgreeErr');
+      if (consentError) {
+        consentError.hidden = privacyConsent;
+        consentError.textContent = privacyConsent ? '' : '개인정보 수집 · 이용에 동의해야 신청할 수 있습니다.';
+      }
+      if (checks.some(([, message]) => message) || !privacyConsent) { signupResult(''); return; }
+      try {
+        const result = await request('/api/auth/signup', json({ name, cohort, team, loginId, password, passwordConfirm, email, privacyConsent }));
+        signupResult(result.message || '가입 신청을 받았습니다. 관리자가 확인한 뒤 승인 여부를 안내합니다.');
+        signup.querySelectorAll('input:not([type=checkbox]), select, .auth-check').forEach((element) => { element.disabled = true; });
+        const submit = signup.querySelector('.auth-submit');
+        if (submit) submit.disabled = true;
+      } catch (error) {
+        const payload = error.payload || {};
+        const fieldErrors = payload.fieldErrors || {};
+        const fieldNames = { name: 'suName', loginId: 'suId', password: 'suPw', passwordConfirm: 'suPw2', team: 'suTeam', cohort: 'suGen', email: 'suMail' };
+        for (const [key, message] of Object.entries(fieldErrors)) {
+          if (typeof message !== 'string' || !message) continue;
+          if (key === 'privacyConsent') {
+            const consent = document.getElementById('suAgreeErr');
+            if (consent) { consent.hidden = false; consent.textContent = message; }
+          } else if (fieldNames[key]) fieldMessage(signup, fieldNames[key], message);
+        }
+        signupResult(payload.message || error.message || '가입 신청을 처리하지 못했습니다.', true);
+      }
+    });
+  }
 
   document.addEventListener('click', async (event) => {
     const link = event.target.closest('a[href="/logout"]');

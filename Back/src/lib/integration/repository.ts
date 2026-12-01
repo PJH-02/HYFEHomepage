@@ -11,7 +11,7 @@ export function normalizeReportSubKind(value: unknown): string | null {
 export function normalizeTeam(value: unknown): TeamKey | null {
   if (typeof value !== "string") return null;
   const key = value.trim().toUpperCase().replace(/[ -]+/g, "_");
-  const aliases: Record<string, TeamKey> = { DERIVATIVES: "DERIVATIVES", DERIVATIVE: "DERIVATIVES", QUANT: "QUANT", QUANTITATIVE: "QUANT", IBD: "IBD", "INVESTMENT_BANKING": "IBD", RESEARCH: "RESEARCH" };
+  const aliases: Record<string, TeamKey> = { DERIVATIVES: "DERIVATIVES", DERIVATIVE: "DERIVATIVES", "파생상품": "DERIVATIVES", QUANT: "QUANT", QUANTITATIVE: "QUANT", "퀀트": "QUANT", IBD: "IBD", "INVESTMENT_BANKING": "IBD", RESEARCH: "RESEARCH", "리서치": "RESEARCH" };
   return aliases[key] ?? null;
 }
 export function normalizeEmail(value: unknown): string | null {
@@ -27,18 +27,21 @@ export function normalizeCareers(value:unknown):CareerRow[]|null {
  return rows;
 }
 export function isISOCalendarDate(value:unknown):value is string {if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const date=new Date(`${value}T00:00:00Z`);return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;}
-export function validateIntegrationSignup(input: Record<string, unknown>, currentCohort: number): string[] {
-  const errors: string[] = [];
-  if (typeof input.name !== "string" || input.name.trim().length < 2 || input.name.trim().length > 20) errors.push("name must be 2-20 chars");
-  if (!validNewLoginId(input.loginId)) errors.push("loginId must be 4-16 letters or numbers");
-  if (typeof input.password !== "string" || input.password.length < 8 || input.password.length > 128 || !/[A-Za-z]/.test(input.password) || !/[0-9]/.test(input.password)) errors.push("password must contain a letter and number and be 8-128 chars");
-  if (typeof input.passwordConfirm !== "string" || input.passwordConfirm.length > 128) errors.push("password confirmation is invalid");
-  if (input.password !== input.passwordConfirm) errors.push("password confirmation does not match");
-  if (!normalizeTeam(input.team)) errors.push("team is invalid");
-  if (!Number.isInteger(input.cohort) || Number(input.cohort) < 0 || Number(input.cohort) > currentCohort) errors.push("cohort is invalid");
-  if (!normalizeEmail(input.email)) errors.push("email is invalid");
-  if (input.privacyConsent !== true) errors.push("privacy consent is required");
+export function signupFieldErrors(input: Record<string, unknown>, currentCohort: number): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (typeof input.name !== "string" || input.name.trim().length < 2 || input.name.trim().length > 20) errors.name = "이름은 2~20자로 입력하세요.";
+  if (!validNewLoginId(input.loginId)) errors.loginId = "아이디는 영문 · 숫자 4~16자로 입력하세요.";
+  if (typeof input.password !== "string" || input.password.length < 8 || input.password.length > 128 || !/[A-Za-z]/.test(input.password) || !/[0-9]/.test(input.password)) errors.password = "비밀번호는 영문과 숫자를 포함해 8~128자로 입력하세요.";
+  if (typeof input.passwordConfirm !== "string" || input.passwordConfirm.length > 128) errors.passwordConfirm = "비밀번호 확인을 다시 입력하세요.";
+  else if (input.password !== input.passwordConfirm) errors.passwordConfirm = "비밀번호가 서로 다릅니다.";
+  if (!normalizeTeam(input.team)) errors.team = "팀을 선택하세요.";
+  if (!Number.isInteger(input.cohort) || Number(input.cohort) < 0 || Number(input.cohort) > currentCohort) errors.cohort = "입회 기수를 선택하세요.";
+  if (!normalizeEmail(input.email)) errors.email = "이메일 주소를 확인하세요.";
+  if (input.privacyConsent !== true) errors.privacyConsent = "개인정보 수집 · 이용에 동의해야 합니다.";
   return errors;
+}
+export function validateIntegrationSignup(input: Record<string, unknown>, currentCohort: number): string[] {
+  return Object.values(signupFieldErrors(input, currentCohort));
 }
 export async function consumeRateLimit(key: string, limit: number, windowMs = 60_000): Promise<boolean> {
   const bucket = createHash("sha256").update(key).digest("hex");
