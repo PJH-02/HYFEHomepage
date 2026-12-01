@@ -9,14 +9,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../design-system/tokens.css">
 <link rel="stylesheet" href="../design-system/components.css">
 <style>
-  /* v75 (사용자): 글씨체 전체 Times New Roman. 한글은 Times에 없으므로 비슷한 명조 Noto Serif KR로 */
-  :root { --font-ko: "Times New Roman", "Noto Serif KR", "Nanum Myeongjo", Batang, serif; --font-en: "Times New Roman", Times, "Noto Serif KR", serif; --font-display: "Times New Roman", Times, "Noto Serif KR", serif; }
+  /* v75 (사용자): 영어 Times New Roman. v93 (사용자): 한글은 Pretendard. Times에 한글 글자가 없어서 한글만 Pretendard로 넘어감 */
+  :root { --font-ko: "Times New Roman", Times, "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; --font-en: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; --font-display: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; }
   body, button, input, select, textarea { font-family: var(--font-ko); }
-  /* ===== 홈페이지 시안 v92 (v91 + About 하위 탭(History · Curriculum · Alumni) 머리 사진도 About 사진으로 · 홈 버튼 "Curriculum", 11/30) ===== */
+  /* ===== 홈페이지 시안 v93 (v92 + 한글 글씨체 Pretendard, 영어는 Times New Roman 유지, 12/01) ===== */
   /* 이전: 홈 v13 (v12 + 퀀트 문구: 선규 GitHub 수정 반영 · 파생 문구 교체, 11/26) */
   /* 이전: 홈 v12 (v11 + 커리큘럼 남색 배경·섹션 스크롤 멈춤 복원, 11/26) */
   /* 이전: 홈 v11 (v10 + IBD 사진 위치 중간값): 짧은 홈(4블록) + 메뉴는 각 페이지로 (토큰만 사용) ===== */
