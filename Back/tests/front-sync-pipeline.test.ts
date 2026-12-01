@@ -11,7 +11,7 @@ const repoDir = resolve(backDir, "..");
 const realSourceDir = join(repoDir, "Front", "design");
 const realAdaptersPath = join(backDir, "src", "lib", "frontend", "adapters.js");
 const ignoreScriptPath = join(backDir, "scripts", "vercel-ignore-build.sh");
-const syncUpstreamScriptPath = join(repoDir, ".github", "scripts", "sync-upstream-front.sh");
+const syncUpstreamScriptPath = join(repoDir, ".github", "scripts", "sync-upstream.sh");
 
 const tempDirs: string[] = [];
 
@@ -217,8 +217,8 @@ describe("vercel-ignore-build.sh", () => {
   });
 });
 
-describe("sync-upstream-front.sh", () => {
-  it("handles no_changes, Front-only sync preserving Back, and idempotent re-runs", () => {
+describe("sync-upstream.sh", () => {
+  it("handles no_changes, Back-only and Front-only syncs, and idempotent re-runs", () => {
     const root = makeTempDir("hyfe-upstream-sync-");
     const upstreamBare = join(root, "upstream.git");
     const originBare = join(root, "origin.git");
@@ -243,9 +243,6 @@ describe("sync-upstream-front.sh", () => {
     git(forkWork, ["config", "user.name", "Fork User"]);
     git(forkWork, ["config", "user.email", "fork@example.com"]);
     git(forkWork, ["remote", "set-url", "origin", originBare]);
-    writeFileSync(join(forkWork, "Back", "server.ts"), "fork-custom-back\n");
-    git(forkWork, ["add", "."]);
-    git(forkWork, ["commit", "-m", "fork custom back"]);
     git(forkWork, ["push", "-u", "origin", "main"]);
 
     const runSync = () =>
@@ -256,37 +253,47 @@ describe("sync-upstream-front.sh", () => {
           UPSTREAM_URL: upstreamBare,
           UPSTREAM_BRANCH: "main",
           BASE_BRANCH: "main",
-          SYNC_BRANCH: "sync/upstream-front",
+          SYNC_BRANCH: "sync/upstream-main",
           REMOTE_NAME: "origin",
         },
         encoding: "utf8",
       });
 
-    // 1. No Front changes yet -> no_changes
+    // 1. Upstream matches fork -> no_changes
     const noChanges = runSync();
     expect(noChanges.status).toBe(0);
     expect(noChanges.stdout).toContain("status=no_changes");
 
-    // 2. Upstream updates BOTH Front and Back -> only Front is synced, Back stays fork-custom-back
-    writeFileSync(join(upstreamWork, "Front", "design", "home.html"), "v2-updated\n");
-    writeFileSync(join(upstreamWork, "Back", "server.ts"), "upstream-v2-should-not-overwrite\n");
+    // 2. Upstream updates Back/ only -> synced (Back changes are included)
+    writeFileSync(join(upstreamWork, "Back", "server.ts"), "upstream-back-v2\n");
     git(upstreamWork, ["add", "."]);
-    git(upstreamWork, ["commit", "-m", "upstream v2"]);
+    git(upstreamWork, ["commit", "-m", "upstream back v2"]);
     git(upstreamWork, ["push", "origin", "main"]);
-    const upstreamV2Sha = git(upstreamWork, ["rev-parse", "HEAD"]);
+    const upstreamBackSha = git(upstreamWork, ["rev-parse", "HEAD"]);
 
-    const synced = runSync();
-    expect(synced.status).toBe(0);
-    expect(synced.stdout).toContain("status=synced");
-    expect(synced.stdout).toContain(`upstream_sha=${upstreamV2Sha}`);
-    expect(readFileSync(join(forkWork, "Front", "design", "home.html"), "utf8")).toBe("v2-updated\n");
-    expect(readFileSync(join(forkWork, "Back", "server.ts"), "utf8")).toBe("fork-custom-back\n");
-    expect(git(forkWork, ["log", "-1", "--pretty=%B"])).toContain(`Upstream-Commit: ${upstreamV2Sha}`);
+    const syncedBack = runSync();
+    expect(syncedBack.status).toBe(0);
+    expect(syncedBack.stdout).toContain("status=synced");
+    expect(syncedBack.stdout).toContain(`upstream_sha=${upstreamBackSha}`);
+    expect(readFileSync(join(forkWork, "Back", "server.ts"), "utf8")).toBe("upstream-back-v2\n");
 
-    // Push sync branch to origin and re-run -> already_synced (idempotent)
-    git(forkWork, ["push", "-u", "origin", "sync/upstream-front"]);
+    // 3. Push sync branch and re-run with same upstream -> already_synced (idempotent)
+    git(forkWork, ["push", "-u", "origin", "sync/upstream-main"]);
     const rerun = runSync();
     expect(rerun.status).toBe(0);
     expect(rerun.stdout).toContain("status=already_synced");
+
+    // 4. Upstream updates Front/ only -> synced
+    writeFileSync(join(upstreamWork, "Front", "design", "home.html"), "front-v2\n");
+    git(upstreamWork, ["add", "."]);
+    git(upstreamWork, ["commit", "-m", "upstream front v2"]);
+    git(upstreamWork, ["push", "origin", "main"]);
+    const upstreamFrontSha = git(upstreamWork, ["rev-parse", "HEAD"]);
+
+    const syncedFront = runSync();
+    expect(syncedFront.status).toBe(0);
+    expect(syncedFront.stdout).toContain("status=synced");
+    expect(syncedFront.stdout).toContain(`upstream_sha=${upstreamFrontSha}`);
+    expect(readFileSync(join(forkWork, "Front", "design", "home.html"), "utf8")).toBe("front-v2\n");
   });
 });

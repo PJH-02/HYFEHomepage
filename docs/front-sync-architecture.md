@@ -36,9 +36,9 @@
   - `1` (빌드 실행): `Front/` 또는 `Back/` 변경 시, 최초 배포/이전 SHA 없음/all-zero SHA/유효하지 않은 SHA/shallow clone으로 비교 불가 시.
   - `0` (빌드 생략): `Front/`와 `Back/` 모두 변경이 없는 커밋(예: 루트 `docs/`, `README.md`, `.github/`만 수정된 커밋).
 
-## 5. 팀 원본 → Fork 자동 동기화 (`.github/workflows/sync-upstream-front.yml`)
-- **대상 제한**: `github.repository == 'PJH-02/HYFEHomepage'`에서만 실행됩니다.
-- **동기화 범위**: `.github/scripts/sync-upstream-front.sh`가 `Sunnyhan5651/HYFE_Homepage`의 지정 브랜치(기본 `main`)에서 **`Front/` 디렉터리만** 가져옵니다. `Back/`, `.github/`, `docs/`, 운영 설정은 절대 덮어쓰지 않습니다.
-- **중복 방지·추적성**: 변경이 없으면(`no_changes`) 커밋·PR을 만들지 않습니다. 이미 `sync/upstream-front` 브랜치에 동일한 `Front/` 트리가 반영되어 있으면(`already_synced`) 중복 커밋을 만들지 않습니다. 커밋 메시지와 PR 본문에 원본 저장소·브랜치·커밋 SHA를 기록합니다.
-- **PR 기본 정책**: `sync/upstream-front` → `main` PR을 생성·갱신하며 **자동 merge는 비활성화**되어 있습니다.
-- **CI 검증 연계**: 기본 `GITHUB_TOKEN`으로 생성한 커밋/PR은 GitHub 보안 정책상 다른 `on: pull_request` 워크플로우를 자동 트리거하지 않습니다. 이를 보완하기 위해 `sync-upstream-front.yml`의 `verify` 잡이 `workflow_call`로 `.github/workflows/ci.yml`을 직접 호출하여 `sync/upstream-front` ref를 검증합니다. 별도 PAT/GitHub App 토큰(`SYNC_PR_TOKEN`)을 Secrets에 등록하면 외부 `on: pull_request` 이벤트 트리거도 가능합니다.
+## 5. 팀 원본 → Fork 전체 자동 동기화 및 자동 Merge
+- **원본 즉시 트리거 (`.github/workflows/trigger-fork-sync.yml`)**: `Sunnyhan5651/HYFE_Homepage`의 `main`에 push/merge가 발생하면(`Front/`, `Back/` 등 경로 무관) `FORK_SYNC_TOKEN`을 사용해 `PJH-02/HYFEHomepage`의 `sync-upstream.yml`을 즉시 `workflow_dispatch` 호출합니다.
+- **대상 제한**: `sync-upstream.yml`은 `github.repository == 'PJH-02/HYFEHomepage'`에서만 실행됩니다(6시간 `schedule` + `workflow_dispatch` 지원).
+- **동기화 범위 (`.github/scripts/sync-upstream.sh`)**: `Sunnyhan5651/HYFE_Homepage`의 지정 브랜치(기본 `main`) 전체 트리를 기준으로 비교합니다. fast-forward 가능하면 원본 커밋을 그대로 유지하고, 분기된 경우에도 merge/동기화 커밋을 생성합니다.
+- **중복 방지**: `no_changes`(동일 트리) 또는 `already_synced`(이미 `sync/upstream-main`에 반영됨) 시 중복 커밋·PR을 만들지 않습니다.
+- **검증 및 자동 Merge**: `sync` 잡이 `sync/upstream-main` → `main` PR을 생성하면 `verify` 잡(`workflow_call` → `.github/workflows/ci.yml`)이 전체 CI 검증을 실행하고, 통과 시 `auto_merge` 잡이 자동으로 PR을 `main`에 merge하고 브랜치를 삭제합니다.

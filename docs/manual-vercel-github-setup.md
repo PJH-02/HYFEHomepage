@@ -27,24 +27,23 @@
    - PR을 `main`에 merge한 뒤 Vercel Deployment 로그에서 `Synced 69 source assets from Front/design` → `Verified exact authored source preservation` → `migrate` → `next build` 순서를 확인합니다.
    - 배포 완료 후 `https://hyfe-homepage.vercel.app/`에서 최신 Front 디자인(폰트·문구·이미지)과 로그인/회원가입/리포트 동작을 확인합니다.
 
-## 2. GitHub 저장소 설정 (`PJH-02/HYFEHomepage`)
+## 2. GitHub 저장소 설정 (`Sunnyhan5651/HYFE_Homepage` 및 `PJH-02/HYFEHomepage`)
 
-1. **Actions 및 Schedule 활성화**
-   - Settings → Actions → General → **Allow all actions and reusable workflows** (또는 필요한 액션 허용) 확인.
-   - fork 저장소에서는 기본으로 Actions 및 `schedule`이 비활성화될 수 있으므로 Actions 탭에서 `Sync Upstream Front` 및 `Back CI` 워크플로우가 활성화(Enable)되어 있는지 확인합니다.
-   - 참고: GitHub Actions의 `schedule`(`cron: "0 */6 * * *"`)은 플랫폼 부하에 따라 정확한 시각보다 수십 분 지연되거나 일시적으로 건너뛸 수 있습니다. 즉시 동기화가 필요하면 Actions 탭에서 `Sync Upstream Front` → **Run workflow**(`workflow_dispatch`)를 수동 실행하세요.
-2. **Workflow 권한 및 PR 생성 허용**
-   - Settings → Actions → General → Workflow permissions:
-     - 최소 권한 원칙으로 기본은 `Read repository contents and packages permissions`를 유지해도 됩니다(`sync-upstream-front.yml`의 `sync` 잡이 `contents: write`, `pull-requests: write`를 명시적으로 요청함).
-     - 단, **"Allow GitHub Actions to create and approve pull requests"** 체크박스는 **반드시 체크**해야 `gh pr create`가 동작합니다.
-3. **기본 `GITHUB_TOKEN` vs 추가 토큰(`SYNC_PR_TOKEN`)**
-   - **기본 `GITHUB_TOKEN`만 사용하는 경우(현재 기본값)**:
-     - 동기화 브랜치 push, PR 생성/갱신, 그리고 `sync-upstream-front.yml` 내부 `verify` 잡(`workflow_call` → `ci.yml`) 실행까지 추가 Secret 없이 동작합니다.
-     - 단, `GITHUB_TOKEN`이 만든 PR은 외부 `on: pull_request` 체크를 자동 트리거하지 않습니다.
-   - **외부 `on: pull_request` 체크까지 자동 트리거하려면**:
-     - Fine-grained Personal Access Token 또는 GitHub App 토큰을 발급(대상 저장소: `PJH-02/HYFEHomepage`만, 최소 권한: `Contents: Read and write`, `Pull requests: Read and write`, `Workflows: Read and write`는 불필요)하여 Repository Secret 이름 **`SYNC_PR_TOKEN`**으로 등록합니다.
-4. **브랜치 보호 및 필수 검사**
-   - Settings → Branches → `main` 보호 규칙에서 **Require a pull request before merging** 및 상태 검사(`Back CI / verify`)를 필수로 설정하는 것을 권장합니다.
-5. **자동 merge를 추후 도입할 경우 (현재 비활성)**
-   - 현재는 안전을 위해 PR 생성까지만 자동화되어 있습니다.
-   - 향후 자동 merge를 켜려면: (a) 저장소 설정에서 Allow auto-merge 활성화, (b) `SYNC_PR_TOKEN` 등록 및 브랜치 보호 필수 검사 연결, (c) 운영자 승인 후 workflow에 `gh pr merge --auto --squash` 단계 추가가 필요합니다.
+1. **원본(`Sunnyhan5651/HYFE_Homepage`) → Fork 즉시 동기화 토큰 (`FORK_SYNC_TOKEN`) 설정**
+   - GitHub에서 Fine-grained Personal Access Token을 발급합니다.
+     - Repository access: **`PJH-02/HYFEHomepage`** 만 선택
+     - Permissions: **`Actions: Read and write`** (다른 권한 불필요)
+   - **`Sunnyhan5651/HYFE_Homepage`** → Settings → Secrets and variables → Actions → New repository secret:
+     - Name: **`FORK_SYNC_TOKEN`**
+     - Value: 발급한 토큰
+   - 이 설정이 완료되면 원본 `main`에 push/merge 직후 `.github/workflows/trigger-fork-sync.yml`이 즉시 fork의 `sync-upstream.yml`을 실행합니다.
+2. **Fork(`PJH-02/HYFEHomepage`) Actions 및 Schedule 활성화**
+   - Settings → Actions → General → **Allow all actions and reusable workflows** 확인.
+   - Actions 탭에서 **`Sync Upstream to Fork`** 및 **`Back CI`** 워크플로우가 활성화되어 있는지 확인합니다.
+   - 참고: `schedule`(`cron: "0 */6 * * *"`)은 보조 수단이며 지연될 수 있으므로, 즉시 동기화는 위 1번(`FORK_SYNC_TOKEN`) 또는 Actions → **Run workflow**로 실행합니다.
+3. **Workflow 권한 및 PR 생성·자동 Merge 허용**
+   - `PJH-02/HYFEHomepage` → Settings → Actions → General → Workflow permissions:
+     - **"Allow GitHub Actions to create and approve pull requests"** 체크박스를 **반드시 체크**합니다.
+   - `sync-upstream.yml`은 `verify` 잡(`Back CI`)이 통과한 경우에만 `auto_merge` 잡으로 PR을 `main`에 자동 merge합니다.
+4. **브랜치 보호 규칙을 사용하는 경우**
+   - `main` 브랜치 보호에서 **Require status checks**를 켠 경우, 기본 `GITHUB_TOKEN`이 만든 PR에서는 외부 `on: pull_request` 체크가 돌지 않아 자동 merge가 대기할 수 있습니다. 이 경우 `PJH-02/HYFEHomepage` Secrets에 **`SYNC_PR_TOKEN`**(대상: `PJH-02/HYFEHomepage`, 권한: `Contents: Read and write`, `Pull requests: Read and write`)을 등록하고 Settings → General → **Allow auto-merge**를 켜면 됩니다.

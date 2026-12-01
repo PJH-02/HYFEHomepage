@@ -1,0 +1,30 @@
+name: Trigger Fork Sync
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    if: github.repository == 'Sunnyhan5651/HYFE_Homepage'
+    runs-on: ubuntu-latest
+    env:
+      FORK_SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+    steps:
+      - name: Dispatch sync workflow in fork repository
+        run: |
+          set -euo pipefail
+          if [ -z "$FORK_SYNC_TOKEN" ]; then
+            echo "FORK_SYNC_TOKEN secret is not configured in Sunnyhan5651/HYFE_Homepage; skipping fork sync dispatch."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${FORK_SYNC_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/PJH-02/HYFEHomepage/actions/workflows/sync-upstream.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"upstream_branch":"main"}}'
+          echo "Dispatched sync-upstream.yml on PJH-02/HYFEHomepage."
