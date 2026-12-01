@@ -293,7 +293,7 @@ describe("signup browser adapters", () => {
       await account.suPw.control.dispatch("input");
       expect(account.suPw.field.classList.contains("is-error")).toBe(true);
       expect(account.suPw.helper.hidden).toBe(false);
-      expect(account.suPw.helper.textContent).toBe("영문 · 숫자를 섞어 8~128자로 입력하세요.");
+      expect(account.suPw.helper.textContent).toBe("영문 · 숫자를 섞어 8자 이상 입력하세요.");
     }
 
     account.suPw.control.value = "abc12345";
@@ -368,6 +368,6 @@ describe("signup browser adapters", () => {
     account.suPw2.control.value = longPassword;
     await account.signup.dispatch("submit");
     expect(account.suPw.helper.hidden).toBe(false);
-    expect(account.suPw.helper.textContent).toContain("8~128");
+    expect(account.suPw.helper.textContent).toBe("영문 · 숫자를 섞어 8자 이상 입력하세요.");
   });
 });
