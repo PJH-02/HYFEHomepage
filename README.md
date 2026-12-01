@@ -21,8 +21,7 @@ npm run dev
 
 ```bash
 npm ci
-npm run sync:design
-npm run verify:design
+npm run prepare:design
 npm run seed
 npm run typecheck
 npm test
@@ -31,4 +30,9 @@ npm run smoke
 npm run smoke:http
 ```
 
-직접 진행할 Vercel·Neon·Blob 설정과 전환 순서는 [수동 설정 안내](docs/manual-cloud-setup.md), 코드 검증 결과는 [통합 검증 기록](docs/integration-acceptance.md)을 참고하세요. 원본 `Front/`는 변경하지 않으며 `npm run sync:design`으로 실행 앱에 동기화합니다.
+- 팀원용 디자인 수정 안내: [Front 팀원 작업 안내](docs/front-team-guide.md)
+- 개발자용 생성·검증·동기화 구조: [Front 동기화 아키텍처](docs/front-sync-architecture.md)
+- 사람이 직접 수행할 Vercel·GitHub 설정: [Vercel·GitHub 수동 설정 체크리스트](docs/manual-vercel-github-setup.md)
+- 클라우드 DB·Blob·환경변수 전환 안내: [수동 설정 안내](docs/manual-cloud-setup.md), 코드 검증 결과: [통합 검증 기록](docs/integration-acceptance.md)
+
+원본 `Front/design/`은 디자인의 유일한 원본입니다. `npm run dev`, `npm run build`, `npm run vercel-build` 실행 시 `prepare:design`(`sync:design` + `verify:design`)이 자동으로 실행되어 `Back/public/design/`, `Back/public/legacy/`, `Back/src/lib/frontend/generated/`를 생성합니다(이 생성 파일들은 Git에 커밋하지 않으며 직접 편집하지 않습니다).

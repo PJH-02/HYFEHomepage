@@ -4,6 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: "Optional Git ref to check out and verify"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -25,17 +32,18 @@ jobs:
       AUTH_SECRET: ci-only-pr1-secret
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: Back/package-lock.json
       - run: npm ci
-      - run: npm run sync:design
-      - run: npm run verify:design
+      - run: npm run prepare:design
       - run: npm run seed
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - run: npx next build
       - run: npm run smoke
       - run: npm run smoke:http
