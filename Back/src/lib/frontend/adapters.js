@@ -196,12 +196,24 @@ function installLiveAdapters() {
     if (!field.classList.contains('is-error')) fieldHelp(signup, 'suId');
   });
   if (signup) {
+    const isValidPassword = (value) => value.length >= 8 && value.length <= 128 && /[A-Za-z]/.test(value) && /\d/.test(value);
+    const passwordRuleMessage = '영문 · 숫자를 섞어 8~128자로 입력하세요.';
+    const validatePassword = () => {
+      const password = document.getElementById('suPw').value;
+      if (password && !isValidPassword(password)) fieldMessage(signup, 'suPw', passwordRuleMessage);
+      else fieldHelp(signup, 'suPw');
+    };
     const confirmMismatch = () => {
       const password = document.getElementById('suPw').value;
       const confirmation = document.getElementById('suPw2').value;
       if (confirmation && confirmation !== password) fieldMessage(signup, 'suPw2', '비밀번호가 서로 다릅니다.');
       else fieldHelp(signup, 'suPw2');
     };
+    const suPwInput = document.getElementById('suPw');
+    if (suPwInput) {
+      suPwInput.addEventListener('input', validatePassword);
+      suPwInput.addEventListener('blur', validatePassword);
+    }
     ['suPw', 'suPw2'].forEach((id) => {
       const input = document.getElementById(id);
       if (!input) return;
@@ -225,7 +237,7 @@ function installLiveAdapters() {
         ['suGen', cohortValid ? '' : '입회 기수를 고르세요.'],
         ['suTeam', team ? '' : '팀을 고르세요.'],
         ['suId', !/^[A-Za-z0-9]{4,16}$/.test(loginId) ? idFormatMessage : checkedLoginId === loginId ? '' : '아이디 중복 확인을 눌러 주세요.'],
-        ['suPw', password.length >= 8 && password.length <= 128 && /[A-Za-z]/.test(password) && /\d/.test(password) ? '' : '영문 · 숫자를 섞어 8~128자로 입력하세요.'],
+        ['suPw', isValidPassword(password) ? '' : passwordRuleMessage],
         ['suPw2', passwordConfirm && passwordConfirm === password ? '' : '비밀번호가 서로 다릅니다.'],
         ['suMail', validEmail(email) ? '' : '이메일 주소를 확인하세요.'],
       ];
