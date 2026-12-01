@@ -286,6 +286,23 @@ describe("signup browser adapters", () => {
     expect(account.suPw.control.type).toBe("text");
   });
 
+  it("shows live password rule warning on input/blur and clears it when valid", async () => {
+    const account = setupSignup();
+    for (const bad of ["123456", "abcdefgh", "12345678"]) {
+      account.suPw.control.value = bad;
+      await account.suPw.control.dispatch("input");
+      expect(account.suPw.field.classList.contains("is-error")).toBe(true);
+      expect(account.suPw.helper.hidden).toBe(false);
+      expect(account.suPw.helper.textContent).toBe("영문 · 숫자를 섞어 8~128자로 입력하세요.");
+    }
+
+    account.suPw.control.value = "abc12345";
+    await account.suPw.control.dispatch("blur");
+    expect(account.suPw.field.classList.contains("is-error")).toBe(false);
+    expect(account.suPw.helper.hidden).toBe(false);
+    expect(account.suPw.helper.textContent).toBe("영문 · 숫자를 섞어 8자 이상");
+  });
+
   it("shows live password confirmation mismatch inline and clears it without alerts", async () => {
     const account = setupSignup();
     account.suPw.control.value = "abc12345";
