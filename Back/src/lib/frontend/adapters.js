@@ -197,7 +197,7 @@ function installLiveAdapters() {
   });
   if (signup) {
     const isValidPassword = (value) => value.length >= 8 && value.length <= 128 && /[A-Za-z]/.test(value) && /\d/.test(value);
-    const passwordRuleMessage = '영문 · 숫자를 섞어 8~128자로 입력하세요.';
+    const passwordRuleMessage = '영문 · 숫자를 섞어 8자 이상 입력하세요.';
     const validatePassword = () => {
       const password = document.getElementById('suPw').value;
       if (password && !isValidPassword(password)) fieldMessage(signup, 'suPw', passwordRuleMessage);
