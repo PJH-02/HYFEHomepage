@@ -2607,7 +2607,7 @@
     const seen = RPT.filter(r => r.scope === 'public' || member);   // v60: 학회원 공개는 비회원 목록에서 아예 안 보임
     const cnt = t => seen.filter(r => t === 'all' || r.team === t).length;
     rptTabs.innerHTML = [['all', '전체']].concat(TEAM_EN.map(t => [t, t])).map(([k, l]) => `<li><a class="tabs__item" href="#" data-team="${k}"${k === rptTeam ? ' aria-current="page"' : ''}>${l}<span class="tabs__count">${cnt(k)}</span></a></li>`).join('');
-    const SUBK = { Research: ['산업', '기업'], IBD: ['IPO', 'M&A'] }[rptTeam];   // v66 (사용자): 리서치 산업 · 기업, IBD IPO · M&A
+    const SUBK = { Research: ['산업', '기업'], IBD: ['IPO', 'M&A'], Derivatives: ['매크로', '상품'], Quant: ['AP', 'MM', 'FE'] }[rptTeam];   // v66 (사용자): 리서치 산업 · 기업, IBD IPO · M&A · 파생 매크로 · 상품 · 퀀트 AP · MM · FE
     rptSub.hidden = !SUBK;
     rptSeg.innerHTML = [['all', '전체']].concat((SUBK || []).map(k => [k, k])).map(([k, l]) => `<button type="button" class="segment__item" data-kind="${k}" aria-pressed="${k === rptKind}">${l}</button>`).join('');
     const q = rptQ.value.trim().toLowerCase();
