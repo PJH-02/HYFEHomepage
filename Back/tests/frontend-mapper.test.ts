@@ -4,7 +4,7 @@ import type { IntegrationBootstrap } from "@/lib/integration/bootstrap";
 
 function fixture(): IntegrationBootstrap {
   return {
-    sessionSafe: { id: "account-7", name: "동명이인", role: "MEMBER", cohort: 0, team: "QUANT" },
+    sessionSafe: { id: "account-7", loginId: "same-name", name: "동명이인", role: "MEMBER", cohort: 0, team: "QUANT" },
     latestCohort: 39, profiles: [], reports: [], applications: [], interviews: [], cases: [], schedule: [], recruiting: null, history: [], alumni: [],
   };
 }
