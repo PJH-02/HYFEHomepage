@@ -1,26 +1,65 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
-import type { UserRecord } from "@/lib/db/schema";
-import { getUserById } from "@/lib/db/user-repository";
+import type { StoredRole } from "@/lib/authorization/roles";
 import { hasRoleAtLeast, type Role } from "@/lib/authorization/roles";
 import { sessionTokenVersion, verifySessionToken } from "@/lib/auth/session-token";
 import { query } from "@/lib/db/postgres";
 
 export const COOKIE_NAME = process.env.COOKIE_NAME ?? "hyfe_demo_session";
 
-export type SessionUser = Pick<UserRecord, "id" | "loginId" | "name" | "role">;
+export type SessionUser = {
+  id: string;
+  loginId: string;
+  name: string;
+  role: StoredRole;
+  cohort: number | null;
+  team: string | null;
+};
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+type SessionRow = {
+  id: string;
+  login_id: string;
+  name: string;
+  role: StoredRole;
+  session_version: number | string;
+  cohort: number | string | null;
+  team: string | null;
+  deleted_at: string | null;
+};
+
+/**
+ * React cache scopes this to a single RSC request render. It is deliberately a
+ * no-op outside a request (API/test contexts), so a later request always reads
+ * the current role/session_version and observes revocation immediately.
+ */
+const loadSessionUser = cache(async (): Promise<SessionUser | null> => {
   const jar = await cookies();
   const token = jar.get(COOKIE_NAME)?.value;
   const userId = token ? verifySessionToken(token) : null;
-  if (!userId) return null;
-  const user = await getUserById(userId);
-  if (!user || user.deletedAt) return null;
-  const tokenVersion=sessionTokenVersion(token!);
-  const versions=await query<{session_version:number}>("SELECT session_version FROM users WHERE id=$1 AND deleted_at IS NULL",[userId]);
-  const currentVersion=Number(versions[0]?.session_version ?? 0);
-  if(tokenVersion===null||tokenVersion!==currentVersion)return null;
-  return { id: user.id, loginId: user.loginId, name: user.name, role: user.role };
+  if (!token || !userId) return null;
+
+  const rows = await query<SessionRow>(
+    "SELECT id,login_id,name,role,session_version,cohort,team,deleted_at FROM users WHERE id=$1 AND deleted_at IS NULL LIMIT 1",
+    [userId],
+  );
+  const row = rows[0];
+  if (!row || row.deleted_at != null) return null;
+
+  const tokenVersion = sessionTokenVersion(token);
+  if (tokenVersion === null || tokenVersion !== Number(row.session_version)) return null;
+
+  return {
+    id: row.id,
+    loginId: row.login_id,
+    name: row.name,
+    role: row.role,
+    cohort: row.cohort == null ? null : Number(row.cohort),
+    team: row.team,
+  };
+});
+
+export async function getSessionUser(): Promise<SessionUser | null> {
+  return loadSessionUser();
 }
 
 export async function requireRole(requiredRole: Role): Promise<SessionUser> {
