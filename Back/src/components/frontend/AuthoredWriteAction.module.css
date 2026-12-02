@@ -1,0 +1,11 @@
+.action {
+  flex: none;
+  margin-inline-start: var(--sp-3);
+}
+
+@media (max-width: 767px) {
+  .action {
+    margin-inline-start: 0;
+    justify-content: center;
+  }
+}

@@ -33,7 +33,10 @@ export type FrontendBootstrap = {
 const TEAM_NAMES: Record<string, string> = { DERIVATIVES: "Derivatives", QUANT: "Quant", IBD: "IBD", IB: "IBD", RESEARCH: "Research" };
 const TEAM_LABELS: Record<string, string> = { DERIVATIVES: "파생", QUANT: "퀀트", IBD: "IBD", RESEARCH: "리서치" };
 const BOARD_TEAMS: Record<string, string> = { TEAM_DERIVATIVES_OUTPUT: "Derivatives", TEAM_QUANT_OUTPUT: "Quant", TEAM_IB_OUTPUT: "IBD", TEAM_RESEARCH_OUTPUT: "Research" };
-const KIND_NAMES: Record<string, string> = { corporate: "기업", company: "기업", industry: "산업", ipo: "IPO" };
+const KIND_NAMES: Record<string, string> = {
+  corporate: "기업", company: "기업", industry: "산업", ipo: "IPO", "m&a": "M&A",
+  macro: "매크로", product: "상품", ap: "AP", mm: "MM", fe: "FE",
+};
 const text = (value: unknown): string => typeof value === "string" ? value : "";
 const record = (value: unknown): Row => value && typeof value === "object" && !Array.isArray(value) ? value as Row : {};
 const cohort = (value: unknown, fallback = 0): number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 99 ? value : fallback;
@@ -78,7 +81,7 @@ export function mapReportRow(row: Row): FrontendReport {
   return {
     id: text(row.id), no: text(row.id),
     team: team(row.team) || BOARD_TEAMS[text(row.boardType)] || "Research",
-    kind: KIND_NAMES[kind] ?? kind,
+    kind: KIND_NAMES[kind.toLowerCase()] ?? kind,
     co: text(row.subject) || text(row.companyType), title: text(row.title),
     gen: knownCohort(row.cohort),
     term: date ? `${date.slice(2, 4)}-${Number(date.slice(5, 7)) >= 7 ? 2 : 1}` : "",
