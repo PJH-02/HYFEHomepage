@@ -8,10 +8,24 @@ export function isFrontendPath(pathname: string): boolean {
   return FRONTEND_PATHS.has(normalizeAuthoredPath(pathname));
 }
 
-const RESERVED = new Set(["/reports/new", "/reports/industry", "/reports/session", "/reports/recruiting", "/lounge/interviews/new"]);
+const RESERVED = new Set(["/reports/industry", "/reports/session", "/reports/recruiting"]);
+
+export function isAuthoredEditorPath(pathname: string): boolean {
+  const path = pathname.replace(/\/$/, "") || "/";
+  if (RESERVED.has(path)) return false;
+  if (path === "/reports/new") return true;
+  if (/^\/reports\/[^/]+\/edit$/.test(path)) return !RESERVED.has(path.slice(0, -"/edit".length));
+  return path === "/lounge/interviews/new" || /^\/lounge\/interviews\/[^/]+\/edit$/.test(path);
+}
+
 export function normalizeAuthoredPath(pathname: string): string {
   const path = pathname.replace(/\/$/, "") || "/";
-  if (RESERVED.has(path) || /\/edit(?:\/|$)/.test(path)) return path;
+  if (RESERVED.has(path)) return path;
+  if (path === "/reports/new") return "/reports";
+  if (/^\/reports\/[^/]+\/edit$/.test(path) && !RESERVED.has(path.slice(0, -"/edit".length))) return "/reports";
+  if (path === "/lounge/interviews/new") return "/lounge/interviews";
+  if (/^\/lounge\/interviews\/[^/]+\/edit$/.test(path)) return "/lounge/interviews";
+  if (/\/edit(?:\/|$)/.test(path)) return path;
   if (/^\/reports\/[^/]+$/.test(path)) return "/reports";
   if (/^\/lounge\/interviews\/[^/]+$/.test(path)) return "/lounge/interviews";
   return path;

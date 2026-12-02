@@ -1,5 +1,6 @@
 import { getSessionUser, type SessionUser } from "@/lib/auth/session";
 import { query } from "@/lib/db/postgres";
+import { isAuthoredEditorPath } from "@/lib/navigation/frontend-paths";
 import { getPublicHistory, getPublicRecruitingSettings } from "@/lib/integration/public-content";
 
 export type IntegrationBootstrap = {
@@ -20,8 +21,8 @@ function stringParam(params:Record<string,string|string[]|undefined>,key:string)
 
 export async function getIntegrationBootstrap(path:string,searchParams:Record<string,string|string[]|undefined>={},actor?:IntegrationBootstrap["sessionSafe"]):Promise<IntegrationBootstrap>{
  if(actor===undefined)actor=await getSessionUser();
- const member=Boolean(actor&&["MEMBER","INTERVIEW_REVIEWER","ADMIN"].includes(actor.role)),admin=actor?.role==="ADMIN",profileEdit=path==="/member/edit"||path.startsWith("/member/edit/");
- const wantsProfiles=path.includes("member")||path.includes("profiles"),wantsReports=path.includes("report")||path==="/",wantsInterviews=Boolean(actor&&["INTERVIEW_REVIEWER","ADMIN"].includes(actor.role)&&path.includes("interview"));
+ const member=Boolean(actor&&["MEMBER","INTERVIEW_REVIEWER","ADMIN"].includes(actor.role)),admin=actor?.role==="ADMIN",profileEdit=path==="/member/edit"||path.startsWith("/member/edit/"),editor=isAuthoredEditorPath(path);
+ const wantsProfiles=!editor&&(path.includes("member")||path.includes("profiles")),wantsReports=!editor&&(path.includes("report")||path==="/"),wantsInterviews=Boolean(!editor&&actor&&["INTERVIEW_REVIEWER","ADMIN"].includes(actor.role)&&path.includes("interview"));
  const wantsCases=member&&(path.includes("case")||path==="/lounge"||path==="/lounge/schedule"),wantsSchedule=member&&(path==="/lounge"||path==="/lounge/schedule");
  const wantsApplications=admin&&path==="/admin",wantsHistory=path==="/history",wantsAlumni=path==="/alumni";
  function reportRows(){const filters=["(p.board_type='PUBLIC_REPORT' OR p.board_type IN ('TEAM_IB_OUTPUT','TEAM_RESEARCH_OUTPUT','TEAM_DERIVATIVES_OUTPUT','TEAM_QUANT_OUTPUT'))","p.deleted_at IS NULL","COALESCE(p.category,'') <> 'notice'","(p.visibility='PUBLIC' OR ($1 AND p.board_type IN ('PUBLIC_REPORT','TEAM_IB_OUTPUT','TEAM_RESEARCH_OUTPUT','TEAM_DERIVATIVES_OUTPUT','TEAM_QUANT_OUTPUT')))"];const values:unknown[]=[member];

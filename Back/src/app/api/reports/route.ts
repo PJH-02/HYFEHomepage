@@ -41,7 +41,10 @@ export async function GET(request: Request) {
   const subKindParam = url.searchParams.get("subKind");
   if (subKindParam) {
     const subKind = normalizeReportSubKind(subKindParam);
-    if (subKind) { values.push(subKind); where.push("sub_kind=$" + values.length); }
+    if (subKind) {
+      values.push(subKind.toLowerCase());
+      where.push("lower(COALESCE(NULLIF(sub_kind,''),CASE WHEN lower(COALESCE(category,'')) IN ('corporate','company','industry','ipo','m&a','macro','product','ap','mm','fe') THEN category END))=($" + values.length + "::text)");
+    }
   }
   const category = url.searchParams.get("category"); if (category) { values.push(category); where.push("(CASE WHEN board_type IN ('TEAM_IB_OUTPUT','TEAM_RESEARCH_OUTPUT','TEAM_DERIVATIVES_OUTPUT','TEAM_QUANT_OUTPUT') THEN 'market' ELSE category END)=$" + values.length); }
   const q = url.searchParams.get("q")?.trim();
@@ -49,7 +52,7 @@ export async function GET(request: Request) {
     values.push(`%${escapeLike(q.slice(0, 120))}%`);
     const pattern = "$" + values.length;
     const koreanTeam = `CASE ${REPORT_TEAM_SQL} WHEN 'DERIVATIVES' THEN '파생상품팀' WHEN 'QUANT' THEN '퀀트팀' WHEN 'IBD' THEN 'IBD팀' ELSE '리서치팀' END`;
-    const kind = "CASE lower(COALESCE(NULLIF(sub_kind,''),category,'')) WHEN 'corporate' THEN '기업' WHEN 'industry' THEN '산업' WHEN 'ipo' THEN 'IPO' ELSE COALESCE(NULLIF(sub_kind,''),category,'') END";
+    const kind = "CASE lower(COALESCE(NULLIF(sub_kind,''),category,'')) WHEN 'corporate' THEN '기업' WHEN 'company' THEN '기업' WHEN 'industry' THEN '산업' WHEN 'ipo' THEN 'IPO' WHEN 'm&a' THEN 'M&A' WHEN 'macro' THEN '매크로' WHEN 'product' THEN '상품' ELSE COALESCE(NULLIF(sub_kind,''),category,'') END";
     where.push(`(concat(COALESCE(NULLIF(subject,''),company_type,''),title,${koreanTeam},${kind}) ILIKE ${pattern} ESCAPE '\\' OR ${REPORT_TEAM_SQL} ILIKE ${pattern} ESCAPE '\\')`);
   }
   const predicate=where.join(" AND ");

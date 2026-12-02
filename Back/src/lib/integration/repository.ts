@@ -5,7 +5,14 @@ export const TEAM_KEYS = ["DERIVATIVES", "QUANT", "IBD", "RESEARCH"] as const;
 export type TeamKey = (typeof TEAM_KEYS)[number];
 export function normalizeReportSubKind(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
-  const kinds: Record<string, string> = { corporate: "corporate", company: "corporate", "기업": "corporate", industry: "industry", "산업": "industry", ipo: "IPO", "m&a": "M&A" };
+  const kinds: Record<string, string> = {
+    corporate: "corporate", company: "corporate", "기업": "corporate",
+    industry: "industry", "산업": "industry",
+    ipo: "IPO", "m&a": "M&A",
+    macro: "macro", "매크로": "macro",
+    product: "product", "상품": "product",
+    ap: "AP", mm: "MM", fe: "FE",
+  };
   return kinds[value.trim().toLowerCase()] ?? null;
 }
 export function normalizeTeam(value: unknown): TeamKey | null {

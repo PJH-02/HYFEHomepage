@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFrontendPath, normalizeAuthoredPath, safeReportReturnTo } from "@/lib/navigation/frontend-paths";
+import { isAuthoredEditorPath, isFrontendPath, normalizeAuthoredPath, safeReportReturnTo } from "@/lib/navigation/frontend-paths";
 
 describe("authored route normalization", () => {
   it("maps report and interview detail routes onto their authored list path", () => {
@@ -9,15 +9,33 @@ describe("authored route normalization", () => {
     expect(normalizeAuthoredPath("/lounge/interviews/abc-123/")).toBe("/lounge/interviews");
   });
 
-  it("keeps reserved legacy and edit routes out of the authored frontend", () => {
-    for (const path of ["/reports/new", "/reports/industry", "/reports/session", "/reports/recruiting", "/lounge/interviews/new"]) {
+  it("maps authored new and edit routes onto their authored list path", () => {
+    const editors: Array<[string, string]> = [
+      ["/reports/new", "/reports"],
+      ["/reports/new/", "/reports"],
+      ["/reports/abc-123/edit", "/reports"],
+      ["/lounge/interviews/new", "/lounge/interviews"],
+      ["/lounge/interviews/abc-123/edit", "/lounge/interviews"],
+    ];
+    for (const [path, normalized] of editors) {
+      expect(normalizeAuthoredPath(path)).toBe(normalized);
+      expect(isFrontendPath(path)).toBe(true);
+      expect(isAuthoredEditorPath(path)).toBe(true);
+    }
+  });
+
+  it("keeps reserved legacy and unrelated edit routes out of the authored editors", () => {
+    for (const path of ["/reports/industry", "/reports/session", "/reports/recruiting"]) {
       expect(normalizeAuthoredPath(path)).toBe(path);
       expect(isFrontendPath(path)).toBe(false);
+      expect(isAuthoredEditorPath(path)).toBe(false);
     }
-    expect(normalizeAuthoredPath("/reports/abc-123/edit")).toBe("/reports/abc-123/edit");
-    expect(normalizeAuthoredPath("/lounge/interviews/abc-123/edit")).toBe("/lounge/interviews/abc-123/edit");
-    expect(isFrontendPath("/reports/abc-123/edit")).toBe(false);
-    expect(isFrontendPath("/lounge/interviews/abc-123/edit")).toBe(false);
+    expect(normalizeAuthoredPath("/reports/industry/edit")).toBe("/reports/industry/edit");
+    expect(isFrontendPath("/reports/industry/edit")).toBe(false);
+    expect(isAuthoredEditorPath("/reports/industry/edit")).toBe(false);
+    expect(normalizeAuthoredPath("/lounge/notices/abc-123/edit")).toBe("/lounge/notices/abc-123/edit");
+    expect(isFrontendPath("/lounge/notices/abc-123/edit")).toBe(false);
+    expect(isAuthoredEditorPath("/lounge/notices/abc-123/edit")).toBe(false);
   });
 
   it("treats list and detail routes as authored frontend paths", () => {
