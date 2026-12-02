@@ -7,6 +7,8 @@ import { getFrontendBootstrap } from "@/lib/frontend/bootstrap";
 import { authoredMarkup } from "@/lib/frontend/generated/source";
 import { FrontendRuntime } from "@/components/frontend/FrontendRuntime";
 import { AuthoredArticle } from "@/components/frontend/AuthoredArticle";
+import { AuthoredWriteAction } from "@/components/frontend/AuthoredWriteAction";
+import { authoredWriteAction } from "@/components/frontend/authored-actions";
 import type { ReactNode } from "react";
 import { domToReact } from "html-react-parser";
 import { normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
@@ -22,6 +24,16 @@ const REQUIRED_ROLE: Record<string, Role> = {
 
 const INTERVIEW_DENIED_TITLE = "면접 후기 이용 권한이 필요합니다";
 const INTERVIEW_DENIED_MESSAGE = "관리자에게 열람·작성 권한을 요청해 주세요.";
+const ARTICLE_SNAP_OVERRIDE = "html{scroll-snap-type:none !important}.real-page > section{scroll-snap-align:none !important}";
+
+function containsId(children: unknown, id: string): boolean {
+  if (!Array.isArray(children)) return false;
+  return children.some((child) => {
+    const node = child as { attribs?: Record<string, string>; children?: unknown };
+    if (node.attribs?.id === id) return true;
+    return containsId(node.children, id);
+  });
+}
 
 function loginUrl(pathname: string): string {
   const localPath = pathname.startsWith("/") && !pathname.startsWith("//") ? pathname : "/";
@@ -50,7 +62,6 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
   const rawPathname = requestHeaders.get("x-hyfe-pathname") ?? "/";
   const pathname = normalizeAuthoredPath(rawPathname);
   const isInterviewRoute = pathname === "/lounge/interviews";
-  const isInterviewList = (rawPathname.replace(/\/$/, "") || "/") === "/lounge/interviews";
   const requirement = REQUIRED_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
   const user = requirement ? await getSessionUser() : null;
   let denial: string | undefined;
@@ -69,19 +80,28 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
   const bootstrap = await getFrontendBootstrap(rawPathname, denial);
   const isMember = Boolean(bootstrap.session && ["MEMBER", "INTERVIEW_REVIEWER", "ADMIN"].includes(bootstrap.session.role));
   const isAdmin = bootstrap.session?.role === "ADMIN";
-  const canWriteInterview = Boolean(bootstrap.session && hasRoleAtLeast(bootstrap.session.role, "INTERVIEW_REVIEWER"));
   const interviewNotice = interviewDenied
     ? <AuthoredArticle eyebrow="면접 후기" title={INTERVIEW_DENIED_TITLE} metadata={null} backHref="/lounge">{INTERVIEW_DENIED_MESSAGE}</AuthoredArticle>
     : undefined;
   const articleContent = interviewNotice ?? article;
+  const writeAction = articleContent ? null : authoredWriteAction(pathname, bootstrap.session?.role);
   return <>
+    {articleContent ? <style>{ARTICLE_SNAP_OVERRIDE}</style> : null}
     {parse(pathname === "/reset-password" ? resetPasswordMarkup() : authoredMarkup, { replace(node) {
       if (!("attribs" in node)) return undefined;
       const element = node as { attribs: Record<string, string>; name: string; children?: Parameters<typeof domToReact>[0] };
       const label = element.attribs["aria-label"];
       const classNames = element.attribs.class?.split(/\s+/) ?? [];
-      if (isInterviewList && canWriteInterview && element.name === "p" && classNames.includes("iv-note")) {
-        return <p className={element.attribs.class}>{domToReact(element.children ?? [])}<a href="/lounge/interviews/new" style={{ color: "var(--hy-blue)", textDecoration: "underline", marginInlineStart: "var(--sp-3)" }}>후기 작성</a></p>;
+      if (writeAction) {
+        if (pathname === "/reports" && element.name === "div" && classNames.includes("rpt-bar")) {
+          return <div className={element.attribs.class}>{domToReact(element.children ?? [])}<AuthoredWriteAction {...writeAction} /></div>;
+        }
+        if ((pathname === "/lounge/interviews" || pathname === "/lounge/case-study") && element.name === "div" && classNames.includes("iv-bar")) {
+          const targetId = pathname === "/lounge/interviews" ? "ivType" : "csType";
+          if (containsId(element.children, targetId)) {
+            return <div className={element.attribs.class}>{domToReact(element.children ?? [])}<AuthoredWriteAction {...writeAction} /></div>;
+          }
+        }
       }
       if (articleContent && element.name === "section" && ((pathname === "/reports" && label === "리포트 목록") || (pathname === "/lounge/interviews" && label === "면접 후기 목록"))) {
         return <><div hidden inert aria-hidden="true">{domToReact(element.children ?? [])}</div>{articleContent}</>;

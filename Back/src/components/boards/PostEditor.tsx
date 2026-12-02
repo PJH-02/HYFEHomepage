@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { CategoryOption } from "@/lib/board-policy/post-categories";
 import type { PostVisibility } from "@/lib/db/schema";
 import { uploadPostAttachments } from "@/lib/storage/post-attachment-client";
+import styles from "./PostEditor.module.css";
 
 const VISIBILITY_OPTIONS: Array<{ value: PostVisibility; label: string }> = [
   { value: "PRIVATE", label: "비공개" },
@@ -14,6 +15,46 @@ const EMPLOYMENT_TYPE_OPTIONS = [
   { value: "intern", label: "인턴" },
   { value: "full", label: "정규직" },
 ] as const;
+
+const TEAM_OPTIONS = [
+  { value: "DERIVATIVES", label: "Derivatives" },
+  { value: "QUANT", label: "Quant" },
+  { value: "IBD", label: "IBD" },
+  { value: "RESEARCH", label: "Research" },
+] as const;
+
+const AUTHORED_SUBKIND_OPTIONS: Record<string, readonly CategoryOption[]> = {
+  DERIVATIVES: [{ value: "macro", label: "매크로" }, { value: "product", label: "상품" }],
+  QUANT: [{ value: "AP", label: "AP" }, { value: "MM", label: "MM" }, { value: "FE", label: "FE" }],
+  IBD: [{ value: "IPO", label: "IPO" }, { value: "M&A", label: "M&A" }],
+  RESEARCH: [{ value: "industry", label: "산업" }, { value: "corporate", label: "기업" }],
+};
+
+const SUBKIND_ALIASES: Record<string, string> = {
+  corporate: "corporate", company: "corporate", "기업": "corporate",
+  industry: "industry", "산업": "industry",
+  ipo: "IPO",
+  "m&a": "M&A",
+  macro: "macro", "매크로": "macro",
+  product: "product", "상품": "product",
+  ap: "AP", mm: "MM", fe: "FE",
+};
+
+const SUBKIND_LABELS: Record<string, string> = {
+  corporate: "기업", industry: "산업", macro: "매크로", product: "상품",
+  IPO: "IPO", "M&A": "M&A", AP: "AP", MM: "MM", FE: "FE",
+};
+
+function canonicalSubKind(value: string | null | undefined): string {
+  if (!value) return "";
+  const trimmed = value.trim();
+  return SUBKIND_ALIASES[trimmed.toLowerCase()] ?? trimmed;
+}
+
+function initialTeam(team: string | null | undefined): string {
+  const value = (team ?? "RESEARCH").toUpperCase();
+  return AUTHORED_SUBKIND_OPTIONS[value] ? value : "RESEARCH";
+}
 
 function idFromEndpoint(endpoint: string): string | null {
   const match = /\/(?:posts|interviews)\/([^/?#]+)$/.exec(endpoint);
@@ -64,6 +105,9 @@ export function PostEditor({
   allowAttachments = true,
   reportMetadata,
   interviewMetadata,
+  appearance = "legacy",
+  successHref,
+  cancelHref,
 }: {
   endpoint: string;
   initialTitle?: string;
@@ -78,16 +122,36 @@ export function PostEditor({
   allowAttachments?: boolean;
   reportMetadata?: { team?: string | null; subKind?: string | null; subject?: string | null; cohort?: number | null };
   interviewMetadata?: { subject?: string | null; department?: string | null; employmentType?: string | null; cohort?: number | null };
+  appearance?: "legacy" | "authored";
+  successHref?: string;
+  cancelHref?: string;
 }) {
+  const authored = appearance === "authored";
   const [message, setMessage] = useState("");
   const [savedHref, setSavedHref] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [team, setTeam] = useState(() => initialTeam(reportMetadata?.team));
+  const [subKind, setSubKind] = useState(() => canonicalSubKind(reportMetadata?.subKind));
   const pendingRef = useRef(false);
   const savedIdRef = useRef<string | null>(null);
+  const successPath = successHref && successHref.startsWith("/") && !successHref.startsWith("//") ? successHref : null;
+
+  const groupClass = authored ? "field" : "formGroup";
+  const labelClass = authored ? "field__label" : undefined;
+  const inputClass = authored ? "field__control" : "field";
+  const selectClass = authored ? "field__control" : "select";
+  const textareaClass = authored ? "field__control" : "textarea";
+  const buttonClass = authored ? "btn btn--primary" : "button";
+  const messageClass = authored ? "field__helper" : "formMessage";
+
+  const teamSubKinds = AUTHORED_SUBKIND_OPTIONS[team] ?? [];
+  const extraSubKind = subKind && !teamSubKinds.some((option) => option.value === subKind)
+    ? { value: subKind, label: SUBKIND_LABELS[subKind] ?? subKind }
+    : null;
 
   return (
     <form
-      className="authCard formStack"
+      className={authored ? styles.form : "authCard formStack"}
       onSubmit={async (event) => {
         event.preventDefault();
         if (pendingRef.current) return;
@@ -95,6 +159,7 @@ export function PostEditor({
         setPending(true);
         setMessage("");
         setSavedHref(null);
+        let redirecting = false;
 
         const form = new FormData(event.currentTarget);
         const files = form
@@ -149,45 +214,89 @@ export function PostEditor({
               return;
             }
           }
+          if (successPath) {
+            if (!postId) {
+              setMessage("게시글은 저장됐지만 목록으로 이동할 게시글 ID를 확인하지 못했습니다.");
+              return;
+            }
+            redirecting = true;
+            window.location.assign(successPath);
+            return;
+          }
           setMessage("저장되었습니다.");
         } catch (error) {
           setMessage(`저장에 실패했습니다: ${(error as Error).message}`);
         } finally {
-          pendingRef.current = false;
-          setPending(false);
+          if (!redirecting) {
+            pendingRef.current = false;
+            setPending(false);
+          }
         }
       }}
     >
       {reportMetadata ? <>
-        <div className="formGroup">
-          <label htmlFor="team">팀</label>
-          <select id="team" className="select" name="team" defaultValue={reportMetadata.team ?? "RESEARCH"}>
-            <option value="DERIVATIVES">Derivatives</option><option value="QUANT">Quant</option>
-            <option value="IBD">IBD</option><option value="RESEARCH">Research</option>
-          </select>
+        <div className={groupClass}>
+          <label className={labelClass} htmlFor="team">팀</label>
+          {authored ? (
+            <select
+              id="team"
+              className={selectClass}
+              name="team"
+              value={team}
+              onChange={(event) => {
+                const next = event.target.value;
+                setTeam(next);
+                const nextKinds = AUTHORED_SUBKIND_OPTIONS[next] ?? [];
+                if (subKind && !nextKinds.some((option) => option.value === subKind)) setSubKind("");
+              }}
+            >
+              {TEAM_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          ) : (
+            <select id="team" className={selectClass} name="team" defaultValue={reportMetadata.team ?? "RESEARCH"}>
+              {TEAM_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          )}
         </div>
-        <div className="formGroup"><label htmlFor="subKind">세부 분류</label><input id="subKind" className="field" name="subKind" maxLength={80} defaultValue={reportMetadata.subKind ?? ""} /></div>
-        <div className="formGroup"><label htmlFor="subject">기업 · 산업 · 주제</label><input id="subject" className="field" name="subject" maxLength={160} defaultValue={reportMetadata.subject ?? ""} /></div>
-        <div className="formGroup"><label htmlFor="cohort">기수</label><input id="cohort" className="field" name="cohort" type="number" min={0} max={99} step={1} defaultValue={reportMetadata.cohort ?? ""} /></div>
+        <div className={groupClass}>
+          <label className={labelClass} htmlFor="subKind">세부 분류</label>
+          {authored ? (
+            <select
+              id="subKind"
+              className={selectClass}
+              name="subKind"
+              value={subKind}
+              onChange={(event) => setSubKind(event.target.value)}
+            >
+              <option value="">미분류</option>
+              {teamSubKinds.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              {extraSubKind ? <option value={extraSubKind.value}>{extraSubKind.label}</option> : null}
+            </select>
+          ) : (
+            <input id="subKind" className={inputClass} name="subKind" maxLength={80} defaultValue={reportMetadata.subKind ?? ""} />
+          )}
+        </div>
+        <div className={groupClass}><label className={labelClass} htmlFor="subject">기업 · 산업 · 주제</label><input id="subject" className={inputClass} name="subject" maxLength={160} defaultValue={reportMetadata.subject ?? ""} /></div>
+        <div className={groupClass}><label className={labelClass} htmlFor="cohort">기수</label><input id="cohort" className={inputClass} name="cohort" type="number" min={0} max={99} step={1} defaultValue={reportMetadata.cohort ?? ""} /></div>
       </> : null}
       {interviewMetadata ? <>
-        <div className="formGroup"><label htmlFor="subject">기업명</label><input id="subject" className="field" name="subject" maxLength={160} defaultValue={interviewMetadata.subject ?? ""} /></div>
-        <div className="formGroup"><label htmlFor="department">부서</label><input id="department" className="field" name="department" maxLength={100} defaultValue={interviewMetadata.department ?? ""} /></div>
-        <div className="formGroup">
-          <label htmlFor="employmentType">전형 유형</label>
-          <select id="employmentType" className="select" name="employmentType" defaultValue={interviewMetadata.employmentType ?? ""}>
+        <div className={groupClass}><label className={labelClass} htmlFor="subject">기업명</label><input id="subject" className={inputClass} name="subject" maxLength={160} defaultValue={interviewMetadata.subject ?? ""} /></div>
+        <div className={groupClass}><label className={labelClass} htmlFor="department">부서</label><input id="department" className={inputClass} name="department" maxLength={100} defaultValue={interviewMetadata.department ?? ""} /></div>
+        <div className={groupClass}>
+          <label className={labelClass} htmlFor="employmentType">전형 유형</label>
+          <select id="employmentType" className={selectClass} name="employmentType" defaultValue={interviewMetadata.employmentType ?? ""}>
             <option value="">선택</option>
             {EMPLOYMENT_TYPE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
         </div>
-        <div className="formGroup"><label htmlFor="cohort">기수</label><input id="cohort" className="field" name="cohort" type="number" min={0} max={99} step={1} defaultValue={interviewMetadata.cohort ?? ""} /></div>
+        <div className={groupClass}><label className={labelClass} htmlFor="cohort">기수</label><input id="cohort" className={inputClass} name="cohort" type="number" min={0} max={99} step={1} defaultValue={interviewMetadata.cohort ?? ""} /></div>
       </> : null}
       {categoryOptions.length ? (
-        <div className="formGroup">
-          <label htmlFor="category">{categoryLabel}</label>
-          <select id="category" className="select" name="category" defaultValue={initialCategory ?? ""}>
+        <div className={groupClass}>
+          <label className={labelClass} htmlFor="category">{categoryLabel}</label>
+          <select id="category" className={selectClass} name="category" defaultValue={initialCategory ?? ""}>
             {categoryOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -197,9 +306,9 @@ export function PostEditor({
         </div>
       ) : null}
       {companyTypeOptions.length ? (
-        <div className="formGroup">
-          <label htmlFor="companyType">회사 유형</label>
-          <select id="companyType" className="select" name="companyType" defaultValue={initialCompanyType ?? ""}>
+        <div className={groupClass}>
+          <label className={labelClass} htmlFor="companyType">회사 유형</label>
+          <select id="companyType" className={selectClass} name="companyType" defaultValue={initialCompanyType ?? ""}>
             {companyTypeOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -209,9 +318,9 @@ export function PostEditor({
         </div>
       ) : null}
       {allowVisibility ? (
-        <div className="formGroup">
-          <label htmlFor="visibility">공개 범위</label>
-          <select id="visibility" className="select" name="visibility" defaultValue={initialVisibility}>
+        <div className={groupClass}>
+          <label className={labelClass} htmlFor="visibility">공개 범위</label>
+          <select id="visibility" className={selectClass} name="visibility" defaultValue={initialVisibility}>
             {VISIBILITY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -221,26 +330,29 @@ export function PostEditor({
           <p className="muted">비공개는 회원 전용, 공개는 공개 레포트의 시황 탭에도 표시됩니다.</p>
         </div>
       ) : null}
-      <div className="formGroup">
-        <label htmlFor="title">제목</label>
-        <input id="title" className="field" name="title" defaultValue={initialTitle} required />
+      <div className={groupClass}>
+        <label className={labelClass} htmlFor="title">제목</label>
+        <input id="title" className={inputClass} name="title" defaultValue={initialTitle} required />
       </div>
-      <div className="formGroup">
-        <label htmlFor="content">내용</label>
-        <textarea id="content" className="textarea" name="content" defaultValue={initialContent} required />
+      <div className={groupClass}>
+        <label className={labelClass} htmlFor="content">내용</label>
+        <textarea id="content" className={textareaClass} name="content" defaultValue={initialContent} required />
       </div>
       {allowAttachments ? (
-        <div className="formGroup">
-          <label htmlFor="attachments">첨부파일</label>
-          <input id="attachments" className="field" name="attachments" type="file" multiple />
+        <div className={groupClass}>
+          <label className={labelClass} htmlFor="attachments">첨부파일</label>
+          <input id="attachments" className={inputClass} name="attachments" type="file" multiple />
           <p className="muted">PDF, 이미지, 문서 파일을 업로드할 수 있습니다.</p>
         </div>
       ) : null}
-      <button className="button" type="submit" disabled={pending}>
-        {pending ? "저장 중..." : "저장"}
-      </button>
+      <div className={authored || cancelHref ? styles.actions : undefined}>
+        <button className={buttonClass} type="submit" disabled={pending}>
+          {pending ? "저장 중..." : "저장"}
+        </button>
+        {cancelHref ? <a className={authored ? "btn btn--secondary" : "button secondary"} href={cancelHref}>취소</a> : null}
+      </div>
       {message ? (
-        <p className="formMessage">
+        <p className={messageClass} role="status" aria-live="polite">
           {message}
           {savedHref ? <> <a href={savedHref}>저장된 글 보기</a></> : null}
         </p>
