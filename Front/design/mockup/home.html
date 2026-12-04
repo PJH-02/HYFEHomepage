@@ -1045,11 +1045,15 @@
   .proto .check { min-height: 32px; }
   .proto select { min-height: 32px; border: var(--bw) solid var(--rule-strong); border-radius: var(--r-sm); padding: 0 var(--sp-3); background: var(--paper); }
   .proto__hide { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; display: grid; place-items: center; background: none; border: 0; color: var(--c-meta); border-radius: var(--r-sm); }
-  /* v94 띠: 반투명 남색 위 로고 · 글자 · 멈춤 버튼 흰색 */
-  .logo-dock .logo img { filter: brightness(0) invert(1); opacity: 0.85; }
+  /* v94 띠: 반투명 남색 띠 · 글자 · 멈춤 버튼 흰색 */
+  .logo-dock .logo { height: 38px; margin: 0 5px; padding: 0 18px; background: rgba(255,255,255,0.94); border-radius: 999px; box-shadow: 0 1px 6px rgba(0,0,0,0.18); }   /* v95: 로고는 원래 색 그대로, 같은 크기의 흰 알약 위에 (로고가 흰 바탕용이라 남색 위에서는 글자가 묻힘) */
+  .logo-dock .logo img { zoom: 1; width: auto; height: auto; max-height: 24px; max-width: 110px; }
+  @media (max-width: 639px) { .logo-dock .logo { height: 32px; padding: 0 12px; margin: 0 4px; } .logo-dock .logo img { max-height: 20px; max-width: 90px; } }
   .logo-dock__k { color: #fff; border-right-color: rgba(255,255,255,0.18); }
   .logo-dock__k:hover { color: rgba(255,255,255,0.75); }
   .logo-dock__pause { background: transparent; color: #fff; border-color: rgba(255,255,255,0.35); }
+  /* v95: 줄바꿈 다듬기. PC에서만 정해진 자리에서 줄을 나누고, 좁은 화면에서는 자연스럽게 흐르도록 */
+  @media (max-width: 639px) { .br-pc { display: none; } }
 </style>
 </head>
 <body>
@@ -1151,7 +1155,7 @@
         <span class="line" aria-hidden="true"><b>H</b><span class="rest">an</span><b>Y</b><span class="rest">ang</span></span>
         <span class="line" aria-hidden="true"><b>F</b><span class="rest">inancial</span> <b>E</b><span class="rest">ngineering</span></span>
       </h1>
-      <p class="hero__sub">2007년부터 <strong>파생상품 · 퀀트 · IBD · 리서치</strong>, 4개 팀으로 함께 공부해 온 한양대학교 금융공학회입니다.</p>
+      <p class="hero__sub">2007년부터 <strong>파생상품 · 퀀트 · IBD · 리서치</strong>,<br class="br-pc"> 4개 팀으로 함께 공부해 온 한양대학교 금융공학회입니다.</p>
       <div class="hero__cta">
         <a class="btn btn--on-dark btn--primary btn--l" href="/curriculum">Curriculum <svg class="icon btn__icon btn__icon--trailing"><use href="#i-arrow"/></svg></a>
       </div>
@@ -1183,7 +1187,7 @@
         <h2 class="statement" id="teamsTitle">4개 팀으로<br><strong>금융 전반</strong>을 다룹니다</h2>
         <p class="statement-lead">가치투자 한 분야가 아니라 파생상품 프라이싱, 퀀트 모델링, IB 딜, 기업분석을 4개 팀이 나눠 맡고, 연합 스터디로 서로의 시각을 섞습니다.</p>
         <ul class="team-list">
-          <li><span class="team-list__en">Derivatives</span><span class="team-list__ko">파생상품팀</span><p>파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로 리포트를 작성합니다.</p></li>
+          <li><span class="team-list__en">Derivatives</span><span class="team-list__ko">파생상품팀</span><p>파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로&nbsp;리포트를 작성합니다.</p></li>
           <li><span class="team-list__en">Quant</span><span class="team-list__ko">퀀트팀</span><p>알파/마켓메이킹 모델을 만들고 검증합니다.</p></li>
           <li><span class="team-list__en">IBD</span><span class="team-list__ko">IBD팀</span><p>M&amp;A·IPO 딜 구조를 익히고 투자제안서를 씁니다.</p></li>
           <li><span class="team-list__en">Research</span><span class="team-list__ko">리서치팀</span><p>기업의 펀더멘털을 분석해 목표주가와 투자의견을 도출합니다.</p></li>
@@ -1203,7 +1207,7 @@
         <article class="panel" data-team="ibd"></article>
         <article class="panel" data-team="research"></article>
       </div>
-      <p class="common-line"><span><b>정규 세션</b>매주 월·목 19:00~22:00</span><span><b>참가 대회</b>타임폴리오 · 월드퀀트 IQC · CFA 리서치 챌린지 · DB GAPS · DB 보험금융공모전</span></p>
+      <p class="common-line"><span><b>정규 세션</b>매주 월·목 19:00~22:00</span><span><b>참가 대회</b>타임폴리오 · 월드퀀트&nbsp;IQC · CFA&nbsp;리서치&nbsp;챌린지 · DB&nbsp;GAPS · DB&nbsp;보험금융공모전</span></p>
     </div>
   </section>
 
@@ -1219,7 +1223,7 @@
       <div class="empty">
         <svg class="icon empty__icon"><use href="#i-inbox"/></svg>
         <h3 class="empty__title">리포트를 옮겨오는 중입니다</h3>
-        <p class="empty__desc">지금까지의 리포트는 네이버 카페에 있습니다. 팀별 결과물을 이곳으로 차례로 옮기고 있습니다.</p>
+        <p class="empty__desc">지금까지의 리포트는 네이버 카페에 있습니다.<br class="br-pc"> 팀별 결과물을 이곳으로 차례로 옮기고 있습니다.</p>
         <div class="empty__actions">
           <a class="btn btn--secondary btn--s" href="https://cafe.naver.com/hanyangfe">카페에서 보기<svg class="icon ext" aria-hidden="true"><use href="#i-ext"/></svg></a>
           <a class="btn btn--text btn--s" href="/curriculum"><span class="btn__label">커리큘럼 보기</span><svg class="icon btn__icon btn__icon--trailing"><use href="#i-arrow"/></svg></a>
@@ -1290,7 +1294,7 @@
       <div class="story__text">
         <h2 class="statement story-since" id="storyTitle"><strong>From One Desk to Four</strong></h2>
         <p>한양금융공학회는 2007년, 파생상품에 대한 관심을 학내의 깊이 있는 학습으로 이어 가기 위해 세워졌습니다. 파생상품 스터디로 시작해, 지금은 파생상품 · 퀀트 · IBD · 리서치 4개 팀이 금융공학과 기업금융을 공부합니다.</p>
-        <p>금융 이슈에 대한 발표와 토론, 스터디로 기본을 다지고 이를 실제 문제에 적용하며 배웁니다. 졸업 후 금융권에 진출한 선배들과 네트워크를 이어 가며 함께 금융 인재를 키웁니다.</p>
+        <p>금융 이슈에 대한 발표와 토론, 스터디로 기본을 다지고 이를 실제 문제에 적용하며 배웁니다. 졸업 후 금융권에 진출한 선배들과 네트워크를 이어 가며 함께 금융&nbsp;인재를 키웁니다.</p>
         <div class="story__fields"><b>Where Members Go</b>국내외 증권사 · 은행 · 자산운용사 · 사모펀드 · 컨설팅펌 · 회계법인 · 대기업 · 로스쿨<a class="stat__link" href="/alumni">진출 기관 전체 보기<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
       </div>
 
@@ -1347,9 +1351,9 @@
         </div>
         <ol class="c-acts">
           <li><b>팀 연합 스터디 발표</b><p>팀마다 1명씩, 4인 1조로 자유 주제를 연구해 발표</p></li>
-          <li><b>OB 초청 강연</b><p>선배와의 만남 매 학기 5회 내외, 홈커밍데이 매 학기 30여 명</p></li>
+          <li><b>OB 초청 강연</b><p>선배와의 만남 매&nbsp;학기 5회 내외,<br class="br-pc"> 홈커밍데이 매&nbsp;학기 30여 명</p></li>
           <li><b>타 학회 학술 교류</b><p>타 대학 금융 학회와 팀별 교류 세션</p></li>
-          <li><b>대회 · 공모전</b><p>타임폴리오 · 월드퀀트 IQC · CFA 리서치 챌린지 · DB GAPS · DB 보험금융공모전</p></li>
+          <li><b>대회 · 공모전</b><p>타임폴리오 · 월드퀀트&nbsp;IQC · CFA&nbsp;리서치&nbsp;챌린지 · DB&nbsp;GAPS · DB&nbsp;보험금융공모전</p></li>
         </ol>
       </div>
     </div>
@@ -1505,7 +1509,7 @@
 <section class="ta" id="cur-derivatives" aria-labelledby="ta-derivatives-t"><div class="container ta__in">
   <div class="ta__text">
     <h2 class="ta__en" id="ta-derivatives-t">Derivatives</h2>
-    <p class="ta__ko">파생상품팀: 파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로 리포트를 작성합니다.</p>
+    <p class="ta__ko">파생상품팀: 파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로&nbsp;리포트를 작성합니다.</p>
     <ol class="lvs"><li><b>Lv1</b><span>교육</span><p>옵션 · 선물 · 스왑 기초</p></li><li><b>Lv2</b><span>실습</span><p>파생상품 프라이싱, BSM, Greeks, 변동성 표면 구현</p></li><li><b>Lv3</b><span>프로젝트</span><p>FICC 솔루션 피치북, 매크로 리포트</p></li></ol>
     <div class="ta__sess"><p class="ta__k">26-2 세션</p><ul class="ss"><li><b>학습</b>HULL 교재 기반 파생상품 이론</li><li><b>매크로</b>개인별 격주 매크로 리포트 · 팀 매크로 프로젝트</li><li><b>프로젝트</b>FICC 솔루션 피치북 · 파생 · 퀀트 연합 프로젝트</li></ul></div>
   </div>
@@ -1562,8 +1566,8 @@
     <h2 class="statement statement--on-dark cur-title" id="curCommonTitle">팀을 넘어 <strong>함께</strong> 하는 것</h2>
     <div class="cc">
       <div class="cc__item"><h3>팀 연합 스터디</h3><p>팀마다 1명씩 4인 1조. 주요 뉴스 · 거시 지표 · 주식 · 채권 시황 · 알파 전략 등 자유 주제로 case study를 발표합니다. 꾸준한 시장 팔로업이 면접 준비로 이어집니다.</p></div>
-      <div class="cc__item"><h3>자격증 스터디</h3><p>투자자산운용사 · 금융투자분석사 · 재경관리사 · 신용분석사 · CFA, ADsP · SQLD · 빅데이터분석기사, 어학까지 함께 준비합니다.</p></div>
-      <div class="cc__item"><h3>대회 · 공모전</h3><p>타임폴리오 모의투자대회로 학회 내 수익률 대회를 열고, 월드퀀트 IQC · CFA 리서치 챌린지 · DB GAPS · DB 보험금융공모전에 참가합니다.</p></div>
+      <div class="cc__item"><h3>자격증 스터디</h3><p>투자자산운용사 · 금융투자분석사 · 재경관리사 · 신용분석사,<br class="br-pc"> CFA · ADsP · SQLD · 빅데이터분석기사, 어학까지 함께&nbsp;준비합니다.</p></div>
+      <div class="cc__item"><h3>대회 · 공모전</h3><p>타임폴리오 모의투자대회로 학회 내 수익률 대회를 열고, 월드퀀트&nbsp;IQC · CFA&nbsp;리서치&nbsp;챌린지 · DB&nbsp;GAPS · DB&nbsp;보험금융공모전에 참가합니다.</p></div>
     </div>
   </div>
 </section>
@@ -2222,7 +2226,7 @@
   const CUR = {
     research:    { en: 'Research',    ko: '리서치팀',   desc: '기업의 펀더멘털을 분석해 목표주가와 투자의견을 도출합니다.', lv1: '기업분석 세미나, Valuation 이론', lv2: 'PER · EV/EBITDA · DCF 모델링', lv3: '산업·기업 심층 보고서 작성·발표, 대회 참가', out: 'In-depth 리포트' },
     ibd:         { en: 'IBD',         ko: 'IBD팀',      desc: 'M&A·IPO 딜 구조를 익히고 투자제안서를 씁니다.', lv1: 'IB 업무 구조, LBO · Mezzanine', lv2: 'DCF 기반 Financial 모델링, M&A · IPO case study', lv3: '실제 사례 기반 IM(투자제안서) 작성', out: 'IM 투자제안서' },
-    derivatives: { en: 'Derivatives', ko: '파생상품팀', desc: '파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로 리포트를 작성합니다.', lv1: '옵션 · 선물 · 스왑 기초', lv2: '파생상품 프라이싱, BSM, Greeks, 변동성 표면 구현', lv3: 'FICC 솔루션 피치북, 매크로 리포트', out: 'FICC 피치북' },
+    derivatives: { en: 'Derivatives', ko: '파생상품팀', desc: '파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로\u00a0리포트를 작성합니다.', lv1: '옵션 · 선물 · 스왑 기초', lv2: '파생상품 프라이싱, BSM, Greeks, 변동성 표면 구현', lv3: 'FICC 솔루션 피치북, 매크로\u00a0리포트', out: 'FICC 피치북' },
     quant:       { en: 'Quant',       ko: '퀀트팀',     desc: '알파/마켓메이킹 모델을 만들고 검증합니다.', lv1: '파생상품 · 미시구조 · 자산가격 기초', lv2: '알파 개발, 이론 구현 실습', lv3: '주제별 팀 프로젝트, 트레이딩 실습', out: '퀀트 프로젝트' }
   };
   const panels = document.getElementById('panels');
