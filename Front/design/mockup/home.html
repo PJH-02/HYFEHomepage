@@ -33,7 +33,7 @@
     .site-footer { scroll-snap-align: end; }
     /* v98 (선규 12/05): History는 기간 탭마다 목록 길이가 달라, Overview는 섹션 높이가 제각각이라 섹션마다 멈추면 화면이 어중간하게 잘림
        → 이 두 페이지는 자동 멈춤 끔(자유 스크롤). 홈은 섹션을 화면 한 장에 맞춰 두어 그대로 멈춤 */
-    html:has(body.is-hist), html:has(body.is-about) { scroll-snap-type: none; }
+    html:has(body.is-hist), html:has(body.is-about), html:has(body.is-rpt) { scroll-snap-type: none; }   /* 12/05: Reports도 목록 길이가 달라 자유 스크롤 */
   }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   .block { padding-block: var(--sp-9); }
@@ -1093,7 +1093,13 @@
   }
   /* v99 (선규 12/05): About › Curriculum 팀별 장면이 멈췄을 때 아래가 잘리던 문제.
      팀 바로가기 줄은 실제 58px인데 50px로 계산돼 있었고, 내용(약 630~730px)이 화면보다 컸음 → 멈춤 위치를 바로잡고, 낮은 화면에서는 글 · 간격 · 결과물 사진을 화면 높이에 맞춰 줄임 */
-  @media (min-width: 1024px) and (min-height: 700px) {
+  /* v99-2: 세로가 낮은 화면(560~700px)에서도 Curriculum은 장면마다 멈추게(다른 페이지는 700px 이상에서만) */
+  @media (min-width: 1024px) and (min-height: 560px) and (max-height: 699.98px) {
+    html:has(body.is-cur) { scroll-snap-type: y mandatory; scroll-padding-top: var(--top-h); }
+    body.is-cur #curPage > section { scroll-snap-align: start; }
+    body.is-cur .site-footer { scroll-snap-align: end; }
+  }
+  @media (min-width: 1024px) and (min-height: 560px) {
     body.is-cur { --cur-fit: calc(100svh - var(--top-h) - 49px - 58px); --cur-pad: clamp(12px, 2.6svh, 64px); }
     body.is-cur .ta { min-height: var(--cur-fit); scroll-margin-top: 107px !important; }
     body.is-cur .ta__in { padding-block: var(--cur-pad); gap: var(--sp-6) var(--sp-8); }
@@ -1104,6 +1110,17 @@
     body.is-cur .ta__k { margin-bottom: min(var(--sp-3), 1.2svh); }
     body.is-cur .works { height: min(540px, calc(var(--cur-fit) - 2 * var(--cur-pad) - 64px)); }
     body.is-cur .works--land { height: min(380px, calc(var(--cur-fit) - 2 * var(--cur-pad) - 64px)); }
+  }
+  /* 세로 760px 이하: 세션 목록 · Lv 줄 · 설명을 한 단계 더 촘촘하게 */
+  @media (min-width: 1024px) and (min-height: 560px) and (max-height: 760px) {
+    body.is-cur .ta__in { padding-block: clamp(8px, 1.8svh, 24px); }
+    body.is-cur .ta__ko { font-size: var(--fs-small); margin: 0.6svh 0 1.4svh; }
+    body.is-cur .lvs li { padding-block: 0.8svh; }
+    body.is-cur .lvs b { font-size: 1.0625rem; }
+    body.is-cur .ss { gap: 0.5svh; font-size: 0.8125rem; }
+    body.is-cur .ta__sess { margin-top: 1.2svh; }
+    body.is-cur .ta__k { margin-bottom: 0.8svh; }
+    body.is-cur .works__cap { margin-top: 0.6svh; }
   }
 </style>
 </head>
