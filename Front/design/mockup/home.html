@@ -299,10 +299,13 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); text-align: center; transform-origin: top; overflow: hidden; }
   .tt__block b { font-family: var(--font-en); font-size: var(--fs-lead); font-weight: var(--fw-semi); letter-spacing: 0.06em; color: var(--on-dark); line-height: 1; }
   .tt__block span { font-family: var(--font-en); font-size: 0.6875rem; letter-spacing: -0.01em; color: var(--on-dark-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .big-time span { font-family: var(--font-display); font-weight: var(--fw-semi); line-height: 0.95; letter-spacing: -0.035em; white-space: nowrap; }
-  .big-time__days { font-size: clamp(3.5rem, 1.5rem + 5.4vw, 7rem); color: var(--on-dark); }
-  .big-time__hours { font-size: clamp(2.5rem, 1rem + 4vw, 5rem); color: var(--on-dark-soft); font-variant-numeric: tabular-nums; }
-  .big-time i { font-style: normal; font-weight: 300; margin-inline: 0.12em; color: var(--on-dark-faint); }
+  /* v97 (선규 12/05): 큰 MON / THU · 19:00—22:00(7rem)이 너무 크고 어색 → 라벨 + 한 줄(요일 · 시간)로 줄임 */
+  .big-time { gap: var(--sp-3); }
+  .big-time__k { font-family: var(--font-en); font-size: var(--fs-label); font-weight: var(--fw-medium); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--on-dark-soft); }
+  .big-time__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-5); font-family: var(--font-display); font-size: clamp(1.75rem, 1.1rem + 1.8vw, 2.75rem); line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
+  .big-time__days { font-weight: var(--fw-semi); color: var(--on-dark); }
+  .big-time__hours { font-weight: var(--fw-regular); color: var(--on-dark-soft); font-variant-numeric: tabular-nums; }
+  .big-time i { font-style: normal; font-weight: var(--fw-regular); margin-inline: 0.2em; color: var(--on-dark-faint); }
   .c-acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .c-acts li { padding: var(--sp-6) var(--sp-5) 0 0; }
   .c-acts li + li { padding-left: var(--sp-5); border-left: var(--bw) solid var(--on-dark-faint); }
@@ -1376,8 +1379,8 @@
       <div class="wk wk--c">
         <div class="wk-row">
           <div class="big-time" aria-label="매주 월요일, 목요일 19시부터 22시까지">
-            <span class="big-time__days">MON<i>/</i>THU</span>
-            <span class="big-time__hours">19:00<i>—</i>22:00</span>
+            <span class="big-time__k">Weekly Session · 매주 월 · 목 정규 세션</span>
+            <span class="big-time__line"><b class="big-time__days">MON<i>·</i>THU</b><span class="big-time__hours">19:00<i>–</i>22:00</span></span>
           </div>
         </div>
         <ol class="c-acts">
@@ -2352,12 +2355,12 @@
 
   // 매주 섹션 (Anime.js): 큰 시간 글자 → 공통 세션 4칸 차례로
   if (A) {
-    const wk = document.querySelector('.wk--c'), parts = wk.querySelectorAll('.big-time span, .c-acts li');
+    const wk = document.querySelector('.wk--c'), parts = wk.querySelectorAll('.big-time > span, .c-acts li');
     parts.forEach(el => el.style.opacity = 0);
     const wkIO = new IntersectionObserver(es => es.forEach(e => {
       if (!e.isIntersecting) return; wkIO.disconnect();
       A.timeline({ easing: EASE })
-        .add({ targets: wk.querySelectorAll('.big-time span'), translateY: ['0.3em', 0], opacity: [0, 1], duration: 400, delay: A.stagger(90) })
+        .add({ targets: wk.querySelectorAll('.big-time > span'), translateY: ['0.3em', 0], opacity: [0, 1], duration: 400, delay: A.stagger(90) })
         .add({ targets: wk.querySelectorAll('.c-acts li'), translateY: [10, 0], opacity: [0, 1], duration: 300, delay: A.stagger(60) }, '-=150');
     }), { threshold: 0.3 });
     wkIO.observe(wk);
