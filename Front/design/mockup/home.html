@@ -1122,6 +1122,33 @@
     body.is-cur .ta__k { margin-bottom: 0.8svh; }
     body.is-cur .works__cap { margin-top: 0.6svh; }
   }
+  /* v101 (선규 12/05): About › Alumni 섹션이 화면보다 커서 멈출 때 잘리던 문제 → Curriculum처럼 섹션 = 화면 − 헤더 − 하위 탭, 낮은 화면은 숫자 · 도넛 · 목록 간격을 화면 높이에 맞춤 */
+  @media (min-width: 1024px) and (min-height: 560px) and (max-height: 699.98px) {
+    html:has(body.is-alumni) { scroll-snap-type: y mandatory; scroll-padding-top: var(--top-h); }
+    body.is-alumni #alumniPage > section { scroll-snap-align: start; }
+    body.is-alumni #alumniPage > section:not(.page-hero) { scroll-margin-top: 49px; }
+    body.is-alumni .site-footer { scroll-snap-align: end; }
+  }
+  @media (min-width: 1024px) and (min-height: 560px) {
+    body.is-alumni { --al-fit: calc(100svh - var(--top-h) - 49px); --al-pad: clamp(16px, 4svh, 96px); }
+    body.is-alumni #alumniPage > section:not(.page-hero) { min-height: var(--al-fit); padding-block: var(--al-pad) !important; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
+    body.is-alumni #alumniPage > section:not(.page-hero) > .container { width: 100%; }
+    body.is-alumni .nwa { padding-bottom: 0; gap: min(var(--sp-7), 3svh) var(--sp-9); }
+    body.is-alumni .nwa__n { font-size: min(clamp(6rem, 3rem + 11vw, 13rem), 22svh); }
+    body.is-alumni .nwa__facts > div { padding-block: min(var(--sp-4), 1.6svh); }
+    body.is-alumni .donut { width: min(440px, 100%, calc(var(--al-fit) - 2 * var(--al-pad) - 16px)); }
+    body.is-alumni .donut-legend { margin-top: min(var(--sp-6), 2.4svh); }
+    body.is-alumni .donut-legend li { padding-block: min(var(--sp-3), 1.1svh); }
+    body.is-alumni .donut-sub { margin-top: min(var(--sp-4), 1.6svh); }
+    body.is-alumni .tl li { padding-block: min(var(--sp-4), 1.25svh); }
+    body.is-alumni .awards__note { margin-top: min(var(--sp-5), 2svh); }
+    body.is-alumni .awards__ivy { margin-top: min(var(--sp-6), 2.4svh); padding-top: min(var(--sp-5), 2svh); }
+  }
+  @media (min-width: 1024px) and (min-height: 560px) and (max-height: 820px) {
+    body.is-alumni { --al-pad: clamp(12px, 3svh, 40px); }
+    body.is-alumni #network .logos { zoom: 0.72; padding-block: var(--sp-3); }
+    body.is-alumni .nwa__facts > div { padding-block: 1.1svh; }   /* 낮은 화면: 합격 기관 로고 두 줄을 작게 */
+  }
 </style>
 </head>
 <body>
