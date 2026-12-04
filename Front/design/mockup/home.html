@@ -795,7 +795,8 @@
   /* v41 점검 수정 1: 사진 위 글자 대비 — 히어로 아래쪽 막을 진하게, 소개 문장 그림자, 오른쪽 목차 뒤 반투명 남색 */
   .hero::after { background: linear-gradient(180deg, rgba(6,31,58,0.78) 0%, rgba(6,31,58,0.45) 38%, rgba(6,31,58,0.55) 62%, rgba(6,31,58,0.92) 100%); }
   .hero__sub { color: rgba(255,255,255,0.9); text-shadow: 0 1px 12px rgba(6,31,58,0.6); }
-  .side-nav--on-dark ol { background: rgba(6,31,58,0.45); backdrop-filter: blur(6px); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-3); }
+  .side-nav--on-dark ol { background: transparent; padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-3); }   /* v95 (선규): 목차 뒤 반투명 남색 판 제거, 대신 글자 그림자로 가독성 유지 */
+  .side-nav--on-dark a { text-shadow: 0 1px 10px rgba(0,0,0,0.55); }
   .side-nav--on-dark a { color: rgba(255,255,255,0.82); }
   /* v41 점검 수정 2: 흐르는 로고 정지 버튼에 글자 */
   .marquee__pause, .logo-dock__pause { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; gap: 6px; display: inline-flex; align-items: center; font-size: 0.75rem; font-weight: var(--fw-semi); border: var(--bw) solid var(--rule-strong); background: var(--paper); color: var(--ink); }
