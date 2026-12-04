@@ -1078,6 +1078,10 @@
     body:not(.is-route) #curriculum .panel__lvs li { padding-block: min(var(--sp-4), 1.5svh); }
     body:not(.is-route) #curriculum .panel__lvs .goal { padding-top: min(var(--sp-5), 2svh); }
     body:not(.is-route) #curriculum .common-line { margin-top: min(var(--sp-5), 2svh); }
+    /* 리쿠르팅 + 맨 아래 정보(푸터)를 마지막 한 장으로: 리쿠르팅 높이 = 화면 − 헤더 − 푸터 높이(푸터 안에 띠 자리 포함). --footer-h는 아래 스크립트가 잼 */
+    body:not(.is-route) #main > #recruit { min-height: max(300px, calc(100svh - var(--top-h) - var(--footer-h, 240px))); }
+    body:not(.is-route) .site-footer { scroll-snap-align: none; padding-top: min(var(--sp-8), 4.5svh); padding-bottom: calc(var(--dock-h) + min(var(--sp-5), 2.5svh)) !important; }
+    body:not(.is-route) .site-footer__top { padding-bottom: min(var(--sp-6), 2.8svh); gap: min(var(--sp-6), 2.8svh) var(--sp-6); }
     /* 리포트: 빈 화면 안내 여백 줄임 */
     body:not(.is-route) #reports .empty { padding-block: min(var(--sp-8), 4svh); }
   }
@@ -2065,6 +2069,9 @@
       .add({ targets: letters, opacity: [0, 1], translateX: (el, i) => [from[i][0], 0], translateY: (el, i) => [from[i][1], 0], rotate: (el, i) => [from[i][2], 0], scale: [0.6, 1], duration: 650, delay: anime.stagger(70) })
       .add({ targets: rests, opacity: [0, 1], translateY: ['0.25em', 0], duration: 380, delay: anime.stagger(40) }, '-=180');
   }
+  // v96: 홈 마지막 한 장(리쿠르팅 + 푸터)을 맞추려고 푸터 높이를 CSS 변수로
+  const footEl = document.querySelector('.site-footer');
+  if (footEl && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--footer-h', footEl.offsetHeight + 'px')).observe(footEl);
   const heroImg = new Image(); heroImg.onload = () => document.querySelector('.hero').classList.add('has-photo'); heroImg.src = 'img/hero.png';
 
   /* ===== 페이지 이동 (시안 전용) =====
