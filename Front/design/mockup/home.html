@@ -131,7 +131,7 @@
   .panel[data-team="quant"]       { background-image: url("img/curriculum_quant.jpg"); }
   /* 글 쪽(왼쪽)만 살짝 밝혀 글씨를 지킴 */
   .panel::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(250,250,249,0.35); transition: background var(--dur-slow) var(--ease-out); }
-  .panel.is-open { flex-grow: 4.2; cursor: default; background-position: 100% 50%; }
+  .panel.is-open { flex-grow: 5.6; cursor: default; background-position: 100% 50%; }
   .panel.is-open::after { background: linear-gradient(90deg, rgba(250,250,249,0.95) 0%, rgba(250,250,249,0.9) 46%, rgba(250,250,249,0) 74%); }
   .panel:not(.is-open):hover::after { background: rgba(250,250,249,0.15); }
   .panel__btn { position: absolute; inset: 0; z-index: 2; background: none; border: 0; border-radius: inherit; }
@@ -140,7 +140,7 @@
   .panel__closed { position: absolute; left: var(--sp-5); bottom: var(--sp-5); transition: opacity var(--dur-fast) var(--ease-out); }
   .panel__closed b { display: block; font-family: var(--font-en); font-size: var(--fs-h2); font-weight: var(--fw-semi); writing-mode: vertical-rl; transform: rotate(180deg); }
   .panel__closed span { display: block; margin-top: var(--sp-3); font-size: var(--fs-small); color: var(--ink-soft); }
-  .panel__open { position: absolute; inset: 0; z-index: 3; padding: var(--sp-6); display: flex; flex-direction: column; width: min(520px, 62%); opacity: 0; transform: translateY(12px); visibility: hidden;
+  .panel__open { position: absolute; inset: 0; z-index: 3; padding: var(--sp-6); display: flex; flex-direction: column; width: min(560px, 62%); opacity: 0; transform: translateY(12px); visibility: hidden;
     transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base); pointer-events: none; }
   .panel.is-open .panel__closed { opacity: 0; }
   .panel.is-open .panel__open { opacity: 1; transform: none; visibility: visible; transition-delay: 180ms, 180ms, 0s; pointer-events: auto; }
@@ -150,6 +150,8 @@
   .panel__lvs li { display: grid; grid-template-columns: 5rem 1fr auto; gap: var(--sp-4); align-items: baseline; padding-block: var(--sp-4); border-top: var(--bw) solid rgba(10,56,102,0.18); color: var(--ink); }
   .panel__lvs b { font-family: var(--font-en); font-size: var(--fs-h3); font-weight: var(--fw-bold); line-height: 1.1; color: var(--hy-blue-deep); }
   .panel__lvs small { display: block; font-family: var(--font-ko); font-size: 0.75rem; font-weight: var(--fw-medium); color: var(--ink-muted); }
+  .panel__lvs li:not(.goal) { grid-template-columns: 5rem 1fr; }
+  .panel__lvs li:not(.goal) > span { text-wrap-style: balance; }   /* v95: 결과물 줄이 아니면 빈 3번째 칸 · 간격을 없애 글 자리 넓힘 (Lv 문구가 한 단어만 다음 줄로 넘어가던 문제) */
   .panel__lvs .goal { border-top: var(--bw-strong) solid var(--hy-blue-deep); align-items: center; padding-top: var(--sp-5); }
   .goal__name { white-space: nowrap; font-size: var(--fs-h3); font-weight: var(--fw-heavy); letter-spacing: -0.02em; color: var(--hy-blue-deep); }
   @media (max-width: 479px) { .goal__name { white-space: normal; word-break: keep-all; } }
@@ -1294,7 +1296,7 @@
       <div class="story__text">
         <h2 class="statement story-since" id="storyTitle"><strong>From One Desk to Four</strong></h2>
         <p>한양금융공학회는 2007년, 파생상품에 대한 관심을 학내의 깊이 있는 학습으로 이어 가기 위해 세워졌습니다. 파생상품 스터디로 시작해, 지금은 파생상품 · 퀀트 · IBD · 리서치 4개 팀이 금융공학과 기업금융을 공부합니다.</p>
-        <p>금융 이슈에 대한 발표와 토론, 스터디로 기본을 다지고 이를 실제 문제에 적용하며 배웁니다. 졸업 후 금융권에 진출한 선배들과 네트워크를 이어 가며 함께 금융&nbsp;인재를 키웁니다.</p>
+        <p>금융 이슈에 대한 발표와 토론, 스터디로 기본을 다지고 이를 실제&nbsp;문제에&nbsp;적용하며&nbsp;배웁니다. 졸업 후 금융권에 진출한 선배들과 네트워크를 이어&nbsp;가며&nbsp;함께&nbsp;금융&nbsp;인재를&nbsp;키웁니다.</p>
         <div class="story__fields"><b>Where Members Go</b>국내외 증권사 · 은행 · 자산운용사 · 사모펀드 · 컨설팅펌 · 회계법인 · 대기업 · 로스쿨<a class="stat__link" href="/alumni">진출 기관 전체 보기<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
       </div>
 
@@ -1565,7 +1567,7 @@
   <div class="container cur-common">
     <h2 class="statement statement--on-dark cur-title" id="curCommonTitle">팀을 넘어 <strong>함께</strong> 하는 것</h2>
     <div class="cc">
-      <div class="cc__item"><h3>팀 연합 스터디</h3><p>팀마다 1명씩 4인 1조. 주요 뉴스 · 거시 지표 · 주식 · 채권 시황 · 알파 전략 등 자유 주제로 case study를 발표합니다. 꾸준한 시장 팔로업이 면접 준비로 이어집니다.</p></div>
+      <div class="cc__item"><h3>팀 연합 스터디</h3><p>팀마다 1명씩 4인 1조. 주요 뉴스 · 거시 지표 · 주식 · 채권 시황 · 알파&nbsp;전략 등 자유 주제로 case study를 발표합니다. 꾸준한 시장 팔로업이 면접 준비로 이어집니다.</p></div>
       <div class="cc__item"><h3>자격증 스터디</h3><p>투자자산운용사 · 금융투자분석사 · 재경관리사 · 신용분석사,<br class="br-pc"> CFA · ADsP · SQLD · 빅데이터분석기사, 어학까지 함께&nbsp;준비합니다.</p></div>
       <div class="cc__item"><h3>대회 · 공모전</h3><p>타임폴리오 모의투자대회로 학회 내 수익률 대회를 열고, 월드퀀트&nbsp;IQC · CFA&nbsp;리서치&nbsp;챌린지 · DB&nbsp;GAPS · DB&nbsp;보험금융공모전에 참가합니다.</p></div>
     </div>
@@ -2224,10 +2226,10 @@
 
   // 커리큘럼 펼침 패널 (홍보자료 26-2 기준)
   const CUR = {
-    research:    { en: 'Research',    ko: '리서치팀',   desc: '기업의 펀더멘털을 분석해 목표주가와 투자의견을 도출합니다.', lv1: '기업분석 세미나, Valuation 이론', lv2: 'PER · EV/EBITDA · DCF 모델링', lv3: '산업·기업 심층 보고서 작성·발표, 대회 참가', out: 'In-depth 리포트' },
-    ibd:         { en: 'IBD',         ko: 'IBD팀',      desc: 'M&A·IPO 딜 구조를 익히고 투자제안서를 씁니다.', lv1: 'IB 업무 구조, LBO · Mezzanine', lv2: 'DCF 기반 Financial 모델링, M&A · IPO case study', lv3: '실제 사례 기반 IM(투자제안서) 작성', out: 'IM 투자제안서' },
+    research:    { en: 'Research',    ko: '리서치팀',   desc: '기업의 펀더멘털을 분석해 목표주가와 투자의견을 도출합니다.', lv1: '기업분석 세미나, Valuation 이론', lv2: 'PER · EV/EBITDA · DCF 모델링', lv3: '산업·기업 심층 보고서 작성·발표, 대회\u00a0참가', out: 'In-depth 리포트' },
+    ibd:         { en: 'IBD',         ko: 'IBD팀',      desc: 'M&A·IPO 딜 구조를 익히고 투자제안서를 씁니다.', lv1: 'IB 업무 구조, LBO · Mezzanine', lv2: 'DCF 기반 Financial 모델링, M&A · IPO case study', lv3: '실제 사례 기반 IM(투자제안서)\u00a0작성', out: 'IM 투자제안서' },
     derivatives: { en: 'Derivatives', ko: '파생상품팀', desc: '파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로\u00a0리포트를 작성합니다.', lv1: '옵션 · 선물 · 스왑 기초', lv2: '파생상품 프라이싱, BSM, Greeks, 변동성 표면 구현', lv3: 'FICC 솔루션 피치북, 매크로\u00a0리포트', out: 'FICC 피치북' },
-    quant:       { en: 'Quant',       ko: '퀀트팀',     desc: '알파/마켓메이킹 모델을 만들고 검증합니다.', lv1: '파생상품 · 미시구조 · 자산가격 기초', lv2: '알파 개발, 이론 구현 실습', lv3: '주제별 팀 프로젝트, 트레이딩 실습', out: '퀀트 프로젝트' }
+    quant:       { en: 'Quant',       ko: '퀀트팀',     desc: '알파/마켓메이킹 모델을 만들고 검증합니다.', lv1: '파생상품 · 미시구조 · 자산가격\u00a0기초', lv2: '알파 개발, 이론 구현 실습', lv3: '주제별 팀 프로젝트, 트레이딩\u00a0실습', out: '퀀트 프로젝트' }
   };
   const panels = document.getElementById('panels');
   panels.querySelectorAll('.panel').forEach(p => {
