@@ -1091,6 +1091,20 @@
     /* 리포트: 빈 화면 안내 여백 줄임 */
     body:not(.is-route) #reports .empty { padding-block: min(var(--sp-8), 4svh); }
   }
+  /* v99 (선규 12/05): About › Curriculum 팀별 장면이 멈췄을 때 아래가 잘리던 문제.
+     팀 바로가기 줄은 실제 58px인데 50px로 계산돼 있었고, 내용(약 630~730px)이 화면보다 컸음 → 멈춤 위치를 바로잡고, 낮은 화면에서는 글 · 간격 · 결과물 사진을 화면 높이에 맞춰 줄임 */
+  @media (min-width: 1024px) and (min-height: 700px) {
+    body.is-cur { --cur-fit: calc(100svh - var(--top-h) - 49px - 58px); --cur-pad: clamp(12px, 2.6svh, 64px); }
+    body.is-cur .ta { min-height: var(--cur-fit); scroll-margin-top: 107px !important; }
+    body.is-cur .ta__in { padding-block: var(--cur-pad); gap: var(--sp-6) var(--sp-8); }
+    body.is-cur .ta__en { font-size: min(clamp(3rem, 1.8rem + 4vw, 6rem), 8.5svh); }
+    body.is-cur .ta__ko { margin: min(var(--sp-4), 1.4svh) 0 min(var(--sp-6), 2.2svh); }
+    body.is-cur .lvs li { padding-block: min(var(--sp-4), 1.35svh); }
+    body.is-cur .ta__sess { margin-top: min(var(--sp-5), 1.8svh); }
+    body.is-cur .ta__k { margin-bottom: min(var(--sp-3), 1.2svh); }
+    body.is-cur .works { height: min(540px, calc(var(--cur-fit) - 2 * var(--cur-pad) - 64px)); }
+    body.is-cur .works--land { height: min(380px, calc(var(--cur-fit) - 2 * var(--cur-pad) - 64px)); }
+  }
 </style>
 </head>
 <body>
