@@ -711,7 +711,7 @@
 
   /* v26 홈 전용 아래 로고 띠: 높이 56px, 로고는 알럼나이 띠의 60% 크기 */
   .logo-dock { position: fixed; z-index: calc(var(--z-header) - 2); left: 0; right: 0; bottom: 0; height: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-    background: rgba(6,31,58,0.55); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); border-top: var(--bw) solid rgba(255,255,255,0.14); transition: transform var(--dur-base) var(--ease-out); }
+    background: rgba(6,31,58,0.55); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); border-top: 0; transition: transform var(--dur-base) var(--ease-out); }
   /* v94: 하단 합격 기관 띠를 흰 바탕 → 반투명 남색 유리로. 로고는 흰색 단색으로 맞춤 (되돌리려면 위 background를 rgba(255,255,255,0.94), blur(8px), border-top var(--rule)로 복원하고 맨 아래 "v94 띠" 블록 삭제) */
   body.is-route .logo-dock, body.menu-open .logo-dock { transform: translateY(100%); pointer-events: none; }
   .logo-dock__k { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 var(--sp-4) 0 var(--gutter); font-size: 0.75rem; font-weight: var(--fw-bold); color: var(--hy-blue-deep); text-decoration: none; white-space: nowrap; border-right: var(--bw) solid var(--rule); }
@@ -1056,6 +1056,31 @@
   .logo-dock__pause { background: transparent; color: #fff; border-color: rgba(255,255,255,0.35); }
   /* v95: 줄바꿈 다듬기. PC에서만 정해진 자리에서 줄을 나누고, 좁은 화면에서는 자연스럽게 흐르도록 */
   @media (max-width: 639px) { .br-pc { display: none; } }
+  /* v96 (선규 12/05): 섹션마다 멈출 때 아래 합격 기관 띠(56px)가 내용을 가리던 문제.
+     홈에서는 각 섹션을 '화면 높이 − 헤더 − 띠' 한 장으로 맞추고, 멈춤 기준에도 띠 높이를 뺌. 화면이 낮으면 글·도식·카드를 화면 높이에 맞춰 줄임 */
+  @media (min-width: 1024px) and (min-height: 700px) {
+    html:not(:has(body.is-route)) { --dock-h: 56px; scroll-padding-bottom: var(--dock-h); }
+    body:not(.is-route) #main > section:not(.hero) { --fit-h: calc(100svh - var(--top-h) - var(--dock-h)); --fit-pad: clamp(20px, 4.5svh, 72px);
+      min-height: var(--fit-h); padding-block: var(--fit-pad) !important; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
+    body:not(.is-route) #main > section:not(.hero) > .container { width: 100%; }
+    /* 팀 소개: 도식은 화면 높이 안에, 글 간격은 화면 높이에 비례 */
+    body:not(.is-route) #teams .cycle { max-height: calc(var(--fit-h) - 2 * var(--fit-pad)); }
+    body:not(.is-route) #teams .statement { font-size: min(var(--fs-statement), 6.4svh); }
+    body:not(.is-route) #teams .label { margin-bottom: min(var(--sp-5), 2svh); }
+    body:not(.is-route) #teams .statement-lead { margin-top: min(var(--sp-5), 2.2svh); }
+    body:not(.is-route) #teams .team-list { margin-top: min(var(--sp-7), 3.2svh); }
+    body:not(.is-route) #teams .team-list li { padding-block: min(var(--sp-4), 1.7svh); }
+    /* 커리큘럼: 카드 높이 = 남은 높이 − 제목 · 아래 한 줄 */
+    body:not(.is-route) #main > #curriculum { --fit-pad: clamp(16px, 3.2svh, 64px); }
+    body:not(.is-route) #curriculum .panels { --panel-h: clamp(460px, calc(var(--fit-h) - 2 * var(--fit-pad) - 90px), 620px); }
+    body:not(.is-route) #curriculum .label { margin-bottom: min(var(--sp-5), 2svh); }
+    body:not(.is-route) #curriculum .panel__open { padding: min(var(--sp-6), 3.2svh) var(--sp-6); }
+    body:not(.is-route) #curriculum .panel__lvs li { padding-block: min(var(--sp-4), 1.5svh); }
+    body:not(.is-route) #curriculum .panel__lvs .goal { padding-top: min(var(--sp-5), 2svh); }
+    body:not(.is-route) #curriculum .common-line { margin-top: min(var(--sp-5), 2svh); }
+    /* 리포트: 빈 화면 안내 여백 줄임 */
+    body:not(.is-route) #reports .empty { padding-block: min(var(--sp-8), 4svh); }
+  }
 </style>
 </head>
 <body>
