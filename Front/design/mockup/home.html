@@ -31,6 +31,9 @@
     #main > section, #aboutPage > section, #alumniPage > section, #memberPage > section, .real-page > section, #page > section { scroll-snap-align: start; scroll-margin-top: 0; }
     #aboutPage > section:not(.page-hero), #alumniPage > section:not(.page-hero), #curPage > section:not(.page-hero), #histPage > section:not(.page-hero) { scroll-margin-top: 49px; }  /* 헤더 아래 붙어 따라오는 하위 탭(49px) 밑에서 멈춤 */  /* 헤더 아래 딱 맞춰 멈춤(기본 [id] 여백과 겹치지 않게 0) */
     .site-footer { scroll-snap-align: end; }
+    /* v98 (선규 12/05): History는 기간 탭마다 목록 길이가 달라, Overview는 섹션 높이가 제각각이라 섹션마다 멈추면 화면이 어중간하게 잘림
+       → 이 두 페이지는 자동 멈춤 끔(자유 스크롤). 홈은 섹션을 화면 한 장에 맞춰 두어 그대로 멈춤 */
+    html:has(body.is-hist), html:has(body.is-about) { scroll-snap-type: none; }
   }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   .block { padding-block: var(--sp-9); }
