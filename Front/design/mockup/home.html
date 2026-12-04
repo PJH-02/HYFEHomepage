@@ -70,8 +70,8 @@
   .js .hero__title .line, .js .hero__sub, .js .hero__cta { animation: rise var(--dur-slow) var(--ease-out) both; }
   /* v23: Anime.js 인트로가 돌면 CSS 올라오기 대신 인트로가 맡음 */
   .has-intro .hero__title .line { animation: none !important; }
-  .has-intro .hero__sub { animation-delay: 1050ms !important; }
-  .has-intro .hero__cta { animation-delay: 1150ms !important; }
+  .has-intro .hero__sub { animation-delay: 2000ms !important; }   /* v100: HYFE → 풀네임 인트로(약 2초) 뒤 */
+  .has-intro .hero__cta { animation-delay: 2100ms !important; }
   .hero__title b, .hero__title .rest { display: inline-block; }
   .js .hero__title .line:nth-child(1) { animation-delay: 120ms; }
   .js .hero__title .line:nth-child(2) { animation-delay: calc(120ms + var(--stagger)); }
@@ -2100,11 +2100,22 @@
   // 히어로 인트로 (Anime.js) — 움직임 줄이기 설정이거나 도구를 못 불러오면 처음부터 완성된 제목
   if (window.anime && !matchMedia('(prefers-reduced-motion: reduce)').matches && !location.hash.startsWith('#/')) {
     document.documentElement.classList.add('has-intro');
-    const letters = document.querySelectorAll('.hero__title b'), rests = document.querySelectorAll('.hero__title .rest');
-    const from = [[-260, -140, -18], [180, -170, 14], [-150, 160, 10], [240, 120, -12]];   // H Y F E가 흩어진 자리
-    anime.timeline({ easing: 'cubicBezier(0.22, 1, 0.36, 1)' })
-      .add({ targets: letters, opacity: [0, 1], translateX: (el, i) => [from[i][0], 0], translateY: (el, i) => [from[i][1], 0], rotate: (el, i) => [from[i][2], 0], scale: [0.6, 1], duration: 650, delay: anime.stagger(70) })
-      .add({ targets: rests, opacity: [0, 1], translateY: ['0.25em', 0], duration: 380, delay: anime.stagger(40) }, '-=180');
+    // v100 (선규 12/05): 학회는 보통 'HYFE'로 불림 → 먼저 HYFE 한 단어로 나타났다가, 글자들이 제자리로 퍼지며 풀네임이 완성됨
+    const letters = [...document.querySelectorAll('.hero__title b')], rests = document.querySelectorAll('.hero__title .rest');
+    anime.set(letters, { opacity: 0 }); anime.set(rests, { opacity: 0 });
+    let started = false;
+    const play = () => {
+      if (started) return; started = true;
+      const rects = letters.map(el => el.getBoundingClientRect());
+      const gap = parseFloat(getComputedStyle(letters[0]).fontSize) * 0.02;
+      let x = rects[0].left; const y = rects[0].top;   // H 자리에서 HYFE를 붙여 씀 (H는 움직이지 않음)
+      const off = rects.map(r => { const o = [x - r.left, y - r.top]; x += r.width + gap; return o; });
+      anime.timeline({ easing: 'cubicBezier(0.22, 1, 0.36, 1)' })
+        .add({ targets: letters, opacity: [0, 1], translateX: (el, i) => [off[i][0], off[i][0]], translateY: (el, i) => [off[i][1] + 18, off[i][1]], scale: [0.92, 1], duration: 520, delay: anime.stagger(80) })
+        .add({ targets: letters, translateX: (el, i) => [off[i][0], 0], translateY: (el, i) => [off[i][1], 0], duration: 820, delay: anime.stagger(40) }, '+=520')
+        .add({ targets: rests, opacity: [0, 1], translateY: ['0.2em', 0], duration: 460, delay: anime.stagger(30) }, '-=480');
+    };
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(play); setTimeout(play, 900);   // 글꼴이 늦으면 0.9초 뒤 시작
   }
   // v96: 홈 마지막 한 장(리쿠르팅 + 푸터)을 맞추려고 푸터 높이를 CSS 변수로
   const footEl = document.querySelector('.site-footer');
