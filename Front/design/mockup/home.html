@@ -620,7 +620,8 @@
   .hy__t { color: var(--ink); }
   .hy__r { font-size: var(--fs-small); font-weight: var(--fw-semi); color: var(--hy-blue-deep); white-space: nowrap; }
   .hy--gap { border-top-style: dashed; border-top-color: var(--rule-strong); border-top-width: var(--bw); }
-  .hy--gap .hy__y { color: var(--ink-faint); }
+  .hy--gap .hy__y { color: var(--ink-faint); font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem); align-self: center; }   /* v104 (선규 12/05): '2008 – 2017'처럼 기간 표시가 옆 글과 겹치던 문제 → 기간은 한 단계 작게 */
+  #histBody { min-height: calc(100svh - var(--top-h) - 49px); }   /* 탭을 바꿔 목록이 짧아져도 페이지가 줄어들며 화면이 튀지 않게 */
   .hy--gap p { color: var(--c-meta); font-size: var(--fs-small); align-self: center; }
   .hist-ivy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-5); margin-bottom: var(--sp-6); border-radius: var(--r-md); background: var(--hy-blue-tint); color: var(--hy-blue-deep); }
   .hist-ivy b { font-size: var(--fs-lead); }
@@ -1610,7 +1611,7 @@
   <figure class="ta__out">
     <figcaption class="ta__k">Output</figcaption>
     <div class="works works--land"><img class="works__p works__p--0" src="img/works/derivatives_1.png" alt="FICC 피치북 · 매크로 리포트 실제 결과물 1" loading="lazy"><img class="works__p works__p--1" src="img/works/derivatives_2.png" alt="FICC 피치북 · 매크로 리포트 실제 결과물 2" loading="lazy"><img class="works__p works__p--2" src="img/works/derivatives_3.png" alt="FICC 피치북 · 매크로 리포트 실제 결과물 3" loading="lazy"><img class="works__stamp" src="img/works/confidential.jpg" alt="" aria-hidden="true"></div>
-    <p class="works__cap">FICC 피치북 · 매크로 리포트 · 실제 결과물</p>
+    <p class="works__cap">FICC 피치북 · 매크로 리포트</p>
   </figure>
 </div></section>
 <section class="ta" id="cur-quant" aria-labelledby="ta-quant-t"><div class="container ta__in">
@@ -1623,7 +1624,7 @@
   <figure class="ta__out">
     <figcaption class="ta__k">Output</figcaption>
     <div class="works works--land"><img class="works__p works__p--0" src="img/works/quant_1.png" alt="알파 전략 · 백테스트 실제 결과물 1" loading="lazy"><img class="works__p works__p--1" src="img/works/quant_2.png" alt="알파 전략 · 백테스트 실제 결과물 2" loading="lazy"><img class="works__p works__p--2" src="img/works/quant_3.png" alt="알파 전략 · 백테스트 실제 결과물 3" loading="lazy"><img class="works__stamp" src="img/works/confidential.jpg" alt="" aria-hidden="true"></div>
-    <p class="works__cap">알파 전략 · 백테스트 · 실제 결과물</p>
+    <p class="works__cap">알파 전략 · 백테스트</p>
   </figure>
 </div></section>
 <section class="ta" id="cur-ibd" aria-labelledby="ta-ibd-t"><div class="container ta__in">
@@ -1636,7 +1637,7 @@
   <figure class="ta__out">
     <figcaption class="ta__k">Output</figcaption>
     <div class="works works--land"><img class="works__p works__p--0" src="img/works/ibd_1.png" alt="IM 투자제안서 실제 결과물 1" loading="lazy"><img class="works__p works__p--1" src="img/works/ibd_2.png" alt="IM 투자제안서 실제 결과물 2" loading="lazy"><img class="works__p works__p--2" src="img/works/ibd_3.png" alt="IM 투자제안서 실제 결과물 3" loading="lazy"><img class="works__stamp" src="img/works/confidential.jpg" alt="" aria-hidden="true"></div>
-    <p class="works__cap">IM 투자제안서 · 실제 결과물</p>
+    <p class="works__cap">IM 투자제안서</p>
   </figure>
 </div></section>
 <section class="ta" id="cur-research" aria-labelledby="ta-research-t"><div class="container ta__in">
@@ -1649,7 +1650,7 @@
   <figure class="ta__out">
     <figcaption class="ta__k">Output</figcaption>
     <div class="works"><img class="works__p works__p--1" src="img/works/research_1.png" alt="In-depth 리포트 실제 결과물 1" loading="lazy"><img class="works__p works__p--0" src="img/works/research_2.png" alt="In-depth 리포트 실제 결과물 2" loading="lazy"><img class="works__p works__p--2" src="img/works/research_3.png" alt="In-depth 리포트 실제 결과물 3" loading="lazy"><img class="works__stamp" src="img/works/confidential.jpg" alt="" aria-hidden="true"></div>
-    <p class="works__cap">In-depth 리포트 · 실제 결과물</p>
+    <p class="works__cap">In-depth 리포트</p>
   </figure>
 </div></section>
 <div id="matrixBody" hidden></div>
