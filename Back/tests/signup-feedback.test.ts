@@ -94,7 +94,9 @@ describe("signup route feedback and safe failures", () => {
     const { POST } = await import("@/app/api/auth/signup/route");
     const response = await POST(post(JSON.stringify({ ...goodSignup, loginId }), "10.0.0.5"));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ ok: true });
+    const payload = await response.json();
+    expect(payload).toMatchObject({ ok: true, application: { loginId, status: "PENDING" } });
+    expect(payload.application.id).toBeTruthy();
     const rows = await query<{ role: string; cohort: number; team: string }>("SELECT role, cohort, team FROM users WHERE lower(login_id)=lower($1)", [loginId]);
     expect(rows[0]).toMatchObject({ role: "PENDING_USER", cohort: 39, team: "IBD" });
   });

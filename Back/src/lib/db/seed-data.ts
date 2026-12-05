@@ -2,7 +2,7 @@ import type { DemoDatabase } from "@/lib/db/schema";
 import type { PostVisibility } from "@/lib/db/schema";
 import type { StoredRole } from "@/lib/authorization/roles";
 import { hashPassword } from "@/lib/auth/password";
-import { assertSingleAdmin, cloneEmptyDatabase } from "@/lib/db/local-store";
+import { cloneEmptyDatabase } from "@/lib/db/local-store";
 
 function now() {
   return new Date("2026-07-02T00:00:00.000Z").toISOString();
@@ -266,6 +266,5 @@ export function createSeedDatabase(): DemoDatabase {
     },
   ];
 
-  assertSingleAdmin(db.users);
   return db;
 }

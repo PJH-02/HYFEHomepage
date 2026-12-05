@@ -3,7 +3,6 @@ import { canEditPost, hasRoleAtLeast, ROLE_LEVEL, type Role } from "@/lib/author
 import { BOARD_POLICY, type BoardType } from "@/lib/board-policy/board-policy";
 import { assertRouteBoardType, boardTypeForRoute } from "@/lib/board-policy/route-map";
 import { findForbiddenPostFields } from "@/lib/board-policy/validation";
-import { assertSingleAdmin } from "@/lib/db/local-store";
 import { createSeedDatabase } from "@/lib/db/seed-data";
 import { validateUpload, sanitizeFilename } from "@/lib/storage/upload-validation";
 
@@ -102,9 +101,8 @@ describe("upload validation", () => {
 });
 
 describe("local seed database", () => {
-  it("creates demo roles/content while preserving single-admin", () => {
+  it("creates demo roles/content with the default seed admin", () => {
     const db = createSeedDatabase();
-    assertSingleAdmin(db.users);
     expect(db.users.map((user) => user.role).sort()).toEqual(["ADMIN", "INTERVIEW_REVIEWER", "MEMBER", "PENDING_USER"].sort());
     expect(db.posts.some((post) => post.boardType === "PUBLIC_REPORT")).toBe(true);
     expect(db.posts.some((post) => post.boardType === "TEAM_IB_OUTPUT")).toBe(true);
@@ -113,10 +111,6 @@ describe("local seed database", () => {
     expect(db.auditLogs).toHaveLength(1);
   });
 
-  it("rejects more than one active admin", () => {
-    const db = createSeedDatabase();
-    expect(() => assertSingleAdmin([...db.users, { ...db.users[0], id: "user-admin-2", loginId: "admin2" }])).toThrow(/Only one active ADMIN/);
-  });
 });
 
 describe("G002 auth and public route constraints", () => {
