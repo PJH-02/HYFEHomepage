@@ -249,9 +249,8 @@
 
   /* 그림 A: 한 줄기 → 네 갈래 (선이 그려지는 한 번의 움직임) */
   .branch { width: 100%; height: auto; overflow: visible; }
-  .branch .trunk, .branch .twig { fill: none; stroke: var(--rule-strong); stroke-width: 1.5; stroke-linecap: round; }
+  .branch .trunk, .branch .twig { fill: none; stroke: var(--hy-blue); stroke-width: 2; stroke-linecap: round; }   /* v103 (선규 12/05): 네 갈래를 같은 굵기 · 색으로 (파생상품 한 갈래만 강조되던 것 정리) */
   .branch .trunk { stroke: var(--hy-blue); stroke-width: 2.5; }
-  .branch .twig--origin { stroke: var(--hy-blue); stroke-width: 2.5; }
   .branch .dot { fill: var(--paper); stroke: var(--hy-blue); stroke-width: 2; }
   .branch .dot--origin { fill: var(--hy-blue); }
   .branch .yr { font-family: var(--font-display); font-weight: 600; font-size: 44px; fill: var(--ink); letter-spacing: -0.02em; }
@@ -1400,12 +1399,12 @@
           <text class="yr-ko" x="2" y="196">파생상품 학습으로 출발</text>
           <path class="trunk" d="M8 226 H 250" />
           <circle class="dot dot--origin" cx="8" cy="226" r="6" />
-          <path class="twig twig--origin" d="M250 226 C 320 226, 320 58, 400 58 H 420" />
+          <path class="twig" d="M250 226 C 320 226, 320 58, 400 58 H 420" />
           <path class="twig" d="M250 226 C 320 226, 320 158, 400 158 H 420" />
           <path class="twig" d="M250 226 C 320 226, 320 258, 400 258 H 420" />
           <path class="twig" d="M250 226 C 320 226, 320 358, 400 358 H 420" />
           <text class="now grow" style="--i:0" x="432" y="22">NOW · 4 TEAMS</text>
-          <g class="grow" style="--i:1"><circle class="dot dot--origin" cx="420" cy="58" r="6" /><text class="team" x="440" y="66">Derivatives</text><text class="team-ko" x="440" y="88">파생상품</text></g>
+          <g class="grow" style="--i:1"><circle class="dot" cx="420" cy="58" r="6" /><text class="team" x="440" y="66">Derivatives</text><text class="team-ko" x="440" y="88">파생상품</text></g>
           <g class="grow" style="--i:2"><circle class="dot" cx="420" cy="158" r="6" /><text class="team" x="440" y="166">Quant</text><text class="team-ko" x="440" y="188">퀀트</text></g>
           <g class="grow" style="--i:3"><circle class="dot" cx="420" cy="258" r="6" /><text class="team" x="440" y="266">IBD</text><text class="team-ko" x="440" y="288">IB 딜</text></g>
           <g class="grow" style="--i:4"><circle class="dot" cx="420" cy="358" r="6" /><text class="team" x="440" y="366">Research</text><text class="team-ko" x="440" y="388">리서치</text></g>
