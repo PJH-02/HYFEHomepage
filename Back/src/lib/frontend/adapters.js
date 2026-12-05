@@ -251,7 +251,9 @@ function installLiveAdapters() {
       if (checks.some(([, message]) => message) || !privacyConsent) { signupResult(''); return; }
       try {
         const result = await request('/api/auth/signup', json({ name, cohort, team, loginId, password, passwordConfirm, email, privacyConsent }));
-        signupResult(result.message || '가입 신청을 받았습니다. 관리자가 확인한 뒤 승인 여부를 안내합니다.');
+        // 시안(Front/design)과 같은 구성: 굵은 첫 줄 + 줄바꿈한 안내 (고정 문구라 innerHTML 안전)
+        const doneBox = document.getElementById('suResult');
+        if (doneBox) { doneBox.hidden = false; doneBox.classList.remove('is-error'); doneBox.innerHTML = '<b>가입 신청이 완료되었습니다.</b><br>관리자가 승인하면 로그인할 수 있습니다.'; }
         signup.querySelectorAll('input:not([type=checkbox]), select, .auth-check').forEach((element) => { element.disabled = true; });
         const submit = signup.querySelector('.auth-submit');
         if (submit) submit.disabled = true;
