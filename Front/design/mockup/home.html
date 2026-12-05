@@ -33,7 +33,7 @@
     .site-footer { scroll-snap-align: end; }
     /* v98 (선규 12/05): History는 기간 탭마다 목록 길이가 달라, Overview는 섹션 높이가 제각각이라 섹션마다 멈추면 화면이 어중간하게 잘림
        → 이 두 페이지는 자동 멈춤 끔(자유 스크롤). 홈은 섹션을 화면 한 장에 맞춰 두어 그대로 멈춤 */
-    html:has(body.is-hist), html:has(body.is-about), html:has(body.is-rpt), html:has(body.is-signup), html:has(body.is-login) { scroll-snap-type: none; }   /* 12/05: Reports도 목록 길이가 달라 자유 스크롤, Join · Login은 입력 폼이라 자유 스크롤 */
+    html:has(body.is-hist), html:has(body.is-about), html:has(body.is-rpt), html:has(body.is-signup), html:has(body.is-login), html:has(body.is-sch) { scroll-snap-type: none; }   /* 12/05: Reports도 목록 길이가 달라 자유 스크롤, Join · Login은 입력 폼, Lounge 일정표는 달력이라 자유 스크롤 */
   }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   .block { padding-block: var(--sp-9); }
