@@ -26,14 +26,13 @@
   /* v12: 섹션마다 멈추는 스크롤 스냅 복원(11/26 선규 피드백). 1024px·높이 700px 이상에서만.
      v8과 달리 섹션을 화면 한 장 높이로 늘리지 않음(v9 "스크롤 너무 길다" 유지) → 섹션 시작점에서만 멈춤 */
   @media (min-width: 1024px) and (min-height: 700px) {
-    html { scroll-snap-type: y mandatory; scroll-padding-top: var(--top-h); }  /* 고정 헤더(72px) 바로 아래에서 멈춤 */
+    html { scroll-padding-top: var(--top-h); }  /* 고정 헤더(72px) 바로 아래에서 멈춤 */
+    /* v106 (선규 12/05): 섹션마다 멈추는 건 홈 · About › Curriculum · About › Alumni만 (화면 한 장에 맞춰 둔 페이지). 나머지 페이지는 모두 자유 스크롤 */
+    html:not(:has(body.is-route)), html:has(body.is-cur), html:has(body.is-alumni) { scroll-snap-type: y mandatory; }
     /* v20: 모든 페이지에서 섹션마다 멈춤 (사용자 11/26). 화면보다 긴 섹션은 안에서 자유롭게 내려감 */
     #main > section, #aboutPage > section, #alumniPage > section, #memberPage > section, .real-page > section, #page > section { scroll-snap-align: start; scroll-margin-top: 0; }
     #aboutPage > section:not(.page-hero), #alumniPage > section:not(.page-hero), #curPage > section:not(.page-hero), #histPage > section:not(.page-hero) { scroll-margin-top: 49px; }  /* 헤더 아래 붙어 따라오는 하위 탭(49px) 밑에서 멈춤 */  /* 헤더 아래 딱 맞춰 멈춤(기본 [id] 여백과 겹치지 않게 0) */
     .site-footer { scroll-snap-align: end; }
-    /* v98 (선규 12/05): History는 기간 탭마다 목록 길이가 달라, Overview는 섹션 높이가 제각각이라 섹션마다 멈추면 화면이 어중간하게 잘림
-       → 이 두 페이지는 자동 멈춤 끔(자유 스크롤). 홈은 섹션을 화면 한 장에 맞춰 두어 그대로 멈춤 */
-    html:has(body.is-hist), html:has(body.is-about), html:has(body.is-rpt), html:has(body.is-signup), html:has(body.is-login), html:has(body.is-sch), html:has(body.is-cs), html:has(body.is-iv), html:has(body.is-adminpage), html:has(body.is-edit) { scroll-snap-type: none; }   /* 12/05: Reports도 목록 길이가 달라 자유 스크롤, Join · Login은 입력 폼, Lounge 일정표 · Case Study · 면접 후기 · 관리자 가입 승인 · 내 정보 수정은 달력 · 목록 · 입력 폼이라 자유 스크롤 */
   }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   .block { padding-block: var(--sp-9); }
