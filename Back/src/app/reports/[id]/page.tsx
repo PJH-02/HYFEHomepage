@@ -7,7 +7,8 @@ import { hasRoleAtLeast } from "@/lib/authorization/roles";
 import { isTeamBoardType } from "@/lib/board-policy/board-policy";
 import { categoryLabel } from "@/lib/board-policy/post-categories";
 import { safeReportReturnTo } from "@/lib/navigation/frontend-paths";
-import { getPost, getPublicReadablePost, getReadablePost, listAttachments } from "@/lib/db/post-repository";
+import { getEditablePost, getPost, getPublicReadablePost, getReadablePost, listAttachments } from "@/lib/db/post-repository";
+import { ArticleAttachments } from "@/components/frontend/ArticleAttachments";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const post = await getPublicReadablePost((await params).id);
@@ -30,8 +31,13 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   if (!post) {
     return <FrontendPage article={<AuthoredArticle eyebrow="자료" title="자료를 찾을 수 없습니다" metadata={null} backHref={safeReturn}>요청한 자료가 없거나 열람 권한이 없습니다.</AuthoredArticle>} />;
   }
-  const attachments = await listAttachments(id);
+  const [attachments, editable] = await Promise.all([
+    listAttachments(id),
+    user ? getEditablePost({ id, expectedBoardType: post.boardType, actor: user }) : Promise.resolve(null),
+  ]);
   const isMarket = post.boardType.startsWith("TEAM_");
   const label = isMarket ? "시황" : categoryLabel(post.category, "자료");
-  return <FrontendPage article={<AuthoredArticle eyebrow={label} title={post.title} backHref={safeReturn} metadata={<><span>작성일 {post.createdAt.slice(0, 10)}</span><span>첨부파일 {attachments.length}개</span></>} editHref={user?.role === "ADMIN" && post.boardType === "PUBLIC_REPORT" ? `/reports/${id}/edit` : undefined}><p>{post.content}</p>{attachments.map((attachment) => <p key={attachment.id}><a href={`/api/attachments/${encodeURIComponent(attachment.id)}/download`}>{attachment.originalFilename} 다운로드</a></p>)}</AuthoredArticle>} />;
+  const teamSlug = ({ TEAM_DERIVATIVES_OUTPUT: "derivatives", TEAM_QUANT_OUTPUT: "quant", TEAM_IB_OUTPUT: "ib", TEAM_RESEARCH_OUTPUT: "research" } as const)[post.boardType as "TEAM_DERIVATIVES_OUTPUT" | "TEAM_QUANT_OUTPUT" | "TEAM_IB_OUTPUT" | "TEAM_RESEARCH_OUTPUT"];
+  const editHref = !editable ? undefined : teamSlug ? `/lounge/teams/${teamSlug}/${id}/edit` : `/reports/${id}/edit`;
+  return <FrontendPage article={<AuthoredArticle eyebrow={label} title={post.title} backHref={safeReturn} metadata={<><span>작성일 {post.createdAt.slice(0, 10)}</span><span>첨부파일 {attachments.length}개</span></>} editHref={editHref}><p>{post.content}</p><ArticleAttachments attachments={attachments} /></AuthoredArticle>} />;
 }

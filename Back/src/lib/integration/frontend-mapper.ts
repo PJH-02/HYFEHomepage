@@ -9,10 +9,11 @@ export type FrontendPerson = {
 };
 export type FrontendReport = {
   id: string; no: string; team: string; kind: string; co: string; title: string;
-  gen: number | null; term: string; at: string; scope: "public" | "member";
+  gen: number | null; term: string; at: string; scope: "public" | "member"; hasPdf: boolean;
 };
 export type FrontendBootstrap = {
   routePath?: string;
+  articleTitle?: string;
   session: { id: string; loginId: string; name: string; role: Role; cohort: number | null } | null;
   latestCohort: number;
   EXEC: Record<number, FrontendPerson[]>;
@@ -87,6 +88,7 @@ export function mapReportRow(row: Row): FrontendReport {
     term: date ? `${date.slice(2, 4)}-${Number(date.slice(5, 7)) >= 7 ? 2 : 1}` : "",
     at: date.replaceAll("-", "."),
     scope: row.visibility === "PUBLIC" ? "public" : "member",
+    hasPdf: row.hasPdf === true,
   };
 }
 

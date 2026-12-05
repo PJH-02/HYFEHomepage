@@ -402,7 +402,7 @@ function populateHomeReports() {
     const filename = (String(row.co || '') + ' ' + String(row.title || '')).replace(/[\\/:*?"<>|]/g, '');
     return '<article class="report-card"><div class="report-card__top"><span class="badge badge--team">' + escapeHtml(row.team) + '</span><span class="report-card__term">' + escapeHtml(row.gen == null ? '기수 미등록' : row.gen + '기') + '</span></div>' +
       '<p class="report-card__company">' + escapeHtml(row.co) + '</p><h3 class="report-card__title"><a href="/reports/' + id + '">' + escapeHtml(row.title) + '</a></h3>' +
-      '<div class="report-card__foot"><span class="num">' + escapeHtml(row.at) + '</span><a class="report-card__pdf" href="/api/reports/' + id + '/download" download="' + escapeHtml(filename) + '.pdf" data-pdf><svg class="icon"><use href="#i-file"/></svg>PDF</a></div></article>';
+      '<div class="report-card__foot"><span class="num">' + escapeHtml(row.at) + '</span>' + (row.hasPdf === true ? '<a class="report-card__pdf" href="/api/reports/' + id + '/download" download="' + escapeHtml(filename) + '.pdf" data-pdf><svg class="icon"><use href="#i-file"/></svg>PDF</a>' : '') + '</div></article>';
   }).join('');
 }
 
