@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const errors = Object.values(fieldErrors);
     if (errors.length) return NextResponse.json({ ok: false, message: "입력 내용을 확인하세요.", errors, fieldErrors }, { status: 400 });
     await createApplicant({ name: body.name as string, loginId: body.loginId as string, passwordHash: hashPassword(body.password as string), email: normalizeEmail(body.email)!, cohort: Number(body.cohort), team: normalizeTeam(body.team)! });
-    return NextResponse.json({ ok: true, message: "가입 신청이 완료되었습니다. 관리자 승인 후 이용 가능합니다." });
+    return NextResponse.json({ ok: true, message: "가입 신청이 완료되었습니다. 관리자가 승인하면 로그인할 수 있습니다." });
   } catch (error) {
     if (typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505") {
       return NextResponse.json({ ok: false, message: "아이디 또는 이메일이 이미 사용 중입니다." }, { status: 409 });
