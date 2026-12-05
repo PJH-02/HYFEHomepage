@@ -1,0 +1,4 @@
+.section{margin:36px 0;padding:24px 0;border-top:1px solid var(--c-border,#ddd);background:var(--paper,#fff)}
+.section input,.section select,.section button{font:inherit;color:var(--ink,#17212b);border:1px solid var(--c-border,#ccd2d8);border-radius:6px;padding:8px 10px;background:var(--paper,#fff)}
+.section button{cursor:pointer;font-weight:600}.section button:disabled,.section select:disabled{opacity:.55;cursor:not-allowed}
+.tableWrap{overflow-x:auto}.table{width:100%;border-collapse:collapse}.table th,.table td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--c-border,#e2e5e8);white-space:nowrap}.table th{font-size:.88rem;color:var(--ink-muted,#59636e)}

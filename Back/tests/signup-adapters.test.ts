@@ -352,6 +352,23 @@ describe("signup browser adapters", () => {
     expect(account.alertCalls).toHaveLength(0);
   });
 
+  it.each([
+    ["ok false", { ok: false, application: { id: "valid-id", loginId: "newbie39", status: "PENDING" } }],
+    ["missing receipt", { ok: true, message: "가입 신청 완료" }],
+    ["empty receipt", { ok: true, application: { id: "  ", loginId: "newbie39", status: "PENDING" } }],
+  ])("does not report signup success for %s", async (_label, payload) => {
+    const account = setupSignup();
+    fillValid(account);
+    account.state.fetchImpl = async (url) => url.includes("/api/auth/check-login-id")
+      ? response({ ok: true, available: true }) : response(payload);
+    await account.suIdCheck.dispatch("click");
+    await account.signup.dispatch("submit");
+    expect(account.suResult.classList.contains("is-error")).toBe(true);
+    expect(account.suResult.textContent).toContain("저장");
+    expect(account.signup.querySelectorAll("input:not([type=checkbox]), select, .auth-check").every((element) => !element.disabled)).toBe(true);
+    expect(account.signup.querySelector(".auth-submit").disabled).toBe(false);
+  });
+
   it("aligns client name and password bounds with the server", async () => {
     const account = setupSignup();
     fillValid(account);
