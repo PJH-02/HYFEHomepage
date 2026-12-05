@@ -196,6 +196,7 @@ function installLiveAdapters() {
     if (!field.classList.contains('is-error')) fieldHelp(signup, 'suId');
   });
   if (signup) {
+    let signupSubmitting = false;
     const isValidPassword = (value) => value.length >= 8 && value.length <= 128 && /[A-Za-z]/.test(value) && /\d/.test(value);
     const passwordRuleMessage = '영문 · 숫자를 섞어 8자 이상 입력하세요.';
     const validatePassword = () => {
@@ -222,6 +223,7 @@ function installLiveAdapters() {
     });
     signup.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (signupSubmitting) return;
       const name = document.getElementById('suName').value.trim();
       const cohortValue = document.getElementById('suGen').value;
       const cohort = Number(cohortValue);
@@ -249,8 +251,16 @@ function installLiveAdapters() {
         consentError.textContent = privacyConsent ? '' : '개인정보 수집 · 이용에 동의해야 신청할 수 있습니다.';
       }
       if (checks.some(([, message]) => message) || !privacyConsent) { signupResult(''); return; }
+      signupSubmitting = true;
+      const submitButton = signup.querySelector('.auth-submit');
+      if (submitButton) submitButton.disabled = true;
       try {
         const result = await request('/api/auth/signup', json({ name, cohort, team, loginId, password, passwordConfirm, email, privacyConsent }));
+        if (result.ok !== true || !result.application || typeof result.application.id !== 'string' || !result.application.id.trim() || result.application.loginId !== loginId || result.application.status !== 'PENDING') {
+          signupResult('가입 신청 저장을 확인하지 못했습니다. 관리자에게 아이디로 신청 여부를 확인해 주세요.', true);
+          if (submitButton) submitButton.disabled = false;
+          return;
+        }
         // 시안(Front/design)과 같은 구성: 굵은 첫 줄 + 줄바꿈한 안내 (고정 문구라 innerHTML 안전)
         const doneBox = document.getElementById('suResult');
         if (doneBox) { doneBox.hidden = false; doneBox.classList.remove('is-error'); doneBox.innerHTML = '<b>가입 신청이 완료되었습니다.</b><br>관리자가 승인하면 로그인할 수 있습니다.'; }
@@ -258,6 +268,7 @@ function installLiveAdapters() {
         const submit = signup.querySelector('.auth-submit');
         if (submit) submit.disabled = true;
       } catch (error) {
+        if (submitButton) submitButton.disabled = false;
         const payload = error.payload || {};
         const fieldErrors = payload.fieldErrors || {};
         const fieldNames = { name: 'suName', loginId: 'suId', password: 'suPw', passwordConfirm: 'suPw2', team: 'suTeam', cohort: 'suGen', email: 'suMail' };
@@ -269,7 +280,7 @@ function installLiveAdapters() {
           } else if (fieldNames[key]) fieldMessage(signup, fieldNames[key], message);
         }
         signupResult(payload.message || error.message || '가입 신청을 처리하지 못했습니다.', true);
-      }
+      } finally { signupSubmitting = false; }
     });
   }
 
@@ -282,15 +293,56 @@ function installLiveAdapters() {
     location.assign(protectedPath ? '/' : location.href);
   }, true);
 
-  if (typeof APPLY !== 'undefined' && typeof apBody !== 'undefined') {
+  if (typeof APPLY !== 'undefined' && typeof apBody !== 'undefined' && location.pathname === '/admin' && window.__HYFE_BOOTSTRAP?.session?.role === 'ADMIN') {
+    let adminUsersRequest = null;
+    const toApplicationRows = rows => rows.map(user => {
+      const date = new Date(user.createdAt);
+      const at = Number.isFinite(date.getTime()) ? new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(5, 10).replace('-', '.') : '';
+      const teams = { DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD', RESEARCH: 'Research' };
+      return { id: user.id, loginId: user.loginId, name: user.name, gen: user.cohort, team: teams[String(user.team || '').toUpperCase()] || user.team || '', at, s: user.rejectedAt ? 'no' : user.role === 'PENDING_USER' ? 'wait' : 'ok' };
+    });
+    const refreshAdminUsers = async () => {
+      if (document.visibilityState === 'hidden') return;
+      if (adminUsersRequest) return adminUsersRequest;
+      adminUsersRequest = request('/api/admin/users').then(data => {
+        if (data.ok !== true || !Array.isArray(data.users)) throw new Error('회원 목록 응답을 확인할 수 없습니다.');
+        showResult('adminResult', '');
+        APPLY.splice(0, APPLY.length, ...toApplicationRows(data.users));
+        if (typeof renderAp === 'function') renderAp();
+        const counter = document.getElementById('pendingN');
+        if (counter) counter.textContent = String(APPLY.filter(row => row.s === 'wait').length);
+        document.dispatchEvent(new CustomEvent('hyfe:admin-users-updated', { detail: data.users }));
+      }).catch(() => { showResult('adminResult', '회원 목록을 새로고침하지 못했습니다. 기존 목록을 유지합니다.', true); }).finally(() => { adminUsersRequest = null; });
+      return adminUsersRequest;
+    };
+    void refreshAdminUsers();
+    window.addEventListener('focus', () => void refreshAdminUsers());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void refreshAdminUsers(); });
+    document.addEventListener('click', event => { if (event.target.closest('[data-admin-refresh]')) void refreshAdminUsers(); });
+    document.addEventListener('hyfe:admin-users-updated', event => {
+      const rows = event.detail;
+      if (!Array.isArray(rows)) return;
+      APPLY.splice(0, APPLY.length, ...toApplicationRows(rows));
+      if (typeof renderAp === 'function') renderAp();
+    });
     apBody.addEventListener('click', async (event) => {
       const button = event.target.closest('[data-ap]');
       if (!button) return;
       button.disabled = true;
       const action = button.dataset.ap === 'ok' ? 'approve' : 'reject';
-      try { await request('/api/admin/users/' + encodeURIComponent(button.dataset.id) + '/' + action, { method: 'POST' }); location.reload(); }
+      try {
+        const result = await request('/api/admin/users/' + encodeURIComponent(button.dataset.id) + '/' + action, action === 'reject' ? json({ reason: '관리자 반려' }) : { method: 'POST' });
+        if (result.ok !== true) throw new Error('변경 결과를 확인하지 못했습니다. 회원 목록을 새로고침해 확인해 주세요.');
+        await refreshAdminUsers();
+      }
       catch (error) { button.disabled = false; showResult('adminResult', error.message, true); }
     });
+  }
+  if (window.__HYFE_BOOTSTRAP?.session?.role === 'ADMIN' && location.pathname !== '/admin' && document.getElementById('pendingN')) {
+    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' }).then(response => response.json()).then(data => {
+      const count = data?.user?.pendingApprovalCount;
+      if (Number.isInteger(count)) document.getElementById('pendingN').textContent = String(count);
+    }).catch(() => {});
   }
   if (typeof rptBody !== 'undefined') rptBody.addEventListener('change', async (event) => {
     const select = event.target.closest('.rpt-scope');

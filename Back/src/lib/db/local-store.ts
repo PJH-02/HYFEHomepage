@@ -45,8 +45,3 @@ export async function saveDemoDatabase(database: DemoDatabase, _path = defaultDe
   }
   await resetLocalFixtureDatabase(database);
 }
-
-export function assertSingleAdmin(users: UserRecord[]): void {
-  const activeAdmins = users.filter((user) => user.role === "ADMIN" && !user.deletedAt);
-  if (activeAdmins.length > 1) throw new Error("Only one active ADMIN is allowed");
-}

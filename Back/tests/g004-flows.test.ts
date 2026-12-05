@@ -76,6 +76,22 @@ describe("G004 member/interview/admin flows", () => {
     expect(rejected).toMatchObject({ role: "PENDING_USER", rejectionReason: "테스트 반려" });
   });
 
+  it("allows multiple admins and blocks self-demotion and removal of the last admin", async () => {
+    await saveDemoDatabase(createSeedDatabase());
+    const secondAdmin = await changeUserRole({ actorId: "user-admin", userId: "user-interview", role: "ADMIN" });
+    expect(secondAdmin.role).toBe("ADMIN");
+    await expect(changeUserRole({ actorId: "user-admin", userId: "user-admin", role: "MEMBER" })).rejects.toThrow(/cannot demote yourself/);
+    await changeUserRole({ actorId: "user-admin", userId: "user-member", role: "ADMIN" });
+    await changeUserRole({ actorId: "user-interview", userId: "user-admin", role: "MEMBER" });
+    await changeUserRole({ actorId: "user-member", userId: "user-interview", role: "MEMBER" });
+    await expect(changeUserRole({ actorId: "user-member", userId: "user-member", role: "MEMBER" })).rejects.toThrow(/cannot demote yourself/);
+  });
+
+  it("revalidates the actor role before changing another member", async () => {
+    await saveDemoDatabase(createSeedDatabase());
+    await expect(changeUserRole({ actorId: "user-member", userId: "user-interview", role: "ADMIN" })).rejects.toThrow(/forbidden/);
+  });
+
   it("supports minimal admin CMS demo mutations with audit evidence", async () => {
     await saveDemoDatabase(createSeedDatabase());
     await updateBanner({ actorId: "user-admin", bannerId: "banner-home", altText: "updated demo banner", overlayOpacity: 0.4 });

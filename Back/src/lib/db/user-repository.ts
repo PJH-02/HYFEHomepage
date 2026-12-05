@@ -59,9 +59,17 @@ export async function verifyLogin(loginId: string, password: string): Promise<Us
 
 export async function changeUserRole(params: { actorId: string; userId: string; role: StoredRole }): Promise<UserRecord> {
   return transaction(async (client) => {
+    await client.query("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE");
+    const actorRows = await client.query<{ role: string }>("SELECT role FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE", [params.actorId]);
+    if (actorRows.rows[0]?.role !== "ADMIN") throw new Error("forbidden: actor is no longer an admin");
     const existing = await client.query<UserRow>("SELECT * FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", [params.userId]);
     if (!existing.rows[0]) throw new Error("user not found");
     const user = rowToUser(existing.rows[0]);
+    if (params.actorId === params.userId && params.role !== "ADMIN") throw new Error("cannot demote yourself");
+    if (user.role === "ADMIN" && params.role !== "ADMIN") {
+      const admins = await client.query<{ count: number }>("SELECT count(*)::int AS count FROM users WHERE role='ADMIN' AND deleted_at IS NULL");
+      if (Number(admins.rows[0]?.count ?? 0) <= 1) throw new Error("cannot remove the last admin");
+    }
 
     const timestamp = now();
     let approvedAt = user.approvedAt;
@@ -70,10 +78,15 @@ export async function changeUserRole(params: { actorId: string; userId: string; 
       approvedAt = timestamp;
       approvedBy = params.actorId;
     }
+    if (params.role === "PENDING_USER") { approvedAt = null; approvedBy = null; }
 
     const updated = await client.query<UserRow>(
       `UPDATE users
-        SET role = $2, approved_at = $3, approved_by = $4, updated_at = $5
+        SET role = $2, approved_at = $3, approved_by = $4,
+            rejected_at = CASE WHEN $2 = 'PENDING_USER' THEN rejected_at ELSE NULL END,
+            rejected_by = CASE WHEN $2 = 'PENDING_USER' THEN rejected_by ELSE NULL END,
+            rejection_reason = CASE WHEN $2 = 'PENDING_USER' THEN rejection_reason ELSE NULL END,
+            updated_at = $5
         WHERE id = $1
         RETURNING *`,
       [params.userId, params.role, approvedAt, approvedBy, timestamp],

@@ -12,6 +12,7 @@ import { authoredWriteAction } from "@/components/frontend/authored-actions";
 import type { ReactNode } from "react";
 import { domToReact } from "html-react-parser";
 import { normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
+import { AdminMemberManagement } from "@/components/frontend/AdminMemberManagement";
 
 const REQUIRED_ROLE: Record<string, Role> = {
   "/member/edit": "MEMBER",
@@ -86,7 +87,7 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
   const articleContent = interviewNotice ?? article;
   const writeAction = articleContent ? null : authoredWriteAction(pathname, bootstrap.session?.role);
   return <>
-    {articleContent ? <style>{ARTICLE_SNAP_OVERRIDE}</style> : null}
+    {articleContent || pathname === "/admin" ? <style>{ARTICLE_SNAP_OVERRIDE}</style> : null}
     {parse(pathname === "/reset-password" ? resetPasswordMarkup() : authoredMarkup, { replace(node) {
       if (!("attribs" in node)) return undefined;
       const element = node as { attribs: Record<string, string>; name: string; children?: Parameters<typeof domToReact>[0] };
@@ -114,6 +115,9 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
       if (element.attribs.id === "meGen") {
         const cohort = (bootstrap.session as { cohort?: number | null } | null)?.cohort;
         return <span id="meGen">{cohort == null ? "" : `${cohort}기`}</span>;
+      }
+      if (pathname === "/admin" && element.attribs.id === "adminPage") {
+        return <div id="adminPage" className={element.attribs.class}>{domToReact(element.children ?? [])}<div className="container"><button type="button" data-admin-refresh className="btn btn--secondary">회원 목록 새로고침</button><p id="adminResult" role="status" aria-live="polite" hidden /><AdminMemberManagement actorId={bootstrap.session?.id ?? ""} /></div></div>;
       }
       return undefined;
     } })}
