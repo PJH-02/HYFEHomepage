@@ -838,7 +838,8 @@
   .career-row button { border: var(--bw) solid var(--rule-strong); background: var(--paper); border-radius: var(--r-sm); cursor: pointer; color: var(--ink-muted); }
   .edit__careers .btn { justify-self: start; }
   .edit__actions { display: flex; gap: var(--sp-3); }
-  .edit__saved { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--hy-blue-tint); color: var(--hy-blue-deep); font-size: var(--fs-small); }
+  .edit__saved { margin-top: var(--sp-3); font-size: var(--fs-small); color: var(--ink-muted); }   /* v108 (선규 12/05): 저장 안내는 버튼 아래 연한 한 줄 */
+  .edit__saved.is-error { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--danger-tint, #FDECEC); color: var(--danger, #B42318); }
   .person__edit { display: inline-flex; margin: 0 var(--sp-4) var(--sp-4); min-height: 32px; align-items: center; font-size: 0.8125rem; font-weight: var(--fw-semi); color: var(--c-accent); }
   @media (max-width: 1023px) { .edit { grid-template-columns: 1fr; } .edit__preview { position: static; max-width: 260px; } }
   @media (max-width: 639px) { .edit__row--2 { grid-template-columns: 1fr; } }
@@ -1836,7 +1837,7 @@
       </fieldset>
       <label class="check edit__consent"><input type="checkbox" id="eConsent" checked><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>이름 · 사진 · 경력을 홈페이지에 공개하는 데 동의합니다</label>
       <div class="edit__actions"><button class="btn btn--primary" type="submit">저장하기</button><a class="btn btn--secondary" href="/member">취소</a></div>
-      <p class="edit__saved" id="eSaved" role="status" hidden>저장했습니다. Member 카드에 바로 반영됩니다.</p>
+      <p class="edit__saved" id="eSaved" role="status" hidden>저장되었습니다.</p>
     </form>
   </div>
 </section>
@@ -2674,8 +2675,14 @@
     [eGen, eRole].forEach(el => el.disabled = !isAdmin());
     editNote.textContent = isAdmin() ? '관리자 계정: 모든 학회원의 정보를 바꿀 수 있습니다.' : '기수 · 역할은 관리자만 바꿀 수 있습니다.';
     eCareers.innerHTML = (p.careers || []).map(careerRow).join('') || careerRow();
-    eSaved.hidden = true; preview();
+    eSaved.hidden = true; preview(); markClean();
   }
+  // v108: 바뀐 게 없으면 저장하기를 누를 수 없고, 바뀌면 누를 수 있음. 저장하면 다시 비활성 + 아래 연한 '저장되었습니다.'
+  const eSubmit = editForm.querySelector('button[type=submit]');
+  const snap = () => JSON.stringify([eName.value, eGen.value, eRole.value, eDept.value, eConsent.checked, ePhoto.files.length, [...eCareers.querySelectorAll('.career-row')].map(r => [r.querySelector('input').value.trim(), r.querySelector('select').value]).filter(c => c[0])]);   // 빈 경력 칸은 바뀐 것으로 안 봄
+  let editBase = '';
+  function markClean() { editBase = snap(); eSubmit.disabled = true; }
+  function checkDirty() { const dirty = snap() !== editBase; eSubmit.disabled = !dirty; if (dirty) eSaved.hidden = true; }
   function readForm() {
     return { name: eName.value, gen: +eGen.value, role: eRole.value, dept: eDept.value,
       careers: [...eCareers.querySelectorAll('.career-row')].map(r => ({ org: r.querySelector('input').value.trim(), type: r.querySelector('select').value })).filter(c => c.org) };
@@ -2685,14 +2692,15 @@
     editCard.innerHTML = `<div class="person__photo">${cur.photo ? `<img src="${cur.photo}" alt="">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen}기</p><p class="person__role">${p.role}</p><p class="person__dept">${p.dept || '학과 · 학번'}</p>${careersHTML(p.careers)}</div>`;
   }
   eWho.addEventListener('change', () => { editWho = eWho.value; fillEdit(); });
-  editForm.addEventListener('input', preview);
-  eAdd.addEventListener('click', () => { eCareers.insertAdjacentHTML('beforeend', careerRow()); preview(); });
-  eCareers.addEventListener('click', e => { if (e.target.closest('button')) { e.target.closest('.career-row').remove(); preview(); } });
+  editForm.addEventListener('input', () => { preview(); checkDirty(); });
+  editForm.addEventListener('change', checkDirty);
+  eAdd.addEventListener('click', () => { eCareers.insertAdjacentHTML('beforeend', careerRow()); preview(); checkDirty(); });
+  eCareers.addEventListener('click', e => { if (e.target.closest('button')) { e.target.closest('.career-row').remove(); preview(); checkDirty(); } });
   ePhoto.addEventListener('change', () => { const f = ePhoto.files[0]; if (!f) return; const cur = allExec().find(x => x.name === editWho); cur.photo = URL.createObjectURL(f); preview(); });
   editForm.addEventListener('submit', e => {
     e.preventDefault();
     const cur = allExec().find(x => x.name === editWho); Object.assign(cur, readForm());
-    eSaved.hidden = false; renderCohort(LATEST);
+    ePhoto.value = ''; markClean(); eSaved.hidden = false; renderCohort(LATEST);
   });
   addEventListener('hashchange', () => { if (decodeURIComponent(location.hash).startsWith('#/member/edit')) fillEdit(); });
   [pAdmin].forEach(el => el.addEventListener('change', apply));
