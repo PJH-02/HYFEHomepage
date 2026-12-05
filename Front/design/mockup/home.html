@@ -2943,7 +2943,7 @@
     if (!ok || !suAgree.checked) { suResult.hidden = true; signupForm.querySelector('.is-error input, .is-error select')?.focus(); return; }
     // 시안: 관리자 가입 승인 표에 바로 추가
     const d = new Date(); APPLY.unshift({ name: suName.value.trim(), id: suId.value.trim(), gen: +suGen.value, team: suTeam.value, at: `${d.getMonth() + 1}.${d.getDate()}`, s: 'wait' }); renderAp();
-    suResult.hidden = false; suResult.innerHTML = '<b>가입 신청을 받았습니다</b><br>관리자가 학회원인지 확인한 뒤 승인하면 로그인할 수 있습니다.';
+    suResult.hidden = false; suResult.innerHTML = '<b>가입 신청이 완료되었습니다.</b><br>관리자가 승인하면 로그인할 수 있습니다.';
     signupForm.querySelectorAll('input:not([type=checkbox]), select, .auth-check').forEach(el => el.disabled = true); signupForm.querySelector('.auth-submit').disabled = true;
   });
   /* v87 (사용자): 로그아웃은 따로 화면 없이 그 자리에서. 보던 페이지에 그대로 머물고,
