@@ -1872,7 +1872,7 @@
   <div class="container">
     <div class="rpt-bar">
       <nav class="tabs rpt-tabs" aria-label="팀"><ul class="tabs__list" id="rptTabs"></ul></nav>
-      <div class="field rpt-search"><label class="field__label sr-only" for="rptQ">리포트 검색</label><div class="field__wrap field__wrap--icon"><svg class="icon field__lead-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="field__control" id="rptQ" type="search" placeholder="제목 · 기업 · 딜 이름 검색"></div></div>
+      <div class="field rpt-search"><label class="field__label sr-only" for="rptQ">리포트 검색</label><div class="field__wrap field__wrap--icon"><svg class="icon field__lead-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="field__control" id="rptQ" type="search" placeholder="제목 검색"></div></div>
     </div>
     <div class="rpt-sub" id="rptSub" hidden><nav class="segment" aria-label="세부 분류" id="rptSeg"></nav></div>
     <p class="rpt-admin-note admin-only"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>관리자: 리포트마다 <b>공개 범위</b>를 바꿀 수 있습니다. 학회원 공개로 두면 로그인한 학회원에게만 목록에 보입니다.</span></p>
@@ -2733,7 +2733,7 @@
     rptSeg.innerHTML = [['all', '전체']].concat((SUBK || []).map(k => [k, k])).map(([k, l]) => `<button type="button" class="segment__item" data-kind="${k}" aria-pressed="${k === rptKind}">${l}</button>`).join('');
     const q = rptQ.value.trim().toLowerCase();
     const rows = seen.filter(r => (rptTeam === 'all' || r.team === rptTeam) && (!SUBK || rptKind === 'all' || r.kind === rptKind)
-      && (!q || (r.co + r.title + TEAM_KO2[r.team] + r.kind).toLowerCase().includes(q)));
+      && (!q || r.title.toLowerCase().includes(q)));   // 12/05 선규: 제목으로만 검색
     rptBody.innerHTML = rows.map(r => {
       const locked = r.scope === 'member' && !member;
       return `<tr><td class="col-cat"><span class="badge badge--team">${r.team}</span></td>` +
