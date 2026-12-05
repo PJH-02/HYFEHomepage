@@ -773,6 +773,9 @@
   .works--land .works__p--1 { width: 78%; }
   .works:not(.works--land) .works__p { width: 50%; }
   .works:not(.works--land) .works__p--1 { width: 60%; }
+  /* v105 (선규 12/05): 세로형 결과물(리서치)은 너비 기준이라, 화면이 낮아 칸이 줄면 사진이 위 OUTPUT 라벨 · 아래 설명을 덮었음 → 칸 높이 기준으로 크기 */
+  .works:not(.works--land) .works__p { width: auto; height: 80%; max-width: none; }
+  .works:not(.works--land) .works__p--1 { width: auto; height: 92%; }
   .works__p--0 { transform: translate(-50%, -50%) translate(-17%, 6%) rotate(-4deg); }
   .works__p--2 { transform: translate(-50%, -50%) translate(17%, 6%) rotate(4deg); }
   .works:hover .works__p--0 { transform: translate(-50%, -50%) translate(-20%, 6%) rotate(-5deg); }
