@@ -774,7 +774,12 @@
   .works:not(.works--land) .works__p--1 { width: 60%; }
   /* v105 (선규 12/05): 세로형 결과물(리서치)은 너비 기준이라, 화면이 낮아 칸이 줄면 사진이 위 OUTPUT 라벨 · 아래 설명을 덮었음 → 칸 높이 기준으로 크기 */
   .works:not(.works--land) .works__p { width: auto; height: 80%; max-width: none; }
-  .works:not(.works--land) .works__p--1 { width: auto; height: 92%; }
+  .works:not(.works--land) .works__p--1 { width: auto; height: 88%; }
+  /* v107: 가로형(파생 · 퀀트 · IBD)도 낮은 화면에서 칸 위아래로 넘쳐 라벨 · 설명을 덮어 → 높이 기준(넘치면 가장자리만 살짝 잘림) */
+  @media (min-width: 640px) {
+    .works--land .works__p { width: auto; height: 66%; max-width: 64%; object-fit: cover; object-position: top; }
+    .works--land .works__p--1 { width: auto; height: 80%; max-width: 80%; }
+  }
   .works__p--0 { transform: translate(-50%, -50%) translate(-17%, 6%) rotate(-4deg); }
   .works__p--2 { transform: translate(-50%, -50%) translate(17%, 6%) rotate(4deg); }
   .works:hover .works__p--0 { transform: translate(-50%, -50%) translate(-20%, 6%) rotate(-5deg); }
@@ -1110,8 +1115,8 @@
     body.is-cur .lvs li { padding-block: min(var(--sp-4), 1.35svh); }
     body.is-cur .ta__sess { margin-top: min(var(--sp-5), 1.8svh); }
     body.is-cur .ta__k { margin-bottom: min(var(--sp-3), 1.2svh); }
-    body.is-cur .works { height: min(540px, calc(var(--cur-fit) - 2 * var(--cur-pad) - 64px)); }
-    body.is-cur .works--land { height: min(380px, calc(var(--cur-fit) - 2 * var(--cur-pad) - 64px)); }
+    body.is-cur .works { height: min(540px, calc(var(--cur-fit) - 2 * var(--cur-pad) - 120px)); }   /* v107: OUTPUT 라벨 · 설명이 위 팀 메뉴 줄에 붙거나 가리지 않게 여유 */
+    body.is-cur .works--land { height: min(380px, calc(var(--cur-fit) - 2 * var(--cur-pad) - 120px)); }
   }
   /* 세로 760px 이하: 세션 목록 · Lv 줄 · 설명을 한 단계 더 촘촘하게 */
   @media (min-width: 1024px) and (min-height: 560px) and (max-height: 760px) {
