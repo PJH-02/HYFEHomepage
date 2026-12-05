@@ -22,5 +22,5 @@ export function canEditPost(params: {
 }
 
 export function isStoredRole(role: Role): role is StoredRole {
-  return role !== "VISITOR";
+  return role === "PENDING_USER" || role === "MEMBER" || role === "INTERVIEW_REVIEWER" || role === "ADMIN";
 }

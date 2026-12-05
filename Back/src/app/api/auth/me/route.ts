@@ -9,7 +9,7 @@ export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ ok: true, user: null });
   const rows = await query<{cohort:number|null;team:string|null;email:string|null}>("SELECT cohort,team,email FROM users WHERE id=$1 AND deleted_at IS NULL", [user.id]);
-  const pending = hasRoleAtLeast(user.role,"ADMIN") ? await query<{count:number}>("SELECT count(*)::int AS count FROM users WHERE role='PENDING_USER' AND deleted_at IS NULL") : [];
+  const pending = hasRoleAtLeast(user.role,"ADMIN") ? await query<{count:number}>("SELECT count(*)::int AS count FROM users WHERE role='PENDING_USER' AND rejected_at IS NULL AND deleted_at IS NULL") : [];
   return NextResponse.json({ ok: true, user: { ...user, cohort: rows[0]?.cohort ?? null, team: rows[0]?.team ?? null, emailRegistered: Boolean(rows[0]?.email), ...(hasRoleAtLeast(user.role,"ADMIN") ? { pendingApprovalCount: pending[0]?.count ?? 0 } : {}) } });
 }
 
