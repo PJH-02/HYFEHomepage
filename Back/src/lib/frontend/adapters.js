@@ -395,7 +395,7 @@ function installProfileEditor() {
     fillCard({ ...selectedProfile, name: document.getElementById('eName').value, cohort: document.getElementById('eGen').value, roleTitle: document.getElementById('eRole').value, department: document.getElementById('eDept').value, careers: readCareers() });
   };
   const loadProfile = async () => {
-    if (!profileId) return;
+    if (!profileId) { const button = form.querySelector('button[type=submit]'); if (button) button.disabled = false; return; }
     const base = admin ? '/api/admin/profiles/' + encodeURIComponent(profileId) : '/api/profile/me';
     try {
       selectedProfile = await api(base);
@@ -416,7 +416,10 @@ function installProfileEditor() {
       document.getElementById('eGen').disabled = !admin;
       document.getElementById('eRole').disabled = !admin;
       fillCard(selectedProfile);
+      markClean();
     } catch (error) {
+      const button = form.querySelector('button[type=submit]');
+      if (button) button.disabled = false;   // 불러오기 실패 시에는 예전처럼 저장 버튼을 막지 않음
       const saved = document.getElementById('eSaved');
       saved.hidden = false;
       saved.textContent = error.message;
@@ -433,12 +436,29 @@ function installProfileEditor() {
     selector.value = profileId || '';
     selector.addEventListener('change', () => { profileId = selector.value; photoPreview = ''; void loadProfile(); });
   }
-  document.getElementById('eAdd')?.addEventListener('click', () => { document.getElementById('eCareers').insertAdjacentHTML('beforeend', careerRow()); preview(); });
+  document.getElementById('eAdd')?.addEventListener('click', () => { document.getElementById('eCareers').insertAdjacentHTML('beforeend', careerRow()); preview(); checkDirty(); });
   document.getElementById('eCareers')?.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (button) { button.closest('.career-row').remove(); preview(); }
+    if (button) { button.closest('.career-row').remove(); preview(); checkDirty(); }
   });
-  form.addEventListener('input', preview);
+  // 바뀐 게 없으면 저장하기 비활성, 바뀌면 활성, 저장하면 다시 비활성 + 아래 연한 '저장되었습니다.'
+  const submitButton = form.querySelector('button[type=submit]');
+  const snapshot = () => JSON.stringify([
+    document.getElementById('eName').value, document.getElementById('eGen').value, document.getElementById('eRole').value, document.getElementById('eDept').value,
+    document.getElementById('eConsent').checked, document.getElementById('ePhoto')?.files.length || 0,
+    [...document.querySelectorAll('#eCareers .career-row')].map((row) => [row.querySelector('input').value.trim(), row.querySelector('select').value]).filter((career) => career[0]),
+  ]);
+  let baseline = null;
+  const markClean = () => { baseline = snapshot(); if (submitButton) submitButton.disabled = true; };
+  const checkDirty = () => {
+    if (baseline === null || !submitButton) return;
+    const dirty = snapshot() !== baseline;
+    submitButton.disabled = !dirty;
+    if (dirty) { const saved = document.getElementById('eSaved'); if (saved && !saved.classList.contains('is-error')) saved.hidden = true; }
+  };
+  if (submitButton) submitButton.disabled = true;
+  form.addEventListener('input', () => { preview(); checkDirty(); });
+  form.addEventListener('change', checkDirty);
   document.getElementById('ePhoto')?.addEventListener('change', () => {
     const file = document.getElementById('ePhoto').files[0];
     if (!file) return;
@@ -491,8 +511,11 @@ function installProfileEditor() {
       }
       selectedProfile = await api(admin ? '/api/admin/profiles/' + encodeURIComponent(profileId) : '/api/profile/me');
       fillCard(selectedProfile);
+      const photoInput = document.getElementById('ePhoto');
+      if (photoInput) photoInput.value = '';
+      markClean();
       saved.hidden = false;
-      saved.textContent = '저장했습니다. Member 카드에 바로 반영됩니다.';
+      saved.textContent = '저장되었습니다.';
     } catch (error) {
       saved.hidden = false;
       saved.textContent = error.message;
