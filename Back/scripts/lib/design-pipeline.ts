@@ -282,6 +282,12 @@ export function transformAuthoredScript(sourceScript: string): string {
   // Canonical pathname router seam.
   script = replacePatternOnce(
     script,
+    /document\.title\s*=\s*realPage\[3\]\s*\+\s*' \| HYFE 한양금융공학회';/,
+    "document.title = (BOOTSTRAP.articleTitle || realPage[3]) + ' | HYFE 한양금융공학회';",
+    "authored article document title",
+  );
+  script = replacePatternOnce(
+    script,
     /[ \t]*const\s+h\s*=\s*decodeURIComponent\(location\.hash\);\s*\n\s*routed\s*=\s*h\.startsWith\('#\/'\);\s*\n\s*document\.body\.classList\.toggle\('is-route',\s*routed\);\s*\n\s*const\s+path\s*=\s*routed\s*\?[^;\n]+;/,
     "    const path = window.__HYFE_BOOTSTRAP?.routePath || location.pathname.replace(/\\/$/, '') || '/';\n    routed = path !== '/';\n    document.body.classList.toggle('is-route', routed);",
     "canonical pathname router seam",
@@ -437,6 +443,12 @@ export function transformAuthoredScript(sourceScript: string): string {
     /[ \t]*window\.__edReady\s*=\s*true;\s*apply\(\);/,
     "  window.__edReady = true; apply();\n  installLiveAdapters();",
     "runtime adapter start",
+  );
+  script = replacePatternOnce(
+    script,
+    /<td class="col-file">\$\{locked \?/,
+    '<td class="col-file">${!r.hasPdf ? "" : locked ?',
+    "report PDF presence affordance",
   );
   script = script.replace("rptBody.querySelectorAll('a[href^=\"/\"]:not([data-pdf])').forEach(a => a.setAttribute('href', '#' + a.getAttribute('href')));", "// Report links retain their real routes.");
   script = replacePatternOnce(

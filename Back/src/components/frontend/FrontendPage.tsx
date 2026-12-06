@@ -11,7 +11,7 @@ import { AuthoredWriteAction } from "@/components/frontend/AuthoredWriteAction";
 import { authoredWriteAction } from "@/components/frontend/authored-actions";
 import type { ReactNode } from "react";
 import { domToReact } from "html-react-parser";
-import { normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
+import { authoredDetailContext, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
 import { AdminMemberManagement } from "@/components/frontend/AdminMemberManagement";
 
 const REQUIRED_ROLE: Record<string, Role> = {
@@ -62,8 +62,9 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
   const requestHeaders = await headers();
   const rawPathname = requestHeaders.get("x-hyfe-pathname") ?? "/";
   const pathname = normalizeAuthoredPath(rawPathname);
+  const detailContext = authoredDetailContext(rawPathname);
   const isInterviewRoute = pathname === "/lounge/interviews";
-  const requirement = REQUIRED_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
+  const requirement = detailContext?.requiredRole ?? REQUIRED_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
   const user = requirement ? await getSessionUser() : null;
   let denial: string | undefined;
   let interviewDenied = false;
@@ -79,6 +80,7 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
   }
 
   const bootstrap = await getFrontendBootstrap(rawPathname, denial);
+  if (detailContext?.label === "Notices") bootstrap.articleTitle = "Notices";
   const isMember = Boolean(bootstrap.session && ["MEMBER", "INTERVIEW_REVIEWER", "ADMIN"].includes(bootstrap.session.role));
   const isAdmin = bootstrap.session?.role === "ADMIN";
   const interviewNotice = interviewDenied
@@ -86,9 +88,12 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
     : undefined;
   const articleContent = interviewNotice ?? article;
   const writeAction = articleContent ? null : authoredWriteAction(pathname, bootstrap.session?.role);
+  const markup = detailContext?.label === "Notices"
+    ? authoredMarkup.replace('<li><a href="/lounge">Lounge</a></li><li aria-current="page">Schedule</li>', '<li><a href="/lounge">Lounge</a></li><li aria-current="page">Notices</li>')
+    : authoredMarkup;
   return <>
     {articleContent || pathname === "/admin" ? <style>{ARTICLE_SNAP_OVERRIDE}</style> : null}
-    {parse(pathname === "/reset-password" ? resetPasswordMarkup() : authoredMarkup, { replace(node) {
+    {parse(pathname === "/reset-password" ? resetPasswordMarkup() : markup, { replace(node) {
       if (!("attribs" in node)) return undefined;
       const element = node as { attribs: Record<string, string>; name: string; children?: Parameters<typeof domToReact>[0] };
       const label = element.attribs["aria-label"];
@@ -104,9 +109,10 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
           }
         }
       }
-      if (articleContent && element.name === "section" && ((pathname === "/reports" && label === "리포트 목록") || (pathname === "/lounge/interviews" && label === "면접 후기 목록"))) {
+      if (articleContent && element.name === "section" && ((pathname === "/reports" && label === "리포트 목록") || (pathname === "/lounge/interviews" && label === "면접 후기 목록") || (pathname === "/lounge/case-study" && label === "Case Study") || (pathname === "/lounge" && label === "일정표"))) {
         return <><div hidden inert aria-hidden="true">{domToReact(element.children ?? [])}</div>{articleContent}</>;
       }
+      if (detailContext?.label === "Notices" && element.name === "h1" && element.attribs.id === "schPageTitle") return <h1 id="schPageTitle" className={element.attribs.class} tabIndex={-1}>Notices</h1>;
       if (!isMember && (classNames.includes("member-bar") || "data-member" in element.attribs)) return <></>;
       if (isMember && "data-guest" in element.attribs) return <></>;
       if (isMember && "data-member" in element.attribs) delete element.attribs.hidden;

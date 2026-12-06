@@ -6,6 +6,8 @@ import { categoryLabel } from "@/lib/board-policy/post-categories";
 import { requireRole } from "@/lib/auth/session";
 import { canEditPost } from "@/lib/authorization/roles";
 import { getReadablePost, recordInterviewViewed } from "@/lib/db/post-repository";
+import { listAttachments } from "@/lib/db/post-repository";
+import { ArticleAttachments } from "@/components/frontend/ArticleAttachments";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,8 @@ export default async function InterviewDetailPage({ params }: { params: Promise<
     return <FrontendPage article={<AuthoredArticle eyebrow="면접 후기" title="후기를 찾을 수 없습니다" metadata={null} backHref="/lounge/interviews">요청한 면접 후기가 없거나 열람 권한이 없습니다.</AuthoredArticle>} />;
   }
   await recordInterviewViewed({ actorId: user.id, postId: id });
+  const attachments = await listAttachments(id);
   const editable = canEditPost({ userId: user.id, userRole: user.role, postAuthorId: post.authorId });
 
-  return <FrontendPage article={<div className={articleStyles.protected}><InterviewProtected watermark={`${user.name} / ${user.loginId}`}><AuthoredArticle eyebrow="회원" title={post.title} backHref="/lounge/interviews" metadata={<><span>직무 {categoryLabel(post.category, "미지정")}</span><span>회사 유형 {categoryLabel(post.companyType, "미지정")}</span><span>작성일 {post.createdAt.slice(0, 10)}</span><span>조회수 {post.viewCount}</span></>} editHref={editable ? `/lounge/interviews/${id}/edit` : undefined}><p>{post.content}</p></AuthoredArticle></InterviewProtected></div>} />;
+  return <FrontendPage article={<div className={articleStyles.protected}><InterviewProtected watermark={`${user.name} / ${user.loginId}`}><AuthoredArticle eyebrow="회원" title={post.title} backHref="/lounge/interviews" metadata={<><span>직무 {categoryLabel(post.category, "미지정")}</span><span>회사 유형 {categoryLabel(post.companyType, "미지정")}</span><span>작성일 {post.createdAt.slice(0, 10)}</span><span>조회수 {post.viewCount}</span></>} editHref={editable ? `/lounge/interviews/${id}/edit` : undefined}><p>{post.content}</p><ArticleAttachments attachments={attachments} /></AuthoredArticle></InterviewProtected></div>} />;
 }

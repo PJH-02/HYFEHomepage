@@ -93,17 +93,17 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
   );
 }
 
-export function CaseStudyDeleteButton({ id }: { id: string }) {
+export function CaseStudyDeleteButton({ id, appearance = "legacy" }: { id: string; appearance?: "legacy" | "authored" }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
-  return <div className="inlineActions"><button className="button small danger" type="button" disabled={pending} onClick={async () => {
+  return <div className="inlineActions"><button className={appearance === "authored" ? "btn btn--secondary" : "button small danger"} type="button" disabled={pending} onClick={async () => {
     setPending(true);
     setMessage("");
     try {
       await readResponse(await fetch(`/api/lounge/case-study/${id}`, { method: "DELETE" }));
-      router.push("/lounge/case-study");
-      router.refresh();
+      if (appearance === "authored") window.location.assign("/lounge/case-study");
+      else { router.push("/lounge/case-study"); router.refresh(); }
     } catch (error) {
       setMessage((error as Error).message);
     } finally {

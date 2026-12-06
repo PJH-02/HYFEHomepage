@@ -4,6 +4,7 @@
 .title { margin: var(--sp-3) 0 0; color: var(--ink); font: var(--fw-semi) var(--fs-h2)/var(--lh-heading) var(--font-ko); letter-spacing: var(--ls-ko); overflow-wrap: anywhere; }
 .metadata { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-4) 0; padding-bottom: var(--sp-4); border-bottom: var(--bw) solid var(--rule); color: var(--ink-muted); font-size: var(--fs-small); }
 .content { color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--lh-body); }
+.attachments { margin: var(--sp-3) 0 0; padding-left: 1.25rem; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
 .bottom { margin-top: var(--sp-3); }
 .protected :global(.interviewProtected) { user-select: none; -webkit-user-select: none; }
