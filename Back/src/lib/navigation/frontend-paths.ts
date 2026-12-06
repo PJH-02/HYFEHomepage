@@ -4,6 +4,19 @@ const FRONTEND_PATHS = new Set([
   "/lounge/schedule", "/lounge/interviews", "/lounge/case-study", "/admin",
 ]);
 
+export type AuthoredDetailContext = { basePath: string; requiredRole?: "MEMBER"; label?: string };
+
+export function authoredDetailContext(pathname: string): AuthoredDetailContext | null {
+  const path = pathname.replace(/\/$/, "");
+  if (/(?:^|\/)(?:new|edit)(?:\/|$)/.test(path)) return null;
+  if (/^\/reports\/[^/]+$/.test(path) && !RESERVED.has(path)) return { basePath: "/reports" };
+  if (/^\/lounge\/interviews\/[^/]+$/.test(path)) return { basePath: "/lounge/interviews", requiredRole: "MEMBER", label: "면접 후기" };
+  if (/^\/lounge\/case-study\/[^/]+$/.test(path)) return { basePath: "/lounge/case-study", requiredRole: "MEMBER", label: "Case Study" };
+  if (/^\/lounge\/notices\/[^/]+$/.test(path)) return { basePath: "/lounge", requiredRole: "MEMBER", label: "Notices" };
+  if (/^\/lounge\/teams\/(?:derivatives|quant|ib|research)\/[^/]+$/.test(path)) return { basePath: "/reports", requiredRole: "MEMBER" };
+  return null;
+}
+
 export function isFrontendPath(pathname: string): boolean {
   return FRONTEND_PATHS.has(normalizeAuthoredPath(pathname));
 }
@@ -21,6 +34,8 @@ export function isAuthoredEditorPath(pathname: string): boolean {
 export function normalizeAuthoredPath(pathname: string): string {
   const path = pathname.replace(/\/$/, "") || "/";
   if (RESERVED.has(path)) return path;
+  const detail = authoredDetailContext(path);
+  if (detail) return detail.basePath;
   if (path === "/reports/new") return "/reports";
   if (/^\/reports\/[^/]+\/edit$/.test(path) && !RESERVED.has(path.slice(0, -"/edit".length))) return "/reports";
   if (path === "/lounge/interviews/new") return "/lounge/interviews";
