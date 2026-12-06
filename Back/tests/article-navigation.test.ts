@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAuthoredEditorPath, isFrontendPath, normalizeAuthoredPath, safeReportReturnTo } from "@/lib/navigation/frontend-paths";
+import { authoredDetailContext, isAuthoredEditorPath, isFrontendPath, normalizeAuthoredPath, safeReportReturnTo } from "@/lib/navigation/frontend-paths";
 
 describe("authored route normalization", () => {
   it("maps report and interview detail routes onto their authored list path", () => {
@@ -43,6 +43,18 @@ describe("authored route normalization", () => {
     expect(isFrontendPath("/reports/abc-123")).toBe(true);
     expect(isFrontendPath("/lounge/interviews")).toBe(true);
     expect(isFrontendPath("/lounge/interviews/abc-123")).toBe(true);
+  });
+
+  it("classifies all authored detail themes without capturing editors or reserved routes", () => {
+    expect(authoredDetailContext("/lounge/case-study/case-1")).toMatchObject({ basePath: "/lounge/case-study", requiredRole: "MEMBER" });
+    expect(authoredDetailContext("/lounge/notices/notice-1")).toMatchObject({ basePath: "/lounge", requiredRole: "MEMBER", label: "Notices" });
+    expect(authoredDetailContext("/lounge/teams/quant/post-1")).toMatchObject({ basePath: "/reports", requiredRole: "MEMBER" });
+    expect(authoredDetailContext("/reports/report-1")).toEqual({ basePath: "/reports" });
+    for (const path of ["/lounge/case-study/new", "/lounge/notices/new", "/lounge/teams/quant/new", "/reports/new", "/reports/recruiting"]) {
+      expect(authoredDetailContext(path)).toBeNull();
+    }
+    expect(isFrontendPath("/lounge/case-study/new")).toBe(false);
+    expect(isFrontendPath("/lounge/teams/quant/post-1")).toBe(true);
   });
 });
 

@@ -4,10 +4,12 @@ import { headers } from "next/headers";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { getSessionUser } from "@/lib/auth/session";
 import { hasRoleAtLeast, type Role } from "@/lib/authorization/roles";
-import { isFrontendPath, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
+import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const pathname = normalizeAuthoredPath((await headers()).get("x-hyfe-pathname") ?? "/");
+  const rawPathname = (await headers()).get("x-hyfe-pathname") ?? "/";
+  const pathname = normalizeAuthoredPath(rawPathname);
+  const detailContext = authoredDetailContext(rawPathname);
   const titles: Record<string, string> = {
     "/": "HYFE 한양금융공학회",
     "/about": "About", "/history": "History", "/curriculum": "Curriculum", "/alumni": "Alumni",
@@ -17,16 +19,18 @@ export async function generateMetadata(): Promise<Metadata> {
     "/lounge/interviews": "Interviews", "/lounge/case-study": "Case Study", "/admin": "Admin",
   };
   return {
-    title: (titles[pathname] ?? "HYFE 한양금융공학회") + (pathname === "/" ? "" : " | HYFE 한양금융공학회"),
+    title: (detailContext?.label === "Notices" ? "Notices" : titles[pathname] ?? "HYFE 한양금융공학회") + (pathname === "/" ? "" : " | HYFE 한양금융공학회"),
     description: "한양대학교 금융공학회 HYFE 공식 홈페이지입니다.",
   };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const pathname = normalizeAuthoredPath((await headers()).get("x-hyfe-pathname") ?? "/");
+  const rawPathname = (await headers()).get("x-hyfe-pathname") ?? "/";
+  const pathname = normalizeAuthoredPath(rawPathname);
+  const detailContext = authoredDetailContext(rawPathname);
   const frontend = isFrontendPath(pathname);
   const user = frontend ? await getSessionUser() : null;
-  const requiredRole = REQUIRED_ROUTE_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
+  const requiredRole = detailContext?.requiredRole ?? REQUIRED_ROUTE_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
   const denied = Boolean(requiredRole && user && !hasRoleAtLeast(user.role, requiredRole));
   const routeClass = frontend ? bodyClassForPath(pathname, user?.role, denied) : "";
   return (
