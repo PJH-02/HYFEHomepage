@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type Career = { org: string; type: "intern" | "full" };
 type Profile = {
@@ -38,9 +38,9 @@ async function responseData(response: Response): Promise<Record<string, unknown>
   return data;
 }
 
-export function ProfileManager({ initialProfiles }: { initialProfiles: Profile[] }) {
+export function ProfileManager({ initialProfiles, initialSelectedId }: { initialProfiles: Profile[]; initialSelectedId?: string | null }) {
   const [profiles, setProfiles] = useState(initialProfiles);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? null);
   const [draft, setDraft] = useState<Draft>(blankDraft);
   const [photo, setPhoto] = useState<File | null>(null);
   const [message, setMessage] = useState("");
@@ -78,6 +78,10 @@ export function ProfileManager({ initialProfiles }: { initialProfiles: Profile[]
       setPending(false);
     }
   };
+
+  useEffect(() => {
+    if (initialSelectedId && initialProfiles.some((profile) => profile.id === initialSelectedId)) void selectProfile(initialSelectedId);
+  }, [initialSelectedId]);
 
   const updateDraft = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
 

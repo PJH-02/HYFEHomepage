@@ -2,6 +2,7 @@ const FRONTEND_PATHS = new Set([
   "/", "/about", "/history", "/curriculum", "/alumni", "/member", "/reports", "/recruiting",
   "/login", "/signup", "/find-id", "/find-password", "/reset-password", "/member/edit", "/lounge",
   "/lounge/schedule", "/lounge/interviews", "/lounge/case-study", "/admin",
+  "/lounge/notices",
 ]);
 
 export type AuthoredDetailContext = { basePath: string; requiredRole?: "MEMBER"; label?: string };
@@ -12,7 +13,7 @@ export function authoredDetailContext(pathname: string): AuthoredDetailContext |
   if (/^\/reports\/[^/]+$/.test(path) && !RESERVED.has(path)) return { basePath: "/reports" };
   if (/^\/lounge\/interviews\/[^/]+$/.test(path)) return { basePath: "/lounge/interviews", requiredRole: "MEMBER", label: "면접 후기" };
   if (/^\/lounge\/case-study\/[^/]+$/.test(path)) return { basePath: "/lounge/case-study", requiredRole: "MEMBER", label: "Case Study" };
-  if (/^\/lounge\/notices\/[^/]+$/.test(path)) return { basePath: "/lounge", requiredRole: "MEMBER", label: "Notices" };
+  if (/^\/lounge\/notices\/[^/]+$/.test(path)) return { basePath: "/lounge/notices", requiredRole: "MEMBER", label: "공지" };
   if (/^\/lounge\/teams\/(?:derivatives|quant|ib|research)\/[^/]+$/.test(path)) return { basePath: "/reports", requiredRole: "MEMBER" };
   return null;
 }
@@ -28,7 +29,8 @@ export function isAuthoredEditorPath(pathname: string): boolean {
   if (RESERVED.has(path)) return false;
   if (path === "/reports/new") return true;
   if (/^\/reports\/[^/]+\/edit$/.test(path)) return !RESERVED.has(path.slice(0, -"/edit".length));
-  return path === "/lounge/interviews/new" || /^\/lounge\/interviews\/[^/]+\/edit$/.test(path);
+  return path === "/lounge/interviews/new" || /^\/lounge\/interviews\/[^/]+\/edit$/.test(path)
+    || path === "/lounge/notices/new" || /^\/lounge\/notices\/[^/]+\/edit$/.test(path);
 }
 
 export function normalizeAuthoredPath(pathname: string): string {
@@ -40,10 +42,23 @@ export function normalizeAuthoredPath(pathname: string): string {
   if (/^\/reports\/[^/]+\/edit$/.test(path) && !RESERVED.has(path.slice(0, -"/edit".length))) return "/reports";
   if (path === "/lounge/interviews/new") return "/lounge/interviews";
   if (/^\/lounge\/interviews\/[^/]+\/edit$/.test(path)) return "/lounge/interviews";
+  if (path === "/lounge/notices/new" || /^\/lounge\/notices\/[^/]+\/edit$/.test(path)) return "/lounge/notices";
   if (/\/edit(?:\/|$)/.test(path)) return path;
   if (/^\/reports\/[^/]+$/.test(path)) return "/reports";
   if (/^\/lounge\/interviews\/[^/]+$/.test(path)) return "/lounge/interviews";
   return path;
+}
+
+/** Accepts only a safe same-origin path and rejects auth/setup redirect loops. */
+export function safeReturnTo(input: unknown, fallback = "/member"): string {
+  if (typeof input !== "string" || !input.startsWith("/") || input.startsWith("//") || input.includes("\\") || /[\u0000-\u001f\u007f]/.test(input)) return fallback;
+  try {
+    const decoded = decodeURIComponent(input);
+    if (decoded.startsWith("//") || decoded.includes("\\") || /[\u0000-\u001f\u007f]/.test(decoded)) return fallback;
+    const url = new URL(input, "http://hyfe.local");
+    if (url.origin !== "http://hyfe.local" || url.pathname === "/login" || url.pathname === "/member/edit" || url.pathname.startsWith("/member/edit/")) return fallback;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch { return fallback; }
 }
 
 const REPORT_LIST_PARAMS = ["q", "team", "subKind", "category", "page"] as const;

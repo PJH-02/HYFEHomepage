@@ -1183,9 +1183,10 @@
 <div class="top">
   <div class="member-bar">
     <div class="container member-bar__inner">
-      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요! · <a href="/member/edit" class="me-link">내 정보 수정</a><span class="admin-only"> · <a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a></span></span>
+      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요! · <a href="/member/edit" class="me-link">내 정보 수정</a><span class="admin-only"> · <a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a> · <a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
       <ul class="member-bar__links">
         <li><a href="/lounge/schedule"><svg class="icon"><use href="#i-board"/></svg>일정표</a></li>
+        <li><a href="/lounge/notices"><svg class="icon"><use href="#i-board"/></svg>공지</a></li>
         <li><a href="/lounge/interviews"><svg class="icon"><use href="#i-chat"/></svg>면접 후기</a></li>
         <li><a href="/lounge/case-study"><svg class="icon"><use href="#i-chart"/></svg>Case Study</a></li>
       </ul>
@@ -1807,6 +1808,7 @@
     <ol class="crumb" aria-label="현재 위치"><li><a href="/">Home</a></li><li><a href="/member">Member</a></li><li aria-current="page">Edit</li></ol>
     <h1 class="page-hero__title" id="editTitle" tabindex="-1">My Profile</h1>
     <p class="page-hero__ko" id="editKo">내 정보 수정</p>
+    <div id="profileSetupNotice" class="container" hidden><p role="status">회원 등록을 마치려면 이름과 학과를 입력해 주세요. 학번, 사진, 경력과 공개 동의는 선택 사항입니다.</p></div>
   </div>
 </section>
 <section class="block" id="editBody" aria-label="정보 입력">
@@ -1839,7 +1841,7 @@
         <div id="eCareers"></div>
         <button class="btn btn--secondary btn--s" type="button" id="eAdd"><span class="btn__label">+ 경력 추가</span></button>
       </fieldset>
-      <label class="check edit__consent"><input type="checkbox" id="eConsent" checked><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>이름 · 사진 · 경력을 홈페이지에 공개하는 데 동의합니다</label>
+      <label class="check edit__consent"><input type="checkbox" id="eConsent"><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>이름 · 사진 · 경력을 홈페이지에 공개하는 데 동의합니다</label>
       <div class="edit__actions"><button class="btn btn--primary" type="submit">저장하기</button><a class="btn btn--secondary" href="/member">취소</a></div>
       <p class="edit__saved" id="eSaved" role="status" hidden>저장되었습니다.</p>
     </form>
@@ -1908,7 +1910,7 @@
     <h1 class="page-hero__title" id="ivPageTitle" tabindex="-1">Interviews</h1>
   </div>
 </section>
-<nav class="subnav tabs" aria-label="Lounge 하위 메뉴"><div class="container"><ul class="tabs__list"><li><a class="tabs__item" href="/lounge/schedule">Schedule</a></li><li><a class="tabs__item" href="/lounge/interviews" aria-current="page">Interviews</a></li><li><a class="tabs__item" href="/lounge/case-study">Case Study</a></li></ul></div></nav>
+<nav class="subnav tabs" aria-label="Lounge 하위 메뉴"><div class="container"><ul class="tabs__list"><li><a class="tabs__item" href="/lounge/schedule">Schedule</a></li><li><a class="tabs__item" href="/lounge/notices">공지</a></li><li><a class="tabs__item" href="/lounge/interviews" aria-current="page">Interviews</a></li><li><a class="tabs__item" href="/lounge/case-study">Case Study</a></li></ul></div></nav>
 <section class="block ivw" aria-label="면접 후기 목록">
   <div class="container">
     <div class="iv-bar">
@@ -1936,7 +1938,7 @@
     <h1 class="page-hero__title" id="schPageTitle" tabindex="-1">Schedule</h1>
   </div>
 </section>
-<nav class="subnav tabs" aria-label="Lounge 하위 메뉴"><div class="container"><ul class="tabs__list"><li><a class="tabs__item" href="/lounge/schedule" aria-current="page">Schedule</a></li><li><a class="tabs__item" href="/lounge/interviews">Interviews</a></li><li><a class="tabs__item" href="/lounge/case-study">Case Study</a></li></ul></div></nav>
+<nav class="subnav tabs" aria-label="Lounge 하위 메뉴"><div class="container"><ul class="tabs__list"><li><a class="tabs__item" href="/lounge/schedule" aria-current="page">Schedule</a></li><li><a class="tabs__item" href="/lounge/notices">공지</a></li><li><a class="tabs__item" href="/lounge/interviews">Interviews</a></li><li><a class="tabs__item" href="/lounge/case-study">Case Study</a></li></ul></div></nav>
 <section class="block sch" aria-label="일정표">
   <div class="container">
     <div class="sch-bar">
@@ -1956,7 +1958,7 @@
     <h1 class="page-hero__title" id="csPageTitle" tabindex="-1">Case Study</h1>
   </div>
 </section>
-<nav class="subnav tabs" aria-label="Lounge 하위 메뉴"><div class="container"><ul class="tabs__list"><li><a class="tabs__item" href="/lounge/schedule">Schedule</a></li><li><a class="tabs__item" href="/lounge/interviews">Interviews</a></li><li><a class="tabs__item" href="/lounge/case-study" aria-current="page">Case Study</a></li></ul></div></nav>
+<nav class="subnav tabs" aria-label="Lounge 하위 메뉴"><div class="container"><ul class="tabs__list"><li><a class="tabs__item" href="/lounge/schedule">Schedule</a></li><li><a class="tabs__item" href="/lounge/notices">공지</a></li><li><a class="tabs__item" href="/lounge/interviews">Interviews</a></li><li><a class="tabs__item" href="/lounge/case-study" aria-current="page">Case Study</a></li></ul></div></nav>
 <section class="block ivw" aria-label="Case Study">
   <div class="container">
     <div class="iv-bar">
@@ -2225,7 +2227,7 @@
     document.body.classList.toggle('is-about', isAbout);
     isAlumni = routed && path === '/alumni';
     document.body.classList.toggle('is-alumni', isAlumni);
-    const REAL = { '/signup': ['is-signup', 'signupHero', 'signupTitle', 'Join'], '/login': ['is-login', 'loginHero', 'loginTitle', 'Login'], '/find-id': ['is-findid', 'findIdHero', 'findIdTitle', 'Find ID'], '/find-password': ['is-findpw', 'findPwHero', 'findPwTitle', 'Find Password'], '/lounge': ['is-sch', 'schHero', 'schPageTitle', 'Schedule'], '/lounge/schedule': ['is-sch', 'schHero', 'schPageTitle', 'Schedule'], '/lounge/case-study': ['is-cs', 'csHero', 'csPageTitle', 'Case Study'], '/lounge/interviews': ['is-iv', 'ivHero', 'ivPageTitle', 'Interviews'], '/reports': ['is-rpt', 'rptHero', 'rptPageTitle', 'Reports'], '/admin': ['is-adminpage', 'adminHero', 'adminTitle', 'Admin'], '/member/edit': ['is-edit', 'editHero', 'editTitle', 'My Profile'], '/curriculum': ['is-cur', 'curHero', 'curPageTitle', 'Curriculum'], '/history': ['is-hist', 'histHero', 'histPageTitle', 'History'], '/recruiting': ['is-rec', 'recHero', 'recPageTitle', 'Recruiting'] };
+    const REAL = { '/signup': ['is-signup', 'signupHero', 'signupTitle', 'Join'], '/login': ['is-login', 'loginHero', 'loginTitle', 'Login'], '/find-id': ['is-findid', 'findIdHero', 'findIdTitle', 'Find ID'], '/find-password': ['is-findpw', 'findPwHero', 'findPwTitle', 'Find Password'], '/lounge': ['is-sch', 'schHero', 'schPageTitle', 'Schedule'], '/lounge/schedule': ['is-sch', 'schHero', 'schPageTitle', 'Schedule'], '/lounge/notices': ['is-sch', 'schHero', 'schPageTitle', '공지'], '/lounge/case-study': ['is-cs', 'csHero', 'csPageTitle', 'Case Study'], '/lounge/interviews': ['is-iv', 'ivHero', 'ivPageTitle', 'Interviews'], '/reports': ['is-rpt', 'rptHero', 'rptPageTitle', 'Reports'], '/admin': ['is-adminpage', 'adminHero', 'adminTitle', 'Admin'], '/member/edit': ['is-edit', 'editHero', 'editTitle', 'My Profile'], '/curriculum': ['is-cur', 'curHero', 'curPageTitle', 'Curriculum'], '/history': ['is-hist', 'histHero', 'histPageTitle', 'History'], '/recruiting': ['is-rec', 'recHero', 'recPageTitle', 'Recruiting'] };
     realPage = routed ? REAL[path] : null;
     Object.values(REAL).forEach(([c]) => document.body.classList.toggle(c, !!realPage && realPage[0] === c));
     isMemberPage = routed && path === '/member';
@@ -2515,7 +2517,7 @@
     const ex = EXEC[n];
     if (ex) {
       cohortBody.innerHTML = `<h3 class="exec-title">${n}기 임원진</h3><ul class="people people--exec">` +
-        ex.map(p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${p.role}</p><p class="person__dept">${deptLabel(p) || '학과 · 학번'}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="#/member/edit" data-who="${p.name}">수정</a>` : ''}</li>`).join('') + '</ul>' +
+        ex.map(p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${p.role}</p><p class="person__dept">${deptLabel(p) || '학과 · 학번'}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="${profileEditHref(p)}" data-who="${p.name}">수정</a>` : ''}</li>`).join('') + '</ul>' +
         // v34 (사용자): 임원진 아래에 그 기수 학회원 — 팀별(파생 → 퀀트 → IBD → 리서치), 명단을 받기 전에는 자리만
         `<h3 class="exec-title exec-title--members">${n}기 학회원</h3>` +
         // v45 (사용자): 학회원은 팀으로 나누지 않고 이름 가나다순, 팀은 카드에 한 줄
@@ -2529,7 +2531,7 @@
         "";   // v63 (사용자): "학회원 이름 · 사진 · 경력은 관리자가 동의를 받아 올립니다" 안내 삭제
     } else if (membersOf(n).length) {
       const TK = { Derivatives: '파생상품팀', Quant: '퀀트팀', IBD: 'IBD팀', Research: '리서치팀' };
-      cohortBody.innerHTML = `<h3 class="exec-title">${n}기 학회원</h3><ul class="people people--members">` + membersOf(n).map(p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="#/member/edit" data-who="${p.name}">수정</a>` : ''}</li>`).join('') + '</ul>' +
+      cohortBody.innerHTML = `<h3 class="exec-title">${n}기 학회원</h3><ul class="people people--members">` + membersOf(n).map(p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="${profileEditHref(p)}" data-who="${p.name}">수정</a>` : ''}</li>`).join('') + '</ul>' +
         `<p class="cohort-note">${n}기 다른 학회원은 명단을 받는 대로 올립니다.</p>`;
     } else {
       cohortBody.innerHTML = `<div class="empty cohort-empty"><svg class="icon empty__icon"><use href="#i-inbox"/></svg><h3 class="empty__title">${n}기 명단을 정리하고 있습니다</h3><p class="empty__desc">이전 기수의 이름과 사진은 동의를 받은 뒤 차례로 올립니다.</p></div>`;
@@ -2690,6 +2692,7 @@
   const ME = '김준형';
   const isAdmin = () => document.body.classList.contains('is-admin');
   function canEdit(p) { return !!window.__edReady && document.body.classList.contains('is-member') && (isAdmin() || p.name === ME); }
+  function profileEditHref(p) { const own = p.userId && p.userId === window.__HYFE_BOOTSTRAP?.session?.id; return isAdmin() && !own ? '/admin/profiles?profile=' + encodeURIComponent(p.id) : '/member/edit'; }
   let editWho = ME;
   document.addEventListener('click', e => { const a = e.target.closest('.person__edit'); if (a) editWho = a.dataset.who; });
   const allExec = () => EXEC[LATEST] || [];   // v63: 새 기수 임원진을 아직 안 넣었어도 깨지지 않게

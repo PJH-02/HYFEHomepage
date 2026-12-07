@@ -14,6 +14,7 @@ export type SessionUser = {
   role: StoredRole;
   cohort: number | null;
   team: string | null;
+  needsProfileSetup?: boolean;
 };
 
 type SessionRow = {
@@ -24,6 +25,7 @@ type SessionRow = {
   session_version: number | string;
   cohort: number | string | null;
   team: string | null;
+  profile_completed_at: string | null;
   deleted_at: string | null;
 };
 
@@ -39,7 +41,7 @@ const loadSessionUser = cache(async (): Promise<SessionUser | null> => {
   if (!token || !userId) return null;
 
   const rows = await query<SessionRow>(
-    "SELECT id,login_id,name,role,session_version,cohort,team,deleted_at FROM users WHERE id=$1 AND deleted_at IS NULL LIMIT 1",
+    "SELECT id,login_id,name,role,session_version,cohort,team,profile_completed_at,deleted_at FROM users WHERE id=$1 AND deleted_at IS NULL LIMIT 1",
     [userId],
   );
   const row = rows[0];
@@ -55,6 +57,7 @@ const loadSessionUser = cache(async (): Promise<SessionUser | null> => {
     role: row.role,
     cohort: row.cohort == null ? null : Number(row.cohort),
     team: row.team,
+    needsProfileSetup: (row.role === "MEMBER" || row.role === "INTERVIEW_REVIEWER" || row.role === "ADMIN") && row.profile_completed_at == null,
   };
 });
 

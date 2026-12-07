@@ -20,6 +20,7 @@ const REQUIRED_ROLE: Record<string, Role> = {
   "/lounge/schedule": "MEMBER",
   "/lounge/case-study": "MEMBER",
   "/lounge/interviews": "MEMBER",
+  "/lounge/notices": "MEMBER",
   "/admin": "ADMIN",
 };
 
@@ -66,6 +67,11 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
   const isInterviewRoute = pathname === "/lounge/interviews";
   const requirement = detailContext?.requiredRole ?? REQUIRED_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
   const user = requirement ? await getSessionUser() : null;
+  if (pathname === "/member/edit") {
+    const params = new URLSearchParams(requestHeaders.get("x-hyfe-search") ?? "");
+    const target = params.get("profile");
+    if (target && user?.role === "ADMIN") redirect(`/admin/profiles?profile=${encodeURIComponent(target)}`);
+  }
   let denial: string | undefined;
   let interviewDenied = false;
 
@@ -80,7 +86,7 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
   }
 
   const bootstrap = await getFrontendBootstrap(rawPathname, denial);
-  if (detailContext?.label === "Notices") bootstrap.articleTitle = "Notices";
+  if (detailContext?.label === "공지") bootstrap.articleTitle = "공지";
   const isMember = Boolean(bootstrap.session && ["MEMBER", "INTERVIEW_REVIEWER", "ADMIN"].includes(bootstrap.session.role));
   const isAdmin = bootstrap.session?.role === "ADMIN";
   const interviewNotice = interviewDenied
@@ -88,8 +94,8 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
     : undefined;
   const articleContent = interviewNotice ?? article;
   const writeAction = articleContent ? null : authoredWriteAction(pathname, bootstrap.session?.role);
-  const markup = detailContext?.label === "Notices"
-    ? authoredMarkup.replace('<li><a href="/lounge">Lounge</a></li><li aria-current="page">Schedule</li>', '<li><a href="/lounge">Lounge</a></li><li aria-current="page">Notices</li>')
+  const markup = pathname.startsWith("/lounge/notices") || detailContext?.label === "공지"
+    ? authoredMarkup.replace('<li><a href="/lounge">Lounge</a></li><li aria-current="page">Schedule</li>', '<li><a href="/lounge">Lounge</a></li><li aria-current="page">공지</li>')
     : authoredMarkup;
   return <>
     {articleContent || pathname === "/admin" ? <style>{ARTICLE_SNAP_OVERRIDE}</style> : null}
@@ -102,17 +108,21 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
         if (pathname === "/reports" && element.name === "div" && classNames.includes("rpt-bar")) {
           return <div className={element.attribs.class}>{domToReact(element.children ?? [])}<AuthoredWriteAction {...writeAction} /></div>;
         }
-        if ((pathname === "/lounge/interviews" || pathname === "/lounge/case-study") && element.name === "div" && classNames.includes("iv-bar")) {
-          const targetId = pathname === "/lounge/interviews" ? "ivType" : "csType";
+        if ((pathname === "/lounge/interviews" || pathname === "/lounge/case-study" || pathname === "/lounge/notices") && element.name === "div" && classNames.includes("iv-bar")) {
+          const targetId = pathname === "/lounge/interviews" ? "ivType" : pathname === "/lounge/notices" ? "noticeBoardTitle" : "csType";
           if (containsId(element.children, targetId)) {
             return <div className={element.attribs.class}>{domToReact(element.children ?? [])}<AuthoredWriteAction {...writeAction} /></div>;
           }
         }
       }
-      if (articleContent && element.name === "section" && ((pathname === "/reports" && label === "리포트 목록") || (pathname === "/lounge/interviews" && label === "면접 후기 목록") || (pathname === "/lounge/case-study" && label === "Case Study") || (pathname === "/lounge" && label === "일정표"))) {
+      if (articleContent && element.name === "section" && ((pathname === "/reports" && label === "리포트 목록") || (pathname === "/lounge/interviews" && label === "면접 후기 목록") || (pathname === "/lounge/case-study" && label === "Case Study") || (pathname === "/lounge" && label === "일정표") || (pathname === "/lounge/notices" && label === "일정표" && rawPathname.startsWith("/lounge/notices")))) {
         return <><div hidden inert aria-hidden="true">{domToReact(element.children ?? [])}</div>{articleContent}</>;
       }
-      if (detailContext?.label === "Notices" && element.name === "h1" && element.attribs.id === "schPageTitle") return <h1 id="schPageTitle" className={element.attribs.class} tabIndex={-1}>Notices</h1>;
+      if ((pathname === "/lounge/notices" || detailContext?.label === "공지") && element.name === "h1" && element.attribs.id === "schPageTitle") return <h1 id="schPageTitle" className={element.attribs.class} tabIndex={-1}>공지</h1>;
+      if (pathname === "/lounge/notices" && element.name === "a") {
+        if (element.attribs.href === "/lounge/notices") element.attribs["aria-current"] = "page";
+        if (element.attribs.href === "/lounge/schedule") delete element.attribs["aria-current"];
+      }
       if (!isMember && (classNames.includes("member-bar") || "data-member" in element.attribs)) return <></>;
       if (isMember && "data-guest" in element.attribs) return <></>;
       if (isMember && "data-member" in element.attribs) delete element.attribs.hidden;
