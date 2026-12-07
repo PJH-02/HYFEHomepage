@@ -52,7 +52,7 @@ describe("member onboarding, notices, and admin creation", () => {
     const createdRow = (await query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id=$1", [result.user.id]))[0];
     expect(verifyPassword("a-secure-private-password", createdRow.password_hash)).toBe(true);
     const login = await import("@/app/api/auth/login/route");
-    expect(await (await login.POST(req("/api/auth/login", "POST", { loginId: "hyfeadmin", password: "a-secure-private-password" }))).json()).toMatchObject({ user: { loginId: "hyfeadmin", role: "ADMIN", needsProfileSetup: true }, redirectTo: "/member/edit?setup=1" });
+    expect(await (await login.POST(req("/api/auth/login", "POST", { loginId: "hyfeadmin", password: "a-secure-private-password" }))).json()).toMatchObject({ user: { loginId: "hyfeadmin", role: "ADMIN", needsProfileSetup: false }, redirectTo: "/admin" });
     expect((await query<{ role: string; password_hash: string }>("SELECT role,password_hash FROM users WHERE id='user-admin'"))[0]).toEqual({ role: "ADMIN", password_hash: originalAdmin });
     const memberHash = (await query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id='user-member'"))[0].password_hash;
     expect((await route.POST(req("/api/admin/users", "POST", { loginId: "MEMBER", name: "Overwrite", password: "a-secure-private-password", passwordConfirm: "a-secure-private-password" }))).status).toBe(409);

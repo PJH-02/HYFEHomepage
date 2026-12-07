@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: "/design/mockup/img/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+      { source: "/design/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=300, stale-while-revalidate=86400" }] },
       { source: "/member/edit/:path*", headers: privateHeaders },
       { source: "/lounge/:path*", headers: privateHeaders },
       { source: "/account/:path*", headers: privateHeaders },

@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     secure: process.env.NODE_ENV === "production",
     ...(keep ? { maxAge: ttl } : {}),
   });
-  const needsProfileSetup=(user.role==="MEMBER"||user.role==="INTERVIEW_REVIEWER"||user.role==="ADMIN")&&versions[0]?.profile_completed_at==null;
-  return NextResponse.json({ ok: true, user: { id: user.id, loginId: user.loginId, name: user.name, role: user.role, needsProfileSetup }, ...(needsProfileSetup?{redirectTo:"/member/edit?setup=1"}:{}) });
+  const needsProfileSetup=(user.role==="MEMBER"||user.role==="INTERVIEW_REVIEWER")&&versions[0]?.profile_completed_at==null;
+  const redirectTo=user.role==="ADMIN"?"/admin":needsProfileSetup?"/member/edit?setup=1":undefined;
+  return NextResponse.json({ ok: true, user: { id: user.id, loginId: user.loginId, name: user.name, role: user.role, needsProfileSetup }, ...(redirectTo?{redirectTo}:{}) });
 }

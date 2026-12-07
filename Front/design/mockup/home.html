@@ -1055,6 +1055,7 @@
   body.is-adminpage #adminPage { display: block; }
   body.is-adminpage #page { display: none !important; }
   body:not(.is-admin) .admin-only { display: none; }
+  body.is-admin .non-admin-only { display: none !important; }
   #pendingN { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: var(--hy-orange); color: var(--ink); font-size: 11px; }
   .ap-head { display: flex; justify-content: space-between; align-items: end; gap: var(--sp-4); margin-bottom: var(--sp-5); }
   .ap-title { font-size: var(--fs-h2); font-weight: var(--fw-bold); }
@@ -1211,7 +1212,7 @@
 <div class="top">
   <div class="member-bar">
     <div class="container member-bar__inner">
-      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요! · <a href="/member/edit" class="me-link">내 정보 수정</a><span class="admin-only"> · <a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a> · <a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
+      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요!<span class="non-admin-only"> · <a href="/member/edit" class="me-link">내 정보 수정</a></span><span class="admin-only"> · <a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a> · <a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
       <ul class="member-bar__links">
         <li><a href="/lounge/schedule"><svg class="icon"><use href="#i-board"/></svg>일정표</a></li>
         <li><a href="/lounge/notices"><svg class="icon"><use href="#i-board"/></svg>공지</a></li>
@@ -2651,7 +2652,7 @@
     acc = 0;
     const labelRows = rows.map(([s, n]) => {
       const len = n / total * C, mid = (acc + len / 2) / C * Math.PI * 2 - Math.PI / 2;
-      const item = { s, n, pct: Math.round(n / total * 100), sx: 200 + Math.cos(mid) * (R + 5), sy: 200 + Math.sin(mid) * (R + 5), side: Math.cos(mid) < 0 ? 'left' : 'right' };
+      const item = { s, n, pct: Math.round(n / total * 100), sx: 200 + Math.cos(mid) * (R + 15), sy: 200 + Math.sin(mid) * (R + 15), side: Math.cos(mid) < 0 ? 'left' : 'right' };
       acc += len; return item;
     });
     const positioned = { left: [], right: [] };
@@ -2662,8 +2663,8 @@
       group.forEach((item, i) => { item.y = group.length > 1 ? 35 + i * gap : 200; });
     });
     const labels = labelRows.map(({ s, pct, sx, sy, side, y }) => {
-      const x = side === 'left' ? 6 : 394, ex = side === 'left' ? 128 : 272, bend = side === 'left' ? 106 : 294;
-      return `<polyline class="donut__leader" points="${sx.toFixed(1)},${sy.toFixed(1)} ${bend},${y} ${ex},${y}" data-s="${s}"/><text class="donut__slice-label" x="${x}" y="${y - 7}" text-anchor="${side === 'left' ? 'start' : 'end'}" data-s="${s}"><tspan x="${x}">${s}</tspan><tspan x="${x}" dy="16">${pct}%</tspan></text>`;
+      const x = side === 'left' ? 92 : 308, ex = side === 'left' ? 98 : 302;
+      return `<line class="donut__leader" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex}" y2="${y}" data-s="${s}"/><text class="donut__slice-label" x="${x}" y="${y - 7}" text-anchor="${side === 'left' ? 'end' : 'start'}" data-s="${s}"><tspan x="${x}">${s}</tspan><tspan x="${x}" dy="16">${pct}%</tspan></text>`;
     }).join('');
     svg.innerHTML = `<g class="donut__ring" transform="rotate(-90 200 200)">${ring}</g>${labels}`;
     legend.innerHTML = rows.map(([s, n], i) => `<li data-s="${s}"><i style="background:${DCOL[i % DCOL.length]}"></i><span>${s}</span><b>${Math.round(n / total * 100)}%</b></li>`).join('');

@@ -26,7 +26,7 @@ describe("G005 security metadata", () => {
     const sources = headers.map((entry) => entry.source);
     expect(sources).toEqual(expect.arrayContaining(["/member/edit/:path*", "/lounge/:path*", "/admin/:path*", "/api/:path*", "/reset-password"]));
     expect(sources).not.toContain("/member/:path*");
-    for (const entry of headers) {
+    for (const entry of headers.filter((item) => !item.source.startsWith("/design/"))) {
       expect(entry.headers).toEqual(expect.arrayContaining([
         { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         { key: "Cache-Control", value: "private, no-store, max-age=0" },
