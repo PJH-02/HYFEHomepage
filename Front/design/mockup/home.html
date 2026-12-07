@@ -825,6 +825,9 @@
   body.is-edit #page { display: none !important; }
   .me-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .edit { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--sp-8); align-items: start; }
+  .edit-setup-notice { margin-bottom: var(--sp-6); padding: var(--sp-4) var(--sp-5); border: var(--bw) solid var(--hy-blue-tint-2); border-left: 3px solid var(--c-accent); border-radius: var(--r-md); background: var(--c-accent-soft); color: var(--ink); font-size: var(--fs-small); line-height: 1.6; }
+  .edit-setup-notice[hidden] { display: none; }
+  .edit-setup-notice p { margin: 0; }
   .edit__preview { position: sticky; top: calc(var(--top-h) + var(--sp-6)); }
   .edit__k { margin-bottom: var(--sp-3); font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--c-meta); }
   .people--one { grid-template-columns: 1fr; }
@@ -979,10 +982,35 @@
   .sch-item__w { font-size: var(--fs-body); color: var(--ink); }
   .sch-item__team { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); white-space: nowrap; }
   .sch-empty { padding: var(--sp-6) 0; text-align: center; color: var(--c-meta); }
+  body:not(.is-admin) .sch-admin-only { display: none !important; }
+  .sch-bar__right { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+  .sch-admin-actions { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .sch-admin-panel { margin-bottom: var(--sp-5); padding: var(--sp-5); border: var(--bw) solid var(--hy-blue-tint-2); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--sh-1); }
+  .sch-admin-panel[hidden] { display: none; }
+  .sch-admin-panel__head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+  .sch-admin-panel__head h3 { margin: 0; font-size: var(--fs-lead); font-weight: var(--fw-bold); }
+  .sch-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+  .sch-form-grid--2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); margin-top: var(--sp-3); }
+  .sch-form-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-4); }
+  .sch-form-btns { display: flex; gap: var(--sp-2); }
+  .sch-msg { margin: var(--sp-3) 0 0; font-size: var(--fs-small); color: var(--c-accent); }
+  .sch-msg.is-error { color: var(--danger, #B42318); }
+  .sch-bulk-hint { margin: 0 0 var(--sp-3); font-size: var(--fs-small); color: var(--c-meta); line-height: 1.6; }
+  .sch-bulk-text { width: 100%; min-height: 132px; padding: var(--sp-3); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-small); line-height: 1.5; border: var(--bw) solid var(--c-border-input); border-radius: var(--r-sm); background: var(--paper-alt); color: var(--ink); resize: vertical; }
+  .sch-bulk-preview { margin-top: var(--sp-3); max-height: 220px; overflow: auto; border: var(--bw) solid var(--rule); border-radius: var(--r-sm); }
+  .sch-bulk-table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  .sch-bulk-table th, .sch-bulk-table td { padding: var(--sp-2) var(--sp-3); text-align: left; border-bottom: var(--bw) solid var(--rule); }
+  .sch-bulk-table th { background: var(--paper-alt); font-weight: var(--fw-semi); color: var(--c-meta); position: sticky; top: 0; }
+  .sch-bulk-table tr.is-err td { background: var(--danger-tint, #FDECEC); color: var(--danger, #B42318); }
+  .sch-item__actions { display: inline-flex; gap: var(--sp-1); margin-left: var(--sp-2); }
+  .sch-item__act { padding: 4px 10px; border: var(--bw) solid var(--rule-strong); border-radius: var(--r-sm); background: var(--paper); font: inherit; font-size: 0.75rem; color: var(--ink-soft); cursor: pointer; }
+  .sch-item__act:hover { border-color: var(--c-accent); color: var(--c-accent); }
+  .sch-item__act--del:hover { border-color: var(--danger, #B42318); color: var(--danger, #B42318); }
   @media (max-width: 767px) {
     .sch-bar { flex-direction: column; align-items: stretch; }
     .sch-month { justify-content: space-between; }
     .sch-filter { overflow-x: auto; }
+    .sch-form-grid, .sch-form-grid--2 { grid-template-columns: 1fr; }
     .sch-day { min-height: 56px; padding: 4px; align-items: center; }
     .sch-chip { width: 6px; height: 6px; padding: 0; border-radius: 50%; font-size: 0; display: inline-block; }
     .sch-day__dots { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
@@ -1808,10 +1836,12 @@
     <ol class="crumb" aria-label="현재 위치"><li><a href="/">Home</a></li><li><a href="/member">Member</a></li><li aria-current="page">Edit</li></ol>
     <h1 class="page-hero__title" id="editTitle" tabindex="-1">My Profile</h1>
     <p class="page-hero__ko" id="editKo">내 정보 수정</p>
-    <div id="profileSetupNotice" class="container" hidden><p role="status">회원 등록을 마치려면 이름과 학과를 입력해 주세요. 학번, 사진, 경력과 공개 동의는 선택 사항입니다.</p></div>
   </div>
 </section>
 <section class="block" id="editBody" aria-label="정보 입력">
+  <div class="container">
+    <div id="profileSetupNotice" class="edit-setup-notice" hidden><p role="status">회원 등록을 마치려면 이름과 학과를 입력해 주세요. 학번, 사진, 경력과 공개 동의는 선택 사항입니다.</p></div>
+  </div>
   <div class="container edit">
     <aside class="edit__preview">
       <p class="edit__k">미리보기</p>
@@ -1943,7 +1973,56 @@
   <div class="container">
     <div class="sch-bar">
       <div class="sch-month"><button class="sch-nav" type="button" data-m="-1" aria-label="이전 달"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><h2 class="sch-title" id="schTitle" aria-live="polite"></h2><button class="sch-nav" type="button" data-m="1" aria-label="다음 달"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
-      <div class="segment sch-filter" id="schFilter" role="group" aria-label="팀"></div>
+      <div class="sch-bar__right">
+        <div class="segment sch-filter" id="schFilter" role="group" aria-label="팀"></div>
+        <div class="sch-admin-actions sch-admin-only">
+          <button class="btn btn--primary btn--s" type="button" id="schAddBtn">+ 일정 추가</button>
+          <button class="btn btn--secondary btn--s" type="button" id="schBulkBtn">엑셀 붙여넣기</button>
+        </div>
+      </div>
+    </div>
+    <div id="schEditorPanel" class="sch-admin-panel sch-admin-only" hidden>
+      <div class="sch-admin-panel__head">
+        <h3 id="schEditorHeading">일정 추가</h3>
+        <button class="sch-item__act" type="button" id="schEditorClose" aria-label="일정 입력 닫기">닫기</button>
+      </div>
+      <form id="schEditForm" novalidate>
+        <div class="sch-form-grid">
+          <div class="field"><label class="field__label" for="schDate">날짜</label><div class="field__wrap"><input class="field__control" type="date" id="schDate" required></div></div>
+          <div class="field"><label class="field__label" for="schStartTime">시작 시간</label><div class="field__wrap"><input class="field__control" type="time" id="schStartTime" value="19:00" required></div></div>
+          <div class="field"><label class="field__label" for="schEndTime">종료 시간 (선택)</label><div class="field__wrap"><input class="field__control" type="time" id="schEndTime"></div></div>
+          <div class="field"><label class="field__label" for="schScope">팀</label><div class="field__wrap"><select class="field__control" id="schScope"><option value="ALL">전체</option><option value="DERIVATIVES">Derivatives</option><option value="QUANT">Quant</option><option value="IBD">IBD</option><option value="RESEARCH">Research</option></select></div></div>
+        </div>
+        <div class="sch-form-grid sch-form-grid--2">
+          <div class="field"><label class="field__label" for="schInputTitle">제목</label><div class="field__wrap"><input class="field__control" type="text" id="schInputTitle" maxlength="180" placeholder="예: Case Study (1)" required></div></div>
+          <div class="field"><label class="field__label" for="schDesc">설명 (선택)</label><div class="field__wrap"><input class="field__control" type="text" id="schDesc" maxlength="2000" placeholder="장소, 준비물 등"></div></div>
+        </div>
+        <div class="sch-form-foot">
+          <label class="check"><input type="checkbox" id="schRecur"><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>매주 월 · 목 반복</label>
+          <div class="sch-form-btns">
+            <button class="btn btn--secondary btn--s" type="button" id="schCancelBtn">취소</button>
+            <button class="btn btn--primary btn--s" type="submit" id="schSaveBtn">저장</button>
+          </div>
+        </div>
+        <p class="sch-msg" id="schFormMsg" role="status" hidden></p>
+      </form>
+    </div>
+    <div id="schBulkPanel" class="sch-admin-panel sch-admin-only" hidden>
+      <div class="sch-admin-panel__head">
+        <h3>엑셀 복사 · 붙여넣기 일괄 등록</h3>
+        <button class="sch-item__act" type="button" id="schBulkClose" aria-label="일괄 등록 닫기">닫기</button>
+      </div>
+      <p class="sch-bulk-hint">엑셀에서 <b>날짜 · 시간 · 팀 · 제목</b> 열을 드래그 복사(Ctrl+C)해 아래에 붙여넣어 주세요. 시간(기본 <code>19:00</code>, <code>19:00~22:00</code> 가능)과 팀(전체/파생/퀀트/IBD/리서치)은 자동으로 인식됩니다.</p>
+      <textarea id="schBulkText" class="sch-bulk-text" placeholder="2026-09-03&#9;19:00&#9;전체&#9;HYFE CH0&#10;2026-09-07&#9;19:00&#9;리서치&#9;산업 분석 스터디 (1)"></textarea>
+      <div id="schBulkPreview" class="sch-bulk-preview" hidden></div>
+      <div class="sch-form-foot">
+        <span id="schBulkSummary" class="sch-bulk-hint" style="margin:0"></span>
+        <div class="sch-form-btns">
+          <button class="btn btn--secondary btn--s" type="button" id="schBulkCancel">취소</button>
+          <button class="btn btn--primary btn--s" type="button" id="schBulkSubmit" disabled>일괄 등록</button>
+        </div>
+      </div>
+      <p class="sch-msg" id="schBulkMsg" role="status" hidden></p>
     </div>
     <div class="sch-cal" id="schCal" role="grid" aria-label="달력"></div>
     <h3 class="sch-list-title" id="schListTitle"></h3>
@@ -3038,7 +3117,7 @@
     schCal.innerHTML = html;
     const list = ev.filter(e => schSel ? e.d === schSel : e.d.startsWith(ymd(schY, schM, 1).slice(0, 7)));
     schListTitle.textContent = schSel ? `${+schSel.slice(5, 7)}월 ${+schSel.slice(8)}일 일정` : `${schM + 1}월 ${schF === 'all' ? '전체' : SCH_LABEL[schF]} 일정 ${list.length}개`;
-    schList.innerHTML = list.length ? list.map(e => { const dt = new Date(e.d); return `<li class="sch-item${e.d < SCH_TODAY ? ' is-past' : ''}"><span class="sch-item__d">${+e.d.slice(5, 7)}.${e.d.slice(8)} (${DOW[dt.getDay()]})</span><span class="sch-item__t num">${e.t === '23:59' ? '마감' : e.t}</span><span class="sch-item__w">${e.ex ? '(예시) ' : ''}${e.w}${e.who ? `<small class="sch-item__who">발표 ${e.who}</small>` : ''}</span><span class="sch-item__team"><span class="sch-dot" style="--c: var(--t-${e.team})"></span>${SCH_LABEL[e.team]}</span></li>`; }).join('')
+    schList.innerHTML = list.length ? list.map(e => { const dt = new Date(e.d); return `<li class="sch-item${e.d < SCH_TODAY ? ' is-past' : ''}" data-id="${e.id || ''}"><span class="sch-item__d">${+e.d.slice(5, 7)}.${e.d.slice(8)} (${DOW[dt.getDay()]})</span><span class="sch-item__t num">${e.t === '23:59' ? '마감' : e.t}</span><span class="sch-item__w">${e.ex ? '(예시) ' : ''}${e.w}${e.who ? `<small class="sch-item__who">발표 ${e.who}</small>` : ''}</span><span class="sch-item__team"><span class="sch-dot" style="--c: var(--t-${e.team})"></span>${SCH_LABEL[e.team]}</span></li>`; }).join('')
       : '<li class="sch-empty">일정이 없습니다.</li>';
   }
   schFilter.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { schF = b.dataset.f; schSel = null; renderSch(); } });
