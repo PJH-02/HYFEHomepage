@@ -1,3 +1,14 @@
+function safeReturnPath(input, fallback = '/member') {
+  if (typeof input !== 'string' || !input.startsWith('/') || input.startsWith('//') || input.includes('\\') || /[\u0000-\u001f\u007f]/.test(input)) return fallback;
+  try {
+    const decoded = decodeURIComponent(input);
+    if (decoded.startsWith('//') || decoded.includes('\\') || /[\u0000-\u001f\u007f]/.test(decoded)) return fallback;
+    const url = new URL(input, location.origin);
+    if (url.origin !== location.origin || url.pathname === '/login' || url.pathname === '/member/edit' || url.pathname.startsWith('/member/edit/')) return fallback;
+    return url.pathname + url.search + url.hash;
+  } catch { return fallback; }
+}
+
 function installLiveAdapters() {
   const bootstrap = window.__HYFE_BOOTSTRAP || {};
   if (bootstrap.accessDenied) {
@@ -103,9 +114,15 @@ function installLiveAdapters() {
         }
         return;
       }
+      if (result.user?.needsProfileSetup === true) {
+        const rawNext = new URLSearchParams(location.search).get('next') || '/member';
+        const safeNext = safeReturnPath(rawNext);
+        const setupTarget = '/member/edit?setup=1&next=' + encodeURIComponent(safeNext);
+        location.assign(setupTarget);
+        return;
+      }
       const rawNext = new URLSearchParams(location.search).get('next') || '/';
-      const target = rawNext.startsWith('/') && !rawNext.startsWith('//') ? new URL(rawNext, location.origin) : new URL('/', location.origin);
-      location.assign(target.origin === location.origin ? target.href : '/');
+      location.assign(safeReturnPath(rawNext, '/'));
     } catch (error) { showResult('loginResult', error.message, true); }
   });
 
@@ -411,7 +428,9 @@ function installProfileEditor() {
   const form = document.getElementById('editForm');
   if (!form) return;
   const bootstrap = window.__HYFE_BOOTSTRAP || {};
-  const admin = document.body.classList.contains('is-admin');
+  // This route always edits the current session owner's own profile.
+  const admin = false;
+  const setupMode = new URLSearchParams(location.search).get('setup') === '1' || window.__HYFE_BOOTSTRAP?.session?.needsProfileSetup === true;
   const studentYear = document.getElementById('eStudentYear');
   const currentKoreanYear = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Seoul', year: 'numeric' }).format(new Date()));
   if (studentYear) studentYear.innerHTML = '<option value="">선택 안 함</option>' + Array.from({ length: currentKoreanYear - 1949 }, (_, index) => currentKoreanYear - index).map((year) => '<option value="' + year + '">' + String(year).slice(-2) + '학번</option>').join('');
@@ -430,7 +449,7 @@ function installProfileEditor() {
     if (!card) return;
     const photo = profile.photoUrl || photoPreview;
     card.innerHTML = '<div class="person__photo">' + (photo ? '<img src="' + escapeHtml(photo) + '" alt="">' : '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="38" r="22"/><path d="M8 110c4-26 22-40 42-40s38 14 42 40z"/></svg>') +
-      '</div><div class="person__info"><p class="person__name">' + escapeHtml(profile.name) + '</p><p class="person__gen">' + escapeHtml(profile.cohort ?? '') + '기</p><p class="person__role">' + escapeHtml(profile.roleTitle || ({ DERIVATIVES: '파생', QUANT: '퀀트', IBD: 'IBD', RESEARCH: '리서치' }[profile.team] || '')) + '</p><p class="person__dept">' + escapeHtml([profile.department || '', profile.studentYear ? (String(profile.studentYear).slice(-2) + '학번') : ''].filter(Boolean).join(' · ')) + '</p>' +
+      '</div><div class="person__info"><p class="person__name">' + escapeHtml(profile.name) + '</p><p class="person__gen">' + escapeHtml(profile.cohort == null ? '기수 미등록' : profile.cohort + '기') + '</p><p class="person__role">' + escapeHtml(profile.roleTitle || ({ DERIVATIVES: '파생', QUANT: '퀀트', IBD: 'IBD', RESEARCH: '리서치' }[profile.team] || '')) + '</p><p class="person__dept">' + escapeHtml([profile.department || '', profile.studentYear ? (String(profile.studentYear).slice(-2) + '학번') : ''].filter(Boolean).join(' · ')) + '</p>' +
       careerHtml(profile.careers) + '</div>';
   };
   const careerHtml = (careers) => {
@@ -494,14 +513,16 @@ function installProfileEditor() {
   };
   const selector = document.getElementById('eWho');
   if (selector) {
-    selector.closest('.field')?.classList.toggle('admin-only', !admin);
-    const profiles = bootstrap.profiles || [];
-    selector.innerHTML = profiles.map((profile) => '<option value="' + escapeHtml(profile.id) + '">' + escapeHtml(profile.name) + '</option>').join('');
-    const requestedProfile = new URLSearchParams(location.search).get('profile');
-    if (admin && profiles.length) profileId = profiles.find((profile) => profile.id === requestedProfile)?.id || profiles[0].id;
+    const row = selector.closest('.edit__row');
+    row?.setAttribute('hidden', '');
+    row?.setAttribute('inert', '');
+    row?.setAttribute('aria-hidden', 'true');
+    row?.setAttribute('style', 'display:none !important');
+    selector.closest('.field')?.setAttribute('hidden', '');
     selector.value = profileId || '';
-    selector.addEventListener('change', () => { profileId = selector.value; photoPreview = ''; void loadProfile(); });
   }
+  const setupBanner = document.getElementById('profileSetupNotice');
+  if (setupMode && setupBanner) setupBanner.hidden = false;
   document.getElementById('eAdd')?.addEventListener('click', () => { document.getElementById('eCareers').insertAdjacentHTML('beforeend', careerRow()); preview(); checkDirty(); });
   document.getElementById('eCareers')?.addEventListener('click', (event) => {
     const button = event.target.closest('button');
@@ -515,14 +536,14 @@ function installProfileEditor() {
     [...document.querySelectorAll('#eCareers .career-row')].map((row) => [row.querySelector('input').value.trim(), row.querySelector('select').value]).filter((career) => career[0]),
   ]);
   let baseline = null;
-  const markClean = () => { baseline = snapshot(); if (submitButton) submitButton.disabled = true; };
+  const markClean = () => { baseline = snapshot(); if (submitButton) submitButton.disabled = !setupMode; };
   const checkDirty = () => {
     if (baseline === null || !submitButton) return;
     const dirty = snapshot() !== baseline;
-    submitButton.disabled = !dirty;
+    submitButton.disabled = !dirty && !setupMode;
     if (dirty) { const saved = document.getElementById('eSaved'); if (saved && !saved.classList.contains('is-error')) saved.hidden = true; }
   };
-  if (submitButton) submitButton.disabled = true;
+  if (submitButton) submitButton.disabled = !setupMode;
   form.addEventListener('input', () => { validateDepartment(); preview(); checkDirty(); });
   form.addEventListener('change', checkDirty);
   document.getElementById('ePhoto')?.addEventListener('change', () => {
@@ -553,6 +574,12 @@ function installProfileEditor() {
     event.preventDefault();
     if (!validateDepartment()) return;
     const departmentValue = document.getElementById('eDept').value.trim();
+    if (setupMode && (!document.getElementById('eName').value.trim() || !departmentValue)) {
+      const helper = document.getElementById('eDeptError');
+      if (helper) { helper.hidden = false; helper.textContent = '이름과 학과를 입력해 주세요.'; }
+      document.getElementById('eDept').setAttribute('aria-invalid', 'true');
+      return;
+    }
     const saved = document.getElementById('eSaved');
     saved.hidden = true;
     saved.classList.remove('is-error');
@@ -563,6 +590,7 @@ function installProfileEditor() {
       careers: readCareers(),
       publicConsent: document.getElementById('eConsent').checked,
     };
+    if (setupMode) payload.completeSetup = true;
     if (admin) {
       payload.cohort = document.getElementById('eGen').value === '' ? null : Number(document.getElementById('eGen').value);
       payload.roleTitle = document.getElementById('eRole').value.trim();
@@ -585,6 +613,10 @@ function installProfileEditor() {
       markClean();
       saved.hidden = false;
       saved.textContent = '저장되었습니다.';
+      if (setupMode) {
+        const target = safeReturnPath(new URLSearchParams(location.search).get('next') || '/member');
+        window.location.assign(target);
+      }
     } catch (error) {
       saved.hidden = false;
       saved.textContent = error.message;

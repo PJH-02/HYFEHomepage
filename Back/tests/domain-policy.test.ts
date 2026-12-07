@@ -41,7 +41,7 @@ describe("board policy", () => {
   it("preserves access, storage, and attachment invariants", () => {
     expect(BOARD_POLICY.PUBLIC_REPORT).toMatchObject({ readRole: "VISITOR", createRole: "ADMIN", storage: "public", allowAttachments: true, indexable: true });
     expect(BOARD_POLICY.INTERVIEW_REVIEW).toMatchObject({ readRole: "INTERVIEW_REVIEWER", createRole: "INTERVIEW_REVIEWER", storage: "none", allowAttachments: false, copyProtection: true });
-    expect(BOARD_POLICY.MEMBER_NOTICE).toMatchObject({ readRole: "MEMBER", createRole: "MEMBER", storage: "none", allowAttachments: false, indexable: false });
+    expect(BOARD_POLICY.MEMBER_NOTICE).toMatchObject({ readRole: "MEMBER", createRole: "ADMIN", storage: "none", allowAttachments: false, indexable: false });
     expect(BOARD_POLICY.CASE_STUDY).toMatchObject({ readRole: "MEMBER", createRole: "MEMBER", storage: "private", allowAttachments: true, indexable: false });
     for (const type of ["TEAM_IB_OUTPUT", "TEAM_RESEARCH_OUTPUT", "TEAM_DERIVATIVES_OUTPUT", "TEAM_QUANT_OUTPUT"] as const) {
       expect(BOARD_POLICY[type]).toMatchObject({ readRole: "MEMBER", createRole: "MEMBER", storage: "private", allowAttachments: true, indexable: false });

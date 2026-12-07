@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (csrf) return csrf;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ ok: false, message: "회원 전용 페이지입니다. 로그인 후 이용해 주세요." }, { status: 401 });
-  if (!hasRoleAtLeast(user.role, "MEMBER")) return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
+  if (user.role !== "ADMIN") return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
   try {
     const post = await createPost({ actor: { id: user.id, role: user.role }, boardType: "MEMBER_NOTICE", payload: await request.json() });
     return NextResponse.json({ ok: true, post });
