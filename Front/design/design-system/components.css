@@ -220,26 +220,58 @@ html { scrollbar-color: var(--rule-strong) transparent; }
 }
 
 /* ---------- 7. Report Card (홈 최신 리포트 4개) ---------- */
-.report-grid { display: grid; gap: var(--sp-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.report-grid { display: grid; gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.report-grid[data-count="1"] { max-width: 720px; }
 .report-card {
-  position: relative; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5);
-  background: var(--paper); border: var(--bw) solid var(--c-border); border-radius: var(--r-md);
+  position: relative; display: flex; flex-direction: column; gap: var(--sp-3);
+  min-height: 224px; padding: var(--sp-6);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: var(--bw) solid rgba(10, 56, 102, 0.12);
+  border-top: 2px solid var(--hy-blue-deep);
+  border-radius: var(--r-md);
+  box-shadow: 0 2px 12px rgba(6, 31, 58, 0.04);
   transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 .report-card[hidden] { display: none; }
-.report-card:hover { transform: translateY(var(--lift)); box-shadow: var(--sh-2); border-color: var(--hy-blue-tint-2); }
+.report-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(6, 31, 58, 0.10);
+  border-color: rgba(14, 74, 132, 0.28);
+  border-top-color: var(--c-accent);
+}
 .report-card__top { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
 .report-card__term { font-family: var(--font-en); font-size: var(--fs-label); font-weight: var(--fw-semi); letter-spacing: 0.02em; color: var(--c-meta); }
-.report-card__company { font-size: var(--fs-small); font-weight: var(--fw-semi); color: var(--c-accent); }
-.report-card__title { font-size: var(--fs-h3); font-weight: var(--fw-bold); line-height: var(--lh-tight); }
+.report-card__company { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-semi); color: var(--c-accent); }
+.report-card__title {
+  margin: 0;
+  font-size: clamp(1.125rem, 1rem + 0.3vw, 1.25rem);
+  font-weight: var(--fw-bold);
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.report-grid[data-count="1"] .report-card__title { font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem); }
+.report-card:hover .report-card__title { color: var(--c-accent); }
 .report-card__title a { color: inherit; text-decoration: none; }
 .report-card__title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } /* 카드 전체 클릭 */
-.report-card__foot { margin-top: auto; padding-top: var(--sp-4); border-top: var(--bw) solid var(--c-border);
-  display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); font-size: var(--fs-small); color: var(--c-meta); }
+.report-card__foot {
+  margin-top: auto; padding-top: var(--sp-4);
+  border-top: var(--bw) solid rgba(10, 56, 102, 0.10);
+  display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3);
+  font-size: var(--fs-small); color: var(--c-meta);
+}
 .report-card__pdf { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--ctl-s); padding: 0 var(--sp-3);
   margin-right: calc(var(--sp-3) * -1); font-family: var(--font-en); font-weight: var(--fw-semi); font-size: var(--fs-label); letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--c-accent); text-decoration: none; border-radius: var(--r-sm); }
 .report-card__pdf:hover { background: var(--c-accent-soft); }
+.report-card__more {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  font-size: var(--fs-label); font-weight: var(--fw-semi); color: var(--c-accent);
+}
+.report-card__more .icon { width: 14px; height: 14px; transition: transform var(--dur-fast) var(--ease-out); }
+.report-card:hover .report-card__more .icon { transform: translateX(3px); }
 
 /* ---------- 8. Stat Number ----------
    data-count 값으로 카운트업. 스크립트가 없거나 실패해도 최종 숫자가 처음부터 보인다. */

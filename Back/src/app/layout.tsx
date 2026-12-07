@@ -4,8 +4,7 @@ import { headers } from "next/headers";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { getSessionUser } from "@/lib/auth/session";
 import { hasRoleAtLeast, type Role } from "@/lib/authorization/roles";
-import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath, safeReturnTo } from "@/lib/navigation/frontend-paths";
-import { redirect } from "next/navigation";
+import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
@@ -34,12 +33,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const detailContext = authoredDetailContext(rawPathname);
   const frontend = isFrontendPath(pathname);
   const user = await getSessionUser();
-  const queryString = requestHeaders.get("x-hyfe-search") ?? "";
-  if ((user as (typeof user & { needsProfileSetup?: boolean }) | null)?.needsProfileSetup
-    && pathname !== "/member/edit" && !["/login", "/signup", "/find-id", "/find-password", "/reset-password"].includes(pathname)) {
-    const next = safeReturnTo(`${rawPathname}${queryString ? `?${queryString}` : ""}`, "/member");
-    redirect(`/member/edit?setup=1&next=${encodeURIComponent(next)}`);
-  }
   const requiredRole = detailContext?.requiredRole ?? REQUIRED_ROUTE_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
   const denied = Boolean(requiredRole && user && !hasRoleAtLeast(user.role, requiredRole));
   const routeClass = frontend ? bodyClassForPath(pathname, user?.role, denied) : "";
