@@ -22,6 +22,7 @@ const REQUIRED_ROLE: Record<string, Role> = {
   "/lounge/interviews": "MEMBER",
   "/lounge/notices": "MEMBER",
   "/admin": "ADMIN",
+  "/admin/profiles": "ADMIN",
 };
 
 const INTERVIEW_DENIED_TITLE = "면접 후기 이용 권한이 필요합니다";
@@ -115,9 +116,10 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
           }
         }
       }
-      if (articleContent && element.name === "section" && ((pathname === "/reports" && label === "리포트 목록") || (pathname === "/lounge/interviews" && label === "면접 후기 목록") || (pathname === "/lounge/case-study" && label === "Case Study") || (pathname === "/lounge" && label === "일정표") || (pathname === "/lounge/notices" && label === "일정표" && rawPathname.startsWith("/lounge/notices")))) {
+      if (articleContent && element.name === "section" && ((pathname === "/reports" && label === "리포트 목록") || (pathname === "/lounge/interviews" && label === "면접 후기 목록") || (pathname === "/lounge/case-study" && label === "Case Study") || (pathname === "/lounge" && label === "일정표") || (pathname === "/lounge/notices" && label === "일정표" && rawPathname.startsWith("/lounge/notices")) || (pathname === "/admin/profiles" && element.attribs.id === "editBody"))) {
         return <><div hidden inert aria-hidden="true">{domToReact(element.children ?? [])}</div>{articleContent}</>;
       }
+      if (pathname === "/admin/profiles" && element.name === "h1" && element.attribs.id === "editTitle") return <h1 id="editTitle" className={element.attribs.class} tabIndex={-1}>Member Profiles</h1>;
       if ((pathname === "/lounge/notices" || detailContext?.label === "공지") && element.name === "h1" && element.attribs.id === "schPageTitle") return <h1 id="schPageTitle" className={element.attribs.class} tabIndex={-1}>공지</h1>;
       if (pathname === "/lounge/notices" && element.name === "a") {
         if (element.attribs.href === "/lounge/notices") element.attribs["aria-current"] = "page";
