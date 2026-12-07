@@ -61,6 +61,24 @@ function installLiveAdapters() {
       }
     });
   }
+  const prefetched = new Set();
+  const prefetchLink = (event) => {
+    const link = event.target?.closest?.('a[href]');
+    if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+    const raw = link.getAttribute('href') || '';
+    if (!raw.startsWith('/') || raw.startsWith('//') || raw === '/logout' || raw.startsWith('/api/')) return;
+    try {
+      const url = new URL(raw, location.origin);
+      if (url.origin !== location.origin || url.pathname === location.pathname || prefetched.has(url.pathname + url.search)) return;
+      prefetched.add(url.pathname + url.search);
+      const hint = document.createElement('link');
+      hint.rel = 'prefetch';
+      hint.href = url.pathname + url.search;
+      document.head.append(hint);
+    } catch {}
+  };
+  document.addEventListener('pointerenter', prefetchLink, true);
+  document.addEventListener('focusin', prefetchLink, true);
   if (bootstrap.accessDenied) {
     const gate = document.getElementById('pageGate');
     if (gate) {
@@ -170,6 +188,11 @@ function installLiveAdapters() {
         if (keepChecked) localStorage.setItem('hyfe_keep_session', '1');
         else localStorage.removeItem('hyfe_keep_session');
       } catch {}
+      if (result.user?.role === 'ADMIN') {
+        markInternalNav();
+        location.assign('/admin');
+        return;
+      }
       if (result.user?.needsProfileSetup === true) {
         const rawNext = new URLSearchParams(location.search).get('next') || '/member';
         const safeNext = safeReturnPath(rawNext);

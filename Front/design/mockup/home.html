@@ -1055,6 +1055,7 @@
   body.is-adminpage #adminPage { display: block; }
   body.is-adminpage #page { display: none !important; }
   body:not(.is-admin) .admin-only { display: none; }
+  body.is-admin .non-admin-only { display: none !important; }
   #pendingN { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: var(--hy-orange); color: var(--ink); font-size: 11px; }
   .ap-head { display: flex; justify-content: space-between; align-items: end; gap: var(--sp-4); margin-bottom: var(--sp-5); }
   .ap-title { font-size: var(--fs-h2); font-weight: var(--fw-bold); }
@@ -1211,7 +1212,7 @@
 <div class="top">
   <div class="member-bar">
     <div class="container member-bar__inner">
-      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요! · <a href="/member/edit" class="me-link">내 정보 수정</a><span class="admin-only"> · <a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a> · <a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
+      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요!<span class="non-admin-only"> · <a href="/member/edit" class="me-link">내 정보 수정</a></span><span class="admin-only"> · <a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a> · <a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
       <ul class="member-bar__links">
         <li><a href="/lounge/schedule"><svg class="icon"><use href="#i-board"/></svg>일정표</a></li>
         <li><a href="/lounge/notices"><svg class="icon"><use href="#i-board"/></svg>공지</a></li>
