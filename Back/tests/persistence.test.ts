@@ -69,6 +69,53 @@ describe("ordered SQL migrations", () => {
     }
   });
 
+  it("backfills only explicit Korean entry-year suffixes and leaves ambiguous department values intact", async () => {
+    const db = await openDatabase();
+    try {
+      const { transaction } = createHarness(db);
+      await runMigrations(transaction, loadMigrations(), { advisoryLock: false });
+      await db.query("INSERT INTO member_profiles(id,name,department,created_at,updated_at) VALUES ('legacy-2024','Legacy A','경영학부 2024학번','now','now'),('legacy-24','Legacy B','응용 수학 학부 24학번','now','now'),('legacy-ambiguous','Legacy C','공학부 2055학번','now','now')");
+      const migration = loadMigrations().find((item) => item.version === "0005_member_student_year");
+      expect(migration).toBeDefined();
+      await db.exec(migration!.sql);
+      const rows = await db.query("SELECT id,department,student_year FROM member_profiles WHERE id LIKE 'legacy-%' ORDER BY id");
+      expect(rows.rows).toEqual([
+        { id: "legacy-2024", department: "경영학부", student_year: 2024 },
+        { id: "legacy-24", department: "응용 수학 학부", student_year: 2024 },
+        { id: "legacy-ambiguous", department: "공학부 2055학번", student_year: null },
+      ]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("adds only the requested 2026 award facts and leaves unrelated history intact on rerun", async () => {
+    const db = await openDatabase();
+    try {
+      const { transaction } = createHarness(db);
+      await runMigrations(transaction, loadMigrations().filter((item) => item.version !== "0006_2026_award_history"), { advisoryLock: false });
+      await db.query("INSERT INTO history_events(id,year,content,created_at,updated_at) VALUES('unrelated-2026',2026,'Existing user history','now','now'),('legacy-2007',2007,'한양금융공학회 설립 — 파생상품에 대한 관심을 학내의 깊이 있는 학습으로','now','now'),('unrelated-2007',2007,'Existing 2007 history entry','now','now')");
+      const migration = loadMigrations().find((item) => item.version === "0006_2026_award_history");
+      expect(migration).toBeDefined();
+      await db.exec(migration!.sql);
+      await db.exec(migration!.sql);
+      const rows = await db.query("SELECT id,content FROM history_events WHERE year=2026 ORDER BY id");
+      expect(rows.rows).toEqual([
+        { id: "history-2026-hasfca-h1", content: "HASFCA 연합세션(리서치팀) 초대 우승" },
+        { id: "history-2026-hasfca-h2", content: "HASFCA 연합세션(리서치팀) 2회 우승" },
+        { id: "history-2026-hiffy-h2", content: "HIFFY 연합세션 초대 우승" },
+        { id: "unrelated-2026", content: "Existing user history" },
+      ]);
+      const history2007 = await db.query("SELECT id,content FROM history_events WHERE year=2007 ORDER BY id");
+      expect(history2007.rows).toEqual([
+        { id: "legacy-2007", content: "한양금융공학회 설립 — 파생상품에 대한 관심을 학내의 깊이 있는 학습으로 이어 가기 위해 세워졌습니다." },
+        { id: "unrelated-2007", content: "Existing 2007 history entry" },
+      ]);
+    } finally {
+      await db.close();
+    }
+  });
+
   it("rolls back a failing migration without recording it", async () => {
     const db = await openDatabase();
     try {

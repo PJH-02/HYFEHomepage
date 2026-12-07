@@ -13,6 +13,7 @@ type ProfileRow = {
   cohort: number | null;
   team: "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | null;
   department: string | null;
+  studentYear: number | null;
   careers: Array<{ org: string; type: "intern" | "full" }> | null;
   roleTitle: string | null;
   isExecutive: boolean;
@@ -24,7 +25,7 @@ type ProfileRow = {
 export default async function AdminProfilesPage() {
   await requireRole("ADMIN");
   const profiles = await query<ProfileRow>(
-    `SELECT id, user_id AS "userId", name, cohort, team, department, careers,
+    `SELECT id, user_id AS "userId", name, cohort, team, department, student_year AS "studentYear", careers,
       role_title AS "roleTitle", is_executive AS "isExecutive", executive_cohort AS "executiveCohort", sort_order AS "sortOrder",
       public_consent_at AS "publicConsentAt"
      FROM member_profiles WHERE deleted_at IS NULL
