@@ -29,16 +29,16 @@ export type AdminMemberEntry = {
   publicConsentAt: string | null;
 };
 
+export type ExecutiveEntry = { cohort: number; role: string };
+
 type Draft = {
   name: string;
   cohort: number | null;
-  executiveCohort: number | null;
   team: Team | null;
   department: string;
   studentYear: number | null;
   careers: Career[];
-  roleTitle: string;
-  isExecutive: boolean;
+  executiveEntries: ExecutiveEntry[];
   sortOrder: number;
   publicConsent: boolean;
 };
@@ -70,31 +70,53 @@ const koreanCurrentYear = Number(
   new Intl.DateTimeFormat("en", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()),
 );
 
+function parseExecutiveEntries(roleTitle: string | null, fallbackCohort: number | null): ExecutiveEntry[] {
+  const raw = (roleTitle ?? "").trim();
+  if (!raw) return [];
+  const entries: ExecutiveEntry[] = [];
+  for (const part of raw.split(",")) {
+    const token = part.trim();
+    if (!token) continue;
+    const match = token.match(/^(\d{1,2})기\s+(.+)$/);
+    if (match) {
+      entries.push({ cohort: Number(match[1]), role: match[2].trim() });
+    } else if (fallbackCohort != null) {
+      entries.push({ cohort: fallbackCohort, role: token });
+    }
+  }
+  return entries;
+}
+
+function formatExecutiveEntries(entries: ExecutiveEntry[]): string {
+  return [...entries]
+    .sort((a, b) => a.cohort - b.cohort || a.role.localeCompare(b.role, "ko"))
+    .map((entry) => `${entry.cohort}기 ${entry.role}`)
+    .join(", ")
+    .slice(0, 120);
+}
+
 const blankDraft = (): Draft => ({
   name: "",
   cohort: null,
-  executiveCohort: null,
   team: null,
   department: "",
   studentYear: null,
   careers: [],
-  roleTitle: "",
-  isExecutive: false,
+  executiveEntries: [],
   sortOrder: 0,
   publicConsent: false,
 });
 
 function toDraft(member: AdminMemberEntry): Draft {
+  const entries = parseExecutiveEntries(member.roleTitle, member.executiveCohort ?? member.cohort);
   return {
     name: member.name,
     cohort: member.cohort,
-    executiveCohort: member.executiveCohort,
     team: member.team,
     department: member.department ?? "",
     studentYear: member.studentYear ?? null,
     careers: Array.isArray(member.careers) ? member.careers : [],
-    roleTitle: member.roleTitle ?? "",
-    isExecutive: member.isExecutive,
+    executiveEntries: entries,
     sortOrder: member.sortOrder,
     publicConsent: Boolean(member.publicConsentAt),
   };
@@ -129,6 +151,7 @@ export function AdminProfileManager({
   const [members, setMembers] = useState<AdminMemberEntry[]>(initialMembers);
   const [selectedKey, setSelectedKey] = useState<string | null>(initialTarget?.key ?? null);
   const [draft, setDraft] = useState<Draft>(() => (initialTarget ? toDraft(initialTarget) : blankDraft()));
+  const [execCohortInput, setExecCohortInput] = useState<string>(String(initialTarget?.executiveCohort ?? initialTarget?.cohort ?? 39));
   const [roleDraft, setRoleDraft] = useState<UserRole>(initialTarget?.role ?? "MEMBER");
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(initialTarget?.photoUrl ?? null);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -262,6 +285,7 @@ export function AdminProfileManager({
       if (next) {
         setSelectedKey(next.key);
         setDraft(toDraft(next));
+        setExecCohortInput(String(next.executiveCohort ?? next.cohort ?? 39));
         setRoleDraft(next.role ?? "MEMBER");
         setExistingPhotoUrl(next.photoUrl);
       }
@@ -272,6 +296,7 @@ export function AdminProfileManager({
   const selectMember = (member: AdminMemberEntry) => {
     setSelectedKey(member.key);
     setDraft(toDraft(member));
+    setExecCohortInput(String(member.executiveCohort ?? member.cohort ?? 39));
     setRoleDraft(member.role ?? "MEMBER");
     setExistingPhotoUrl(member.photoUrl);
     setPhoto(null);
@@ -284,6 +309,7 @@ export function AdminProfileManager({
   const startNew = () => {
     setSelectedKey(null);
     setDraft(blankDraft());
+    setExecCohortInput("39");
     setRoleDraft("MEMBER");
     setExistingPhotoUrl(null);
     setPhoto(null);
@@ -336,17 +362,22 @@ export function AdminProfileManager({
     try {
       const profileId = selectedMember?.profileId ?? null;
       const endpoint = profileId ? `/api/admin/profiles/${encodeURIComponent(profileId)}` : "/api/admin/profiles";
+      const executiveCohort = draft.executiveEntries.length
+        ? Math.max(...draft.executiveEntries.map((entry) => entry.cohort))
+        : null;
+      const roleTitle = formatExecutiveEntries(draft.executiveEntries);
+      const isExecutive = draft.executiveEntries.length > 0;
       const payload = {
         ...(profileId || !selectedMember?.userId ? {} : { userId: selectedMember.userId }),
         name: draft.name.trim(),
         cohort: draft.cohort,
-        executiveCohort: draft.executiveCohort,
+        executiveCohort,
         team: draft.team,
         department: draft.department.trim(),
         studentYear: draft.studentYear,
         careers: draft.careers.filter((career) => career.org.trim()).map((career) => ({ org: career.org.trim(), type: career.type })),
-        roleTitle: draft.roleTitle.trim(),
-        isExecutive: draft.isExecutive,
+        roleTitle,
+        isExecutive,
         sortOrder: draft.sortOrder,
         publicConsent: draft.publicConsent,
       };
@@ -431,7 +462,18 @@ export function AdminProfileManager({
   const deptLabel = [draft.department.trim(), draft.studentYear ? `${String(draft.studentYear).slice(-2)}학번` : ""]
     .filter(Boolean)
     .join(" · ");
-  const roleLabel = draft.roleTitle.trim() || (draft.team ? TEAM_SHORT[draft.team] : "");
+  const roleSummary = formatExecutiveEntries(draft.executiveEntries);
+  const roleLabel = roleSummary || (draft.team ? TEAM_SHORT[draft.team] : "");
+  const activeExecCohort = Number(execCohortInput);
+  const hasValidExecCohort = Number.isInteger(activeExecCohort) && activeExecCohort >= 0 && activeExecCohort <= 99;
+  const toggleExecutiveEntry = (roleName: string) => {
+    if (!hasValidExecCohort) return;
+    const exists = draft.executiveEntries.some((entry) => entry.cohort === activeExecCohort && entry.role === roleName);
+    const next = exists
+      ? draft.executiveEntries.filter((entry) => !(entry.cohort === activeExecCohort && entry.role === roleName))
+      : [...draft.executiveEntries, { cohort: activeExecCohort, role: roleName }];
+    updateDraft("executiveEntries", next);
+  };
 
   return (
     <section className="block" aria-label="관리자 학회원 정보 수정">
@@ -726,20 +768,78 @@ export function AdminProfileManager({
               </div>
             </div>
             <div className="field">
-              <span className="field__label">직무</span>
-              <div className={styles.rolePills} role="group" aria-label="직무 선택">
-                {EXECUTIVE_ROLES.map((roleName) => (
-                  <button
-                    key={roleName}
-                    type="button"
-                    className={styles.teamPill}
-                    aria-pressed={draft.roleTitle === roleName}
-                    onClick={() => updateDraft("roleTitle", draft.roleTitle === roleName ? "" : roleName)}
-                  >
-                    {roleName}
-                  </button>
-                ))}
+              <label className="field__label" htmlFor="apSortOrder">표시 순서</label>
+              <div className="field__wrap">
+                <input
+                  className="field__control"
+                  type="number"
+                  id="apSortOrder"
+                  value={draft.sortOrder}
+                  onChange={(event) => updateDraft("sortOrder", Number(event.target.value) || 0)}
+                />
               </div>
+            </div>
+          </div>
+
+          <div className="edit__row">
+            <div className="field">
+              <span className="field__label">임원 여부</span>
+              <div className={styles.execRow}>
+                <label className={styles.execCohortWrap}>
+                  <input
+                    type="number"
+                    aria-label="임원 활동 기수"
+                    className={styles.execCohortInput}
+                    min={0}
+                    max={99}
+                    value={execCohortInput}
+                    onChange={(event) => setExecCohortInput(event.target.value)}
+                  />
+                  <span>기</span>
+                </label>
+                <div className={styles.rolePills} role="group" aria-label="임원 여부 직무 선택">
+                  {EXECUTIVE_ROLES.map((roleName) => {
+                    const selected = hasValidExecCohort
+                      && draft.executiveEntries.some((entry) => entry.cohort === activeExecCohort && entry.role === roleName);
+                    return (
+                      <button
+                        key={roleName}
+                        type="button"
+                        className={styles.teamPill}
+                        aria-pressed={selected}
+                        disabled={!hasValidExecCohort}
+                        onClick={() => toggleExecutiveEntry(roleName)}
+                      >
+                        {roleName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {draft.executiveEntries.length ? (
+                <div className={styles.execChips}>
+                  {[...draft.executiveEntries]
+                    .sort((a, b) => a.cohort - b.cohort || a.role.localeCompare(b.role, "ko"))
+                    .map((entry) => (
+                      <button
+                        key={`${entry.cohort}-${entry.role}`}
+                        type="button"
+                        className={styles.execChip}
+                        aria-label={`${entry.cohort}기 ${entry.role} 삭제`}
+                        onClick={() =>
+                          updateDraft(
+                            "executiveEntries",
+                            draft.executiveEntries.filter((item) => !(item.cohort === entry.cohort && item.role === entry.role)),
+                          )
+                        }
+                      >
+                        {entry.cohort}기 {entry.role} ×
+                      </button>
+                    ))}
+                </div>
+              ) : (
+                <p className={styles.execNone}>선택된 임원 이력이 없습니다 (일반 학회원).</p>
+              )}
             </div>
           </div>
 
@@ -773,35 +873,6 @@ export function AdminProfileManager({
                     </option>
                   ))}
                 </select>
-              </div>
-            </div>
-          </div>
-
-          <div className="edit__row edit__row--2">
-            <div className="field">
-              <label className="field__label" htmlFor="apExecCohort">임원 활동 기수</label>
-              <div className="field__wrap">
-                <input
-                  className="field__control"
-                  type="number"
-                  id="apExecCohort"
-                  min={0}
-                  max={99}
-                  value={draft.executiveCohort ?? ""}
-                  onChange={(event) => updateDraft("executiveCohort", event.target.value === "" ? null : Number(event.target.value))}
-                />
-              </div>
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor="apSortOrder">표시 순서</label>
-              <div className="field__wrap">
-                <input
-                  className="field__control"
-                  type="number"
-                  id="apSortOrder"
-                  value={draft.sortOrder}
-                  onChange={(event) => updateDraft("sortOrder", Number(event.target.value) || 0)}
-                />
               </div>
             </div>
           </div>
@@ -862,19 +933,6 @@ export function AdminProfileManager({
           </fieldset>
 
           <div className={styles.checks}>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.isExecutive}
-                onChange={(event) => updateDraft("isExecutive", event.target.checked)}
-              />
-              <span className="check__box">
-                <svg viewBox="0 0 16 16">
-                  <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
-                </svg>
-              </span>
-              임원진으로 표시
-            </label>
             <label className="check">
               <input
                 type="checkbox"
