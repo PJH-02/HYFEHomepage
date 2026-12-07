@@ -4,12 +4,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./AdminProfileManager.module.css";
 
-type Career = { org: string; type: "intern" | "full" };
-type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH";
+export type Career = { org: string; type: "intern" | "full" };
+export type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH";
+export type UserRole = "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN";
 
-export type AdminProfileItem = {
-  id: string;
+export type AdminMemberEntry = {
+  key: string;
   userId: string | null;
+  loginId: string | null;
+  role: UserRole | null;
+  rejectedAt: string | null;
+  profileId: string | null;
   name: string;
   cohort: number | null;
   team: Team | null;
@@ -24,15 +29,25 @@ export type AdminProfileItem = {
   publicConsentAt: string | null;
 };
 
-type Draft = Omit<AdminProfileItem, "id" | "userId" | "publicConsentAt" | "photoUrl"> & {
+type Draft = {
+  name: string;
+  cohort: number | null;
+  executiveCohort: number | null;
+  team: Team | null;
+  department: string;
+  studentYear: number | null;
+  careers: Career[];
+  roleTitle: string;
+  isExecutive: boolean;
+  sortOrder: number;
   publicConsent: boolean;
 };
 
-const TEAM_OPTIONS: Array<{ value: Team; label: string }> = [
-  { value: "DERIVATIVES", label: "Derivatives (파생)" },
-  { value: "QUANT", label: "Quant (퀀트)" },
-  { value: "IBD", label: "IBD" },
-  { value: "RESEARCH", label: "Research (리서치)" },
+const TEAM_OPTIONS: Array<{ value: Team; label: string; short: string; color: string }> = [
+  { value: "DERIVATIVES", label: "Derivatives (파생)", short: "Derivatives", color: "#0E4A84" },
+  { value: "QUANT", label: "Quant (퀀트)", short: "Quant", color: "#1F7A6B" },
+  { value: "IBD", label: "IBD", short: "IBD", color: "#B4661F" },
+  { value: "RESEARCH", label: "Research (리서치)", short: "Research", color: "#8E3B52" },
 ];
 
 const TEAM_SHORT: Record<Team, string> = {
@@ -40,6 +55,13 @@ const TEAM_SHORT: Record<Team, string> = {
   QUANT: "퀀트",
   IBD: "IBD",
   RESEARCH: "리서치",
+};
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  PENDING_USER: "승인 대기",
+  MEMBER: "일반회원",
+  INTERVIEW_REVIEWER: "면접 후기 허가",
+  ADMIN: "관리자",
 };
 
 const koreanCurrentYear = Number(
@@ -60,19 +82,19 @@ const blankDraft = (): Draft => ({
   publicConsent: false,
 });
 
-function toDraft(profile: AdminProfileItem): Draft {
+function toDraft(member: AdminMemberEntry): Draft {
   return {
-    name: profile.name,
-    cohort: profile.cohort,
-    executiveCohort: profile.executiveCohort,
-    team: profile.team,
-    department: profile.department ?? "",
-    studentYear: profile.studentYear ?? null,
-    careers: Array.isArray(profile.careers) ? profile.careers : [],
-    roleTitle: profile.roleTitle ?? "",
-    isExecutive: profile.isExecutive,
-    sortOrder: profile.sortOrder,
-    publicConsent: Boolean(profile.publicConsentAt),
+    name: member.name,
+    cohort: member.cohort,
+    executiveCohort: member.executiveCohort,
+    team: member.team,
+    department: member.department ?? "",
+    studentYear: member.studentYear ?? null,
+    careers: Array.isArray(member.careers) ? member.careers : [],
+    roleTitle: member.roleTitle ?? "",
+    isExecutive: member.isExecutive,
+    sortOrder: member.sortOrder,
+    publicConsent: Boolean(member.publicConsentAt),
   };
 }
 
@@ -85,28 +107,43 @@ async function responseData(response: Response): Promise<Record<string, unknown>
 }
 
 export function AdminProfileManager({
-  initialProfiles,
+  initialMembers,
   initialSelectedId,
+  actorId,
 }: {
-  initialProfiles: AdminProfileItem[];
+  initialMembers: AdminMemberEntry[];
   initialSelectedId?: string | null;
+  actorId: string;
 }) {
   const initialTarget = useMemo(() => {
     if (initialSelectedId) {
-      return initialProfiles.find((item) => item.id === initialSelectedId) ?? null;
+      return (
+        initialMembers.find((item) => item.profileId === initialSelectedId || item.userId === initialSelectedId) ?? null
+      );
     }
-    return initialProfiles[0] ?? null;
-  }, [initialProfiles, initialSelectedId]);
+    return initialMembers[0] ?? null;
+  }, [initialMembers, initialSelectedId]);
 
-  const [profiles, setProfiles] = useState<AdminProfileItem[]>(initialProfiles);
-  const [selectedId, setSelectedId] = useState<string | null>(initialTarget?.id ?? null);
+  const [members, setMembers] = useState<AdminMemberEntry[]>(initialMembers);
+  const [selectedKey, setSelectedKey] = useState<string | null>(initialTarget?.key ?? null);
   const [draft, setDraft] = useState<Draft>(() => (initialTarget ? toDraft(initialTarget) : blankDraft()));
+  const [roleDraft, setRoleDraft] = useState<UserRole>(initialTarget?.role ?? "MEMBER");
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(initialTarget?.photoUrl ?? null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string>("");
+  const [cohortFilter, setCohortFilter] = useState<string>("ALL");
+  const [teamFilter, setTeamFilter] = useState<string>("ALL");
+  const [query, setQuery] = useState<string>("");
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [roleMessage, setRoleMessage] = useState("");
+  const [roleError, setRoleError] = useState(false);
   const [pending, setPending] = useState(false);
+
+  const selectedMember = useMemo(
+    () => (selectedKey ? members.find((item) => item.key === selectedKey) ?? null : null),
+    [members, selectedKey],
+  );
 
   useEffect(() => {
     if (!photo) {
@@ -118,41 +155,173 @@ export function AdminProfileManager({
     return () => URL.revokeObjectURL(url);
   }, [photo]);
 
-  const reload = async () => {
-    const data = await responseData(await fetch("/api/admin/profiles", { cache: "no-store" }));
-    setProfiles(Array.isArray(data.profiles) ? (data.profiles as AdminProfileItem[]) : []);
+  const cohortOptions = useMemo(() => {
+    const set = new Set<number>();
+    let hasMissing = false;
+    members.forEach((member) => {
+      if (member.cohort == null) hasMissing = true;
+      else set.add(member.cohort);
+    });
+    return { cohorts: [...set].sort((a, b) => b - a), hasMissing };
+  }, [members]);
+
+  const filteredMembers = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    return members.filter((member) => {
+      if (cohortFilter === "NONE" && member.cohort !== null) return false;
+      if (cohortFilter !== "ALL" && cohortFilter !== "NONE" && String(member.cohort ?? "") !== cohortFilter) return false;
+      if (teamFilter === "NONE" && member.team !== null) return false;
+      if (teamFilter !== "ALL" && teamFilter !== "NONE" && member.team !== teamFilter) return false;
+      if (needle) {
+        const hay = `${member.name} ${member.loginId ?? ""} ${member.roleTitle ?? ""} ${member.department ?? ""}`.toLocaleLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [members, cohortFilter, teamFilter, query]);
+
+  const reloadMembers = async (preferKey?: string | null) => {
+    const [profilesRes, usersRes] = await Promise.all([
+      responseData(await fetch("/api/admin/profiles", { cache: "no-store" })),
+      responseData(await fetch("/api/admin/users", { cache: "no-store" })),
+    ]);
+    const rawProfiles = Array.isArray(profilesRes.profiles) ? (profilesRes.profiles as Array<Record<string, unknown>>) : [];
+    const rawUsers = Array.isArray(usersRes.users) ? (usersRes.users as Array<Record<string, unknown>>) : [];
+
+    const profileByUserId = new Map<string, Record<string, unknown>>();
+    const standaloneProfiles: AdminMemberEntry[] = [];
+
+    for (const p of rawProfiles) {
+      const uid = typeof p.userId === "string" ? p.userId : null;
+      if (uid) {
+        profileByUserId.set(uid, p);
+      } else {
+        standaloneProfiles.push({
+          key: `profile:${String(p.id)}`,
+          userId: null,
+          loginId: null,
+          role: null,
+          rejectedAt: null,
+          profileId: String(p.id),
+          name: String(p.name ?? ""),
+          cohort: typeof p.cohort === "number" ? p.cohort : null,
+          team: (p.team as Team | null) ?? null,
+          department: typeof p.department === "string" ? p.department : null,
+          studentYear: typeof p.studentYear === "number" ? p.studentYear : null,
+          careers: Array.isArray(p.careers) ? (p.careers as Career[]) : [],
+          roleTitle: typeof p.roleTitle === "string" ? p.roleTitle : null,
+          isExecutive: Boolean(p.isExecutive),
+          executiveCohort: typeof p.executiveCohort === "number" ? p.executiveCohort : null,
+          sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : 0,
+          photoUrl: typeof p.photoUrl === "string" ? p.photoUrl : null,
+          publicConsentAt: typeof p.publicConsentAt === "string" ? p.publicConsentAt : null,
+        });
+      }
+    }
+
+    const merged: AdminMemberEntry[] = rawUsers.map((u) => {
+      const uid = String(u.id);
+      const p = profileByUserId.get(uid);
+      return {
+        key: `user:${uid}`,
+        userId: uid,
+        loginId: typeof u.loginId === "string" ? u.loginId : null,
+        role: (u.role as UserRole) ?? "MEMBER",
+        rejectedAt: typeof u.rejectedAt === "string" ? u.rejectedAt : null,
+        profileId: p ? String(p.id) : null,
+        name: String(p?.name ?? u.name ?? ""),
+        cohort: typeof p?.cohort === "number" ? p.cohort : typeof u.cohort === "number" ? u.cohort : null,
+        team: ((p?.team ?? u.team) as Team | null) ?? null,
+        department: typeof p?.department === "string" ? p.department : null,
+        studentYear: typeof p?.studentYear === "number" ? p.studentYear : null,
+        careers: Array.isArray(p?.careers) ? (p.careers as Career[]) : [],
+        roleTitle: typeof p?.roleTitle === "string" ? p.roleTitle : null,
+        isExecutive: Boolean(p?.isExecutive),
+        executiveCohort: typeof p?.executiveCohort === "number" ? p.executiveCohort : null,
+        sortOrder: typeof p?.sortOrder === "number" ? p.sortOrder : 0,
+        photoUrl: typeof p?.photoUrl === "string" ? p.photoUrl : null,
+        publicConsentAt: typeof p?.publicConsentAt === "string" ? p.publicConsentAt : null,
+      };
+    });
+
+    const combined = [...merged, ...standaloneProfiles].sort((a, b) => {
+      const ca = a.cohort ?? -1;
+      const cb = b.cohort ?? -1;
+      if (ca !== cb) return cb - ca;
+      if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      return a.name.localeCompare(b.name, "ko");
+    });
+
+    setMembers(combined);
+    if (preferKey) {
+      const next = combined.find((item) => item.key === preferKey || item.profileId === preferKey);
+      if (next) {
+        setSelectedKey(next.key);
+        setDraft(toDraft(next));
+        setRoleDraft(next.role ?? "MEMBER");
+        setExistingPhotoUrl(next.photoUrl);
+      }
+    }
+    return combined;
   };
 
-  const selectProfile = async (id: string) => {
+  const selectMember = (member: AdminMemberEntry) => {
+    setSelectedKey(member.key);
+    setDraft(toDraft(member));
+    setRoleDraft(member.role ?? "MEMBER");
+    setExistingPhotoUrl(member.photoUrl);
+    setPhoto(null);
     setMessage("");
     setIsError(false);
-    setPending(true);
-    try {
-      const data = await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(id)}`, { cache: "no-store" }));
-      const profile = data.profile as AdminProfileItem;
-      setSelectedId(profile.id);
-      setDraft(toDraft(profile));
-      setExistingPhotoUrl(profile.photoUrl ?? null);
-      setPhoto(null);
-    } catch (error) {
-      setIsError(true);
-      setMessage((error as Error).message);
-    } finally {
-      setPending(false);
-    }
+    setRoleMessage("");
+    setRoleError(false);
   };
 
   const startNew = () => {
-    setSelectedId(null);
+    setSelectedKey(null);
     setDraft(blankDraft());
+    setRoleDraft("MEMBER");
     setExistingPhotoUrl(null);
     setPhoto(null);
     setMessage("");
     setIsError(false);
+    setRoleMessage("");
+    setRoleError(false);
   };
 
   const updateDraft = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
+  };
+
+  const applyRole = async () => {
+    if (!selectedMember?.userId || !selectedMember.role || roleDraft === selectedMember.role) return;
+    if (roleDraft === "ADMIN" || selectedMember.role === "ADMIN") {
+      const confirmMsg =
+        roleDraft === "ADMIN"
+          ? `${selectedMember.name} (${selectedMember.loginId ?? ""})에게 관리자 권한을 부여할까요?`
+          : `${selectedMember.name}의 관리자 권한을 해제할까요?`;
+      if (!window.confirm(confirmMsg)) return;
+    }
+    setPending(true);
+    setRoleMessage("");
+    setRoleError(false);
+    try {
+      await responseData(
+        await fetch(`/api/admin/users/${encodeURIComponent(selectedMember.userId)}/role`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ role: roleDraft }),
+        }),
+      );
+      await reloadMembers(selectedMember.key);
+      setRoleMessage("권한을 변경했습니다.");
+    } catch (error) {
+      setRoleError(true);
+      setRoleMessage((error as Error).message);
+    } finally {
+      setPending(false);
+    }
   };
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -161,28 +330,30 @@ export function AdminProfileManager({
     setMessage("");
     setIsError(false);
     try {
-      const endpoint = selectedId ? `/api/admin/profiles/${encodeURIComponent(selectedId)}` : "/api/admin/profiles";
+      const profileId = selectedMember?.profileId ?? null;
+      const endpoint = profileId ? `/api/admin/profiles/${encodeURIComponent(profileId)}` : "/api/admin/profiles";
       const payload = {
+        ...(profileId || !selectedMember?.userId ? {} : { userId: selectedMember.userId }),
         name: draft.name.trim(),
         cohort: draft.cohort,
         executiveCohort: draft.executiveCohort,
         team: draft.team,
-        department: (draft.department ?? "").trim(),
+        department: draft.department.trim(),
         studentYear: draft.studentYear,
         careers: draft.careers.filter((career) => career.org.trim()).map((career) => ({ org: career.org.trim(), type: career.type })),
-        roleTitle: (draft.roleTitle ?? "").trim(),
+        roleTitle: draft.roleTitle.trim(),
         isExecutive: draft.isExecutive,
         sortOrder: draft.sortOrder,
         publicConsent: draft.publicConsent,
       };
       const data = await responseData(
         await fetch(endpoint, {
-          method: selectedId ? "PATCH" : "POST",
+          method: profileId ? "PATCH" : "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(payload),
         }),
       );
-      const savedId = selectedId ?? (typeof data.id === "string" ? data.id : "");
+      const savedId = profileId ?? (typeof data.id === "string" ? data.id : "");
       if (!savedId) throw new Error("프로필은 저장됐지만 ID를 받지 못했습니다.");
       if (photo) {
         const form = new FormData();
@@ -190,12 +361,12 @@ export function AdminProfileManager({
         try {
           await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(savedId)}/photo`, { method: "POST", body: form }));
         } catch (error) {
-          await reload();
+          await reloadMembers(selectedMember?.key ?? `profile:${savedId}`);
           throw new Error(`프로필은 저장됐지만 사진 업로드에 실패했습니다: ${(error as Error).message}`);
         }
       }
-      await reload();
-      await selectProfile(savedId);
+      setPhoto(null);
+      await reloadMembers(selectedMember?.key ?? `profile:${savedId}`);
       setIsError(false);
       setMessage("저장되었습니다.");
     } catch (error) {
@@ -207,15 +378,20 @@ export function AdminProfileManager({
   };
 
   const removeProfile = async () => {
-    if (!selectedId) return;
-    if (!window.confirm(`"${draft.name || "선택한"}" 프로필을 삭제할까요?`)) return;
+    const profileId = selectedMember?.profileId;
+    if (!profileId) return;
+    if (!window.confirm(`"${draft.name || "선택한"}" 공개 프로필을 삭제할까요?`)) return;
     setPending(true);
     setMessage("");
     setIsError(false);
     try {
-      await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(selectedId)}`, { method: "DELETE" }));
-      await reload();
-      startNew();
+      await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(profileId)}`, { method: "DELETE" }));
+      if (selectedMember?.userId) {
+        await reloadMembers(selectedMember.key);
+      } else {
+        await reloadMembers(null);
+        startNew();
+      }
       setMessage("프로필을 삭제했습니다.");
     } catch (error) {
       setIsError(true);
@@ -226,15 +402,16 @@ export function AdminProfileManager({
   };
 
   const removePhoto = async () => {
-    if (!selectedId) return;
+    const profileId = selectedMember?.profileId;
+    if (!profileId) return;
     setPending(true);
     setMessage("");
     setIsError(false);
     try {
-      await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(selectedId)}/photo`, { method: "DELETE" }));
+      await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(profileId)}/photo`, { method: "DELETE" }));
       setPhoto(null);
       setExistingPhotoUrl(null);
-      await reload();
+      await reloadMembers(selectedMember?.key);
       setMessage("프로필 사진을 삭제했습니다.");
     } catch (error) {
       setIsError(true);
@@ -247,49 +424,127 @@ export function AdminProfileManager({
   const previewPhoto = photoPreviewUrl || existingPhotoUrl || "";
   const fullCareers = draft.careers.filter((item) => item.type === "full" && item.org.trim());
   const internCareers = draft.careers.filter((item) => item.type === "intern" && item.org.trim());
-  const deptLabel = [draft.department?.trim() || "", draft.studentYear ? `${String(draft.studentYear).slice(-2)}학번` : ""]
+  const deptLabel = [draft.department.trim(), draft.studentYear ? `${String(draft.studentYear).slice(-2)}학번` : ""]
     .filter(Boolean)
     .join(" · ");
-  const roleLabel = draft.roleTitle?.trim() || (draft.team ? TEAM_SHORT[draft.team] : "");
+  const roleLabel = draft.roleTitle.trim() || (draft.team ? TEAM_SHORT[draft.team] : "");
 
   return (
     <section className="block" aria-label="관리자 학회원 정보 수정">
       <div className="container">
-        <div className={styles.toolbar}>
-          <div className={`field ${styles.selectorWrap}`}>
-            <label className="field__label" htmlFor="adminWho">수정할 학회원 ({profiles.length}명)</label>
-            <div className="field__wrap">
+        <div className={styles.controlsBar}>
+          <div className={styles.controlsTop}>
+            <div className={styles.filterRow}>
               <select
-                id="adminWho"
-                className="field__control"
-                value={selectedId ?? ""}
-                disabled={pending}
-                onChange={(event) => {
-                  const nextId = event.target.value;
-                  if (nextId) void selectProfile(nextId);
-                  else startNew();
-                }}
+                aria-label="기수 필터"
+                className={styles.cohortSelect}
+                value={cohortFilter}
+                onChange={(event) => setCohortFilter(event.target.value)}
               >
-                <option value="">+ 새 프로필 직접 등록</option>
-                {profiles.map((profile) => (
-                  <option key={profile.id} value={profile.id}>
-                    {profile.cohort != null ? `${profile.cohort}기 ` : ""}
-                    {profile.name}
-                    {profile.team ? ` (${TEAM_SHORT[profile.team]})` : ""}
-                    {profile.publicConsentAt ? "" : " · 비공개"}
+                <option value="ALL">전체 기수 ({members.length}명)</option>
+                {cohortOptions.cohorts.map((cohort) => (
+                  <option key={cohort} value={String(cohort)}>
+                    {cohort}기
                   </option>
                 ))}
+                {cohortOptions.hasMissing ? <option value="NONE">기수 미등록</option> : null}
               </select>
+
+              <div className={styles.teamPills} role="group" aria-label="팀 필터">
+                <button
+                  type="button"
+                  className={styles.teamPill}
+                  aria-pressed={teamFilter === "ALL"}
+                  onClick={() => setTeamFilter("ALL")}
+                >
+                  전체
+                </button>
+                {TEAM_OPTIONS.map((team) => (
+                  <button
+                    key={team.value}
+                    type="button"
+                    className={styles.teamPill}
+                    aria-pressed={teamFilter === team.value}
+                    onClick={() => setTeamFilter(team.value)}
+                  >
+                    <span className={styles.teamDot} style={{ background: team.color }} />
+                    {team.short}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={styles.teamPill}
+                  aria-pressed={teamFilter === "NONE"}
+                  onClick={() => setTeamFilter("NONE")}
+                >
+                  미지정
+                </button>
+              </div>
+
+              <input
+                type="search"
+                aria-label="학회원 검색"
+                className={`field__control ${styles.searchInput}`}
+                placeholder="이름 · 아이디 · 직무 검색"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+
+            <div className={styles.toolbarActions}>
+              <button className="btn btn--secondary btn--s" type="button" disabled={pending} onClick={startNew}>
+                + 새 프로필
+              </button>
+              <Link className="btn btn--secondary btn--s" href="/member">
+                Member 목록
+              </Link>
             </div>
           </div>
-          <div className={styles.toolbarActions}>
-            <button className="btn btn--secondary btn--s" type="button" disabled={pending} onClick={startNew}>
-              + 새 프로필
-            </button>
-            <Link className="btn btn--secondary btn--s" href="/member">
-              Member 목록
-            </Link>
-          </div>
+
+          {filteredMembers.length ? (
+            <div className={styles.memberGrid} role="listbox" aria-label={`필터된 학회원 ${filteredMembers.length}명`}>
+              {filteredMembers.map((member) => (
+                <button
+                  key={member.key}
+                  type="button"
+                  className={styles.memberCard}
+                  aria-pressed={selectedKey === member.key}
+                  onClick={() => selectMember(member)}
+                >
+                  <span className={styles.memberThumb}>
+                    {member.photoUrl ? <img src={member.photoUrl} alt="" /> : member.name.slice(0, 1) || "?"}
+                  </span>
+                  <span className={styles.memberMeta}>
+                    <span className={styles.memberName}>
+                      {member.name}
+                      {member.role ? (
+                        <span
+                          className={`${styles.roleBadge} ${
+                            member.role === "ADMIN"
+                              ? styles.roleBadgeAdmin
+                              : member.role === "PENDING_USER"
+                                ? styles.roleBadgePending
+                                : ""
+                          }`}
+                        >
+                          {ROLE_LABELS[member.role]}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className={styles.memberSub}>
+                      {[
+                        member.cohort != null ? `${member.cohort}기` : "기수 미정",
+                        member.team ? TEAM_SHORT[member.team] : "팀 미정",
+                        member.loginId ? `@${member.loginId}` : "프로필 전용",
+                      ].join(" · ")}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.emptyFilter}>조건에 맞는 학회원이 없습니다.</p>
+          )}
         </div>
       </div>
 
@@ -340,10 +595,60 @@ export function AdminProfileManager({
               </div>
             </li>
           </ul>
-          <p className="edit__note">관리자 계정: 모든 학회원의 기수 · 역할 · 공개 여부를 수정할 수 있습니다.</p>
+          {selectedMember?.loginId ? (
+            <div className={styles.accountBox}>
+              <strong>계정 @{selectedMember.loginId}</strong>
+              <span>
+                현재 권한: {selectedMember.role ? ROLE_LABELS[selectedMember.role] : "—"}
+                {selectedMember.rejectedAt ? " (거절됨)" : ""}
+              </span>
+              {!selectedMember.profileId ? <span>아직 공개 프로필이 없어 저장 시 새로 생성됩니다.</span> : null}
+            </div>
+          ) : null}
+          <p className="edit__note">관리자 계정: 모든 학회원의 사진 · 직무 · 기수 · 팀 · 권한을 수정할 수 있습니다.</p>
         </aside>
 
         <form className="edit__form" onSubmit={save} noValidate>
+          {selectedMember?.userId && selectedMember.role ? (
+            <div className={styles.roleCard}>
+              <div className={styles.roleCardHead}>
+                <p className={styles.roleCardTitle}>계정 권한 조절 ({selectedMember.loginId})</p>
+                <span className={styles.roleBadge}>{ROLE_LABELS[selectedMember.role]}</span>
+              </div>
+              <div className={styles.roleControls}>
+                <select
+                  aria-label="권한 선택"
+                  className="field__control"
+                  value={roleDraft}
+                  disabled={pending || selectedMember.userId === actorId}
+                  onChange={(event) => setRoleDraft(event.target.value as UserRole)}
+                >
+                  {(Object.entries(ROLE_LABELS) as Array<[UserRole, string]>).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="btn btn--secondary btn--s"
+                  type="button"
+                  disabled={pending || selectedMember.userId === actorId || roleDraft === selectedMember.role}
+                  onClick={() => void applyRole()}
+                >
+                  권한 적용
+                </button>
+              </div>
+              {selectedMember.userId === actorId ? (
+                <p className="field__helper">본인 계정의 권한은 여기서 변경할 수 없습니다.</p>
+              ) : null}
+              {roleMessage ? (
+                <p className={`edit__saved${roleError ? " is-error" : ""}`} style={{ marginTop: 0 }} role="status">
+                  {roleMessage}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="edit__row">
             <div className="field">
               <label className="field__label" htmlFor="apPhoto">증명사진</label>
@@ -358,7 +663,7 @@ export function AdminProfileManager({
               </div>
               <div className={styles.photoActions}>
                 <p className="field__helper">같은 배경 · 3:4 비율이면 카드가 가장 깔끔합니다.</p>
-                {selectedId && existingPhotoUrl ? (
+                {selectedMember?.profileId && existingPhotoUrl ? (
                   <button className="btn btn--secondary btn--s" type="button" disabled={pending} onClick={() => void removePhoto()}>
                     사진 삭제
                   </button>
@@ -418,14 +723,14 @@ export function AdminProfileManager({
               </div>
             </div>
             <div className="field">
-              <label className="field__label" htmlFor="apRoleTitle">역할 · 직책</label>
+              <label className="field__label" htmlFor="apRoleTitle">직무 (역할 · 직책)</label>
               <div className="field__wrap">
                 <input
                   className="field__control"
                   id="apRoleTitle"
                   maxLength={120}
                   placeholder="예: 회장, 리서치 팀장"
-                  value={draft.roleTitle ?? ""}
+                  value={draft.roleTitle}
                   onChange={(event) => updateDraft("roleTitle", event.target.value)}
                 />
               </div>
@@ -441,7 +746,7 @@ export function AdminProfileManager({
                   id="apDepartment"
                   maxLength={120}
                   placeholder="예: 경영학부"
-                  value={draft.department ?? ""}
+                  value={draft.department}
                   onChange={(event) => updateDraft("department", event.target.value)}
                 />
               </div>
@@ -583,7 +888,7 @@ export function AdminProfileManager({
             <button className="btn btn--primary" type="submit" disabled={pending}>
               {pending ? "저장 중…" : "저장하기"}
             </button>
-            {selectedId ? (
+            {selectedMember?.profileId ? (
               <button
                 className={`btn btn--secondary ${styles.dangerBtn}`}
                 type="button"
