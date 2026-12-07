@@ -13,11 +13,13 @@ declare global {
   }
 }
 
+const ANIMATED_PATHS = new Set(["/", "/about", "/alumni", "/curriculum", "/recruiting"]);
+
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = src;
-    script.async = false;
+    script.async = true;
     script.onload = () => resolve();
     script.onerror = () => reject(new Error("Failed to load " + src));
     document.body.append(script);
@@ -70,11 +72,18 @@ export function FrontendRuntime({ bootstrap }: { bootstrap: FrontendBootstrap })
     const cleanup = () => { observer.disconnect(); window.removeEventListener("resize", updateHeaderHeight); };
     if (window.__HYFE_RUNTIME_PROMISE) return cleanup;
     window.__HYFE_RUNTIME_PROMISE = (async () => {
-      try {
-        await loadScript("https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js");
-        await loadScript("https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js");
-      } catch {
-        // Reduced-motion and missing-CDN paths preserve the authored static layout.
+      if (ANIMATED_PATHS.has(bootstrap.routePath || location.pathname)) {
+        try {
+          await Promise.race([
+            Promise.all([
+              loadScript("https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"),
+              loadScript("https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"),
+            ]),
+            new Promise((resolve) => setTimeout(resolve, 500)),
+          ]);
+        } catch {
+          // Reduced-motion and missing-CDN paths preserve the authored static layout.
+        }
       }
       const runtime = document.createElement("script");
       runtime.text = runtimeSource;

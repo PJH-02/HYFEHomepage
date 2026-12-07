@@ -11,7 +11,7 @@ export async function GET() {
   const rows = await query("SELECT id,user_id AS \"userId\",name,cohort,team,department,student_year AS \"studentYear\",careers,role_title AS \"roleTitle\",CASE WHEN photo_key IS NOT NULL THEN '/api/profiles/'||id||'/photo' ELSE NULL END AS \"photoUrl\",public_consent_at AS \"publicConsentAt\",updated_at AS \"updatedAt\" FROM member_profiles WHERE user_id=$1 AND deleted_at IS NULL",[user.id]);
   const account = await query<{email:string|null;cohort:number|null;team:string|null;profile_completed_at:string|null}>("SELECT email,cohort,team,profile_completed_at FROM users WHERE id=$1",[user.id]);
   const profileCompletedAt=account[0]?.profile_completed_at??null;
-  const needsProfileSetup=(user.role==="MEMBER"||user.role==="INTERVIEW_REVIEWER"||user.role==="ADMIN")&&profileCompletedAt===null;
+  const needsProfileSetup=(user.role==="MEMBER"||user.role==="INTERVIEW_REVIEWER")&&profileCompletedAt===null;
   return NextResponse.json({ok:true,profile:rows[0]??null,email:account[0]?.email??null,cohort:account[0]?.cohort??null,team:account[0]?.team??null,needsProfileSetup,profileCompletedAt});
 }
 export async function PATCH(request:Request) {

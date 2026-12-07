@@ -35,7 +35,8 @@
   color: var(--ink);
 }
 
-.teamPills {
+.teamPills,
+.rolePills {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;

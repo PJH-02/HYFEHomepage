@@ -9,6 +9,12 @@ function safeReturnPath(input, fallback = '/member') {
   } catch { return fallback; }
 }
 
+function markInternalNav() {
+  window.__hyfeInternalNav = true;
+  clearTimeout(window.__hyfeInternalNavTimer);
+  window.__hyfeInternalNavTimer = setTimeout(() => { window.__hyfeInternalNav = false; }, 3000);
+}
+
 function installLiveAdapters() {
   const bootstrap = window.__HYFE_BOOTSTRAP || {};
   const hasSession = Boolean(bootstrap.session);
@@ -19,12 +25,60 @@ function installLiveAdapters() {
     hasTabSession = sessionStorage.getItem('hyfe_tab_session') === '1';
   } catch {}
   if (hasSession && !keepSession && !hasTabSession) {
+    document.documentElement.style.visibility = 'hidden';
     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => {
       const protectedPath = location.pathname.startsWith('/lounge') || location.pathname.startsWith('/member/edit') || location.pathname.startsWith('/admin');
       location.replace(protectedPath ? '/' : location.href);
     });
     return;
   }
+  if (hasSession && !keepSession) {
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[href]');
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      const href = link.getAttribute('href') || '';
+      if (href === '/logout' || href.startsWith('#')) return;
+      try {
+        const url = new URL(href, location.origin);
+        if (url.origin === location.origin) markInternalNav();
+      } catch {}
+    }, true);
+    document.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (form && form.tagName === 'FORM') markInternalNav();
+    }, true);
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'F5' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r')) {
+        markInternalNav();
+      }
+    }, true);
+    window.addEventListener('pagehide', () => {
+      if (window.__hyfeInternalNav) return;
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/auth/logout');
+      } else {
+        fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => {});
+      }
+    });
+  }
+  const prefetched = new Set();
+  const prefetchLink = (event) => {
+    const link = event.target?.closest?.('a[href]');
+    if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+    const raw = link.getAttribute('href') || '';
+    if (!raw.startsWith('/') || raw.startsWith('//') || raw === '/logout' || raw.startsWith('/api/')) return;
+    try {
+      const url = new URL(raw, location.origin);
+      if (url.origin !== location.origin || url.pathname === location.pathname || prefetched.has(url.pathname + url.search)) return;
+      prefetched.add(url.pathname + url.search);
+      const hint = document.createElement('link');
+      hint.rel = 'prefetch';
+      hint.href = url.pathname + url.search;
+      document.head.append(hint);
+    } catch {}
+  };
+  document.addEventListener('pointerenter', prefetchLink, true);
+  document.addEventListener('focusin', prefetchLink, true);
   if (bootstrap.accessDenied) {
     const gate = document.getElementById('pageGate');
     if (gate) {
@@ -134,14 +188,21 @@ function installLiveAdapters() {
         if (keepChecked) localStorage.setItem('hyfe_keep_session', '1');
         else localStorage.removeItem('hyfe_keep_session');
       } catch {}
+      if (result.user?.role === 'ADMIN') {
+        markInternalNav();
+        location.assign('/admin');
+        return;
+      }
       if (result.user?.needsProfileSetup === true) {
         const rawNext = new URLSearchParams(location.search).get('next') || '/member';
         const safeNext = safeReturnPath(rawNext);
         const setupTarget = '/member/edit?setup=1&next=' + encodeURIComponent(safeNext);
+        markInternalNav();
         location.assign(setupTarget);
         return;
       }
       const rawNext = new URLSearchParams(location.search).get('next') || '/';
+      markInternalNav();
       location.assign(safeReturnPath(rawNext, '/'));
     } catch (error) { showResult('loginResult', error.message, true); }
   });
@@ -657,6 +718,7 @@ function installProfileEditor() {
       saved.textContent = '저장되었습니다.';
       if (setupMode) {
         const target = safeReturnPath(new URLSearchParams(location.search).get('next') || '/member');
+        markInternalNav();
         window.location.assign(target);
       }
     } catch (error) {
