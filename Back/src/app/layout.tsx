@@ -39,6 +39,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="ko">
       <head>
+        {user ? (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `(function(){try{if(localStorage.getItem('hyfe_keep_session')!=='1'&&sessionStorage.getItem('hyfe_tab_session')!=='1'){document.documentElement.style.visibility='hidden';fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).finally(function(){var p=location.pathname;var prot=p.indexOf('/lounge')===0||p.indexOf('/member/edit')===0||p.indexOf('/admin')===0;location.replace(prot?'/':location.href);});}}catch(e){}})();`,
+            }}
+          />
+        ) : null}
         {frontend ? <>
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

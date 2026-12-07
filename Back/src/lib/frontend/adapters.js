@@ -9,6 +9,12 @@ function safeReturnPath(input, fallback = '/member') {
   } catch { return fallback; }
 }
 
+function markInternalNav() {
+  window.__hyfeInternalNav = true;
+  clearTimeout(window.__hyfeInternalNavTimer);
+  window.__hyfeInternalNavTimer = setTimeout(() => { window.__hyfeInternalNav = false; }, 3000);
+}
+
 function installLiveAdapters() {
   const bootstrap = window.__HYFE_BOOTSTRAP || {};
   const hasSession = Boolean(bootstrap.session);
@@ -19,11 +25,41 @@ function installLiveAdapters() {
     hasTabSession = sessionStorage.getItem('hyfe_tab_session') === '1';
   } catch {}
   if (hasSession && !keepSession && !hasTabSession) {
+    document.documentElement.style.visibility = 'hidden';
     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => {
       const protectedPath = location.pathname.startsWith('/lounge') || location.pathname.startsWith('/member/edit') || location.pathname.startsWith('/admin');
       location.replace(protectedPath ? '/' : location.href);
     });
     return;
+  }
+  if (hasSession && !keepSession) {
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[href]');
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      const href = link.getAttribute('href') || '';
+      if (href === '/logout' || href.startsWith('#')) return;
+      try {
+        const url = new URL(href, location.origin);
+        if (url.origin === location.origin) markInternalNav();
+      } catch {}
+    }, true);
+    document.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (form && form.tagName === 'FORM') markInternalNav();
+    }, true);
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'F5' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r')) {
+        markInternalNav();
+      }
+    }, true);
+    window.addEventListener('pagehide', () => {
+      if (window.__hyfeInternalNav) return;
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/auth/logout');
+      } else {
+        fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => {});
+      }
+    });
   }
   if (bootstrap.accessDenied) {
     const gate = document.getElementById('pageGate');
@@ -138,10 +174,12 @@ function installLiveAdapters() {
         const rawNext = new URLSearchParams(location.search).get('next') || '/member';
         const safeNext = safeReturnPath(rawNext);
         const setupTarget = '/member/edit?setup=1&next=' + encodeURIComponent(safeNext);
+        markInternalNav();
         location.assign(setupTarget);
         return;
       }
       const rawNext = new URLSearchParams(location.search).get('next') || '/';
+      markInternalNav();
       location.assign(safeReturnPath(rawNext, '/'));
     } catch (error) { showResult('loginResult', error.message, true); }
   });
@@ -657,6 +695,7 @@ function installProfileEditor() {
       saved.textContent = '저장되었습니다.';
       if (setupMode) {
         const target = safeReturnPath(new URLSearchParams(location.search).get('next') || '/member');
+        markInternalNav();
         window.location.assign(target);
       }
     } catch (error) {
