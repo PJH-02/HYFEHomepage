@@ -1,7 +1,7 @@
 const FRONTEND_PATHS = new Set([
   "/", "/about", "/history", "/curriculum", "/alumni", "/member", "/reports", "/recruiting",
   "/login", "/signup", "/find-id", "/find-password", "/reset-password", "/member/edit", "/lounge",
-  "/lounge/schedule", "/lounge/interviews", "/lounge/case-study", "/admin",
+  "/lounge/schedule", "/lounge/interviews", "/lounge/case-study", "/admin", "/admin/profiles",
   "/lounge/notices",
 ]);
 
