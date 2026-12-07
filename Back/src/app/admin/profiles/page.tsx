@@ -70,7 +70,7 @@ export default async function AdminProfilesPage({
         p.public_consent_at AS "publicConsentAt"
        FROM users u
        LEFT JOIN member_profiles p ON p.user_id = u.id AND p.deleted_at IS NULL
-       WHERE u.deleted_at IS NULL
+       WHERE u.deleted_at IS NULL AND u.role <> 'ADMIN'
        ORDER BY COALESCE(p.cohort, u.cohort) DESC NULLS LAST, COALESCE(p.sort_order, 0) ASC, COALESCE(p.name, u.name) ASC
        LIMIT 500`,
     ),

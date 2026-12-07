@@ -64,6 +64,8 @@ const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "관리자",
 };
 
+const EXECUTIVE_ROLES = ["회장", "부회장", "파생팀장", "퀀트팀장", "IB팀장", "리서치팀장"] as const;
+
 const koreanCurrentYear = Number(
   new Intl.DateTimeFormat("en", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()),
 );
@@ -219,7 +221,9 @@ export function AdminProfileManager({
       }
     }
 
-    const merged: AdminMemberEntry[] = rawUsers.map((u) => {
+    const merged: AdminMemberEntry[] = rawUsers
+      .filter((u) => u.role !== "ADMIN")
+      .map((u) => {
       const uid = String(u.id);
       const p = profileByUserId.get(uid);
       return {
@@ -661,14 +665,13 @@ export function AdminProfileManager({
                   onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
                 />
               </div>
-              <div className={styles.photoActions}>
-                <p className="field__helper">같은 배경 · 3:4 비율이면 카드가 가장 깔끔합니다.</p>
-                {selectedMember?.profileId && existingPhotoUrl ? (
+              {selectedMember?.profileId && existingPhotoUrl ? (
+                <div className={styles.photoActions}>
                   <button className="btn btn--secondary btn--s" type="button" disabled={pending} onClick={() => void removePhoto()}>
                     사진 삭제
                   </button>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -723,16 +726,19 @@ export function AdminProfileManager({
               </div>
             </div>
             <div className="field">
-              <label className="field__label" htmlFor="apRoleTitle">직무 (역할 · 직책)</label>
-              <div className="field__wrap">
-                <input
-                  className="field__control"
-                  id="apRoleTitle"
-                  maxLength={120}
-                  placeholder="예: 회장, 리서치 팀장"
-                  value={draft.roleTitle}
-                  onChange={(event) => updateDraft("roleTitle", event.target.value)}
-                />
+              <span className="field__label">직무</span>
+              <div className={styles.rolePills} role="group" aria-label="직무 선택">
+                {EXECUTIVE_ROLES.map((roleName) => (
+                  <button
+                    key={roleName}
+                    type="button"
+                    className={styles.teamPill}
+                    aria-pressed={draft.roleTitle === roleName}
+                    onClick={() => updateDraft("roleTitle", draft.roleTitle === roleName ? "" : roleName)}
+                  >
+                    {roleName}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

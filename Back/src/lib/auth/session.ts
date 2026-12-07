@@ -57,7 +57,7 @@ const loadSessionUser = cache(async (): Promise<SessionUser | null> => {
     role: row.role,
     cohort: row.cohort == null ? null : Number(row.cohort),
     team: row.team,
-    needsProfileSetup: (row.role === "MEMBER" || row.role === "INTERVIEW_REVIEWER" || row.role === "ADMIN") && row.profile_completed_at == null,
+    needsProfileSetup: (row.role === "MEMBER" || row.role === "INTERVIEW_REVIEWER") && row.profile_completed_at == null,
   };
 });
 
