@@ -413,13 +413,20 @@ function populateHomeReports() {
   if (!grid) return;
   const reports = RPT.filter((row) => row.scope === 'public').slice(0, 4);
   document.body.classList.toggle('has-reports', reports.length > 0);
+  grid.dataset.count = String(reports.length);
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   grid.innerHTML = reports.map((row) => {
     const id = encodeURIComponent(String(row.id || row.no));
     const filename = (String(row.co || '') + ' ' + String(row.title || '')).replace(/[\\/:*?"<>|]/g, '');
-    return '<article class="report-card"><div class="report-card__top"><span class="badge badge--team">' + escapeHtml(row.team) + '</span><span class="report-card__term">' + escapeHtml(row.gen == null ? '기수 미등록' : row.gen + '기') + '</span></div>' +
-      '<p class="report-card__company">' + escapeHtml(row.co) + '</p><h3 class="report-card__title"><a href="/reports/' + id + '">' + escapeHtml(row.title) + '</a></h3>' +
-      '<div class="report-card__foot"><span class="num">' + escapeHtml(row.at) + '</span>' + (row.hasPdf === true ? '<a class="report-card__pdf" href="/api/reports/' + id + '/download" download="' + escapeHtml(filename) + '.pdf" data-pdf><svg class="icon"><use href="#i-file"/></svg>PDF</a>' : '') + '</div></article>';
+    const company = String(row.co ?? '').trim();
+    const term = row.gen == null ? '' : '<span class="report-card__term">' + escapeHtml(row.gen + '기') + '</span>';
+    const footAction = row.hasPdf === true
+      ? '<a class="report-card__pdf" href="/api/reports/' + id + '/download" download="' + escapeHtml(filename) + '.pdf" data-pdf><svg class="icon"><use href="#i-file"/></svg>PDF</a>'
+      : '<span class="report-card__more" aria-hidden="true">보기<svg class="icon"><use href="#i-arrow"/></svg></span>';
+    return '<article class="report-card"><div class="report-card__top"><span class="badge badge--team">' + escapeHtml(row.team) + '</span>' + term + '</div>' +
+      (company ? '<p class="report-card__company">' + escapeHtml(company) + '</p>' : '') +
+      '<h3 class="report-card__title"><a href="/reports/' + id + '">' + escapeHtml(row.title) + '</a></h3>' +
+      '<div class="report-card__foot"><span class="num">' + escapeHtml(row.at) + '</span>' + footAction + '</div></article>';
   }).join('');
 }
 
@@ -738,7 +745,29 @@ function installLiveReportSearch() {
 }
 function installLiveSchedule() {
   if (!['/lounge', '/lounge/schedule'].includes(location.pathname) || !window.__HYFE_BOOTSTRAP?.session) return;
+  const kstParts = (iso) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso)).map(part => [part.type, part.value]));
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isAdminUser = window.__HYFE_BOOTSTRAP?.session?.role === 'ADMIN';
   let controller, version = 0;
+
+  const attachAdminButtons = () => {
+    if (!isAdminUser) return;
+    const listEl = document.getElementById('schList');
+    if (!listEl) return;
+    listEl.querySelectorAll('li.sch-item[data-id]').forEach((li) => {
+      if (li.querySelector('.sch-item__actions')) return;
+      const record = SCH.find((item) => item.id === li.dataset.id);
+      if (!record || record.sourcePostId || record.siteRecurring || !record.editId) return;
+      const actions = document.createElement('span');
+      actions.className = 'sch-item__actions sch-admin-only';
+      actions.innerHTML = '<button type="button" class="sch-item__act" data-sch-edit="' + escapeHtml(record.id) + '">수정</button>' +
+        '<button type="button" class="sch-item__act sch-item__act--del" data-sch-del="' + escapeHtml(record.id) + '">삭제</button>';
+      const teamEl = li.querySelector('.sch-item__team');
+      if (teamEl) teamEl.append(actions);
+      else li.append(actions);
+    });
+  };
+
   const load = async () => {
     controller?.abort(); controller = new AbortController(); const requestVersion = ++version;
     try {
@@ -749,11 +778,30 @@ function installLiveSchedule() {
       if (requestVersion !== version) return;
       const teams = { ALL: 'all', DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD', RESEARCH: 'Research' };
       const records = (data.events || []).map(event => {
-        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(event.startsAt)).map(part => [part.type, part.value]));
+        const parts = kstParts(event.startsAt);
+        const endParts = event.endsAt ? kstParts(event.endsAt) : null;
         const linked = (window.__HYFE_BOOTSTRAP.cases || []).find(item => item.id === event.sourcePostId);
-        return { id: event.id, d: parts.year + '-' + parts.month + '-' + parts.day, t: parts.hour + ':' + parts.minute, team: event.sourcePostId ? 'cs' : teams[event.scope] || 'all', w: event.title, who: linked?.by || '', presenters: linked?.presenters || [] };
+        return {
+          id: event.id,
+          editId: event.baseId || (event.siteRecurring ? null : event.id),
+          sourcePostId: event.sourcePostId || null,
+          siteRecurring: Boolean(event.siteRecurring),
+          scope: event.scope || 'ALL',
+          startsAt: event.startsAt,
+          endsAt: event.endsAt || null,
+          endTime: endParts ? endParts.hour + ':' + endParts.minute : '',
+          description: event.description || '',
+          recurrence: event.recurrence || null,
+          d: parts.year + '-' + parts.month + '-' + parts.day,
+          t: parts.hour + ':' + parts.minute,
+          team: event.sourcePostId ? 'cs' : teams[event.scope] || 'all',
+          w: event.title,
+          who: linked?.by || '',
+          presenters: linked?.presenters || [],
+        };
       });
       SCH.splice(0, SCH.length, ...records); renderSch();
+      attachAdminButtons();
     } catch (error) {
       if (error.name !== 'AbortError' && requestVersion === version) {
         const row = document.createElement('li'); row.className = 'sch-empty'; row.textContent = error.message;
@@ -761,6 +809,274 @@ function installLiveSchedule() {
       }
     }
   };
+
+  if (isAdminUser) {
+    const listEl = document.getElementById('schList');
+    if (listEl) new MutationObserver(() => attachAdminButtons()).observe(listEl, { childList: true });
+
+    const editorPanel = document.getElementById('schEditorPanel');
+    const editorHeading = document.getElementById('schEditorHeading');
+    const editForm = document.getElementById('schEditForm');
+    const dateInput = document.getElementById('schDate');
+    const startInput = document.getElementById('schStartTime');
+    const endInput = document.getElementById('schEndTime');
+    const scopeInput = document.getElementById('schScope');
+    const titleInput = document.getElementById('schInputTitle');
+    const descInput = document.getElementById('schDesc');
+    const recurInput = document.getElementById('schRecur');
+    const formMsg = document.getElementById('schFormMsg');
+    const saveBtn = document.getElementById('schSaveBtn');
+
+    const bulkPanel = document.getElementById('schBulkPanel');
+    const bulkText = document.getElementById('schBulkText');
+    const bulkPreview = document.getElementById('schBulkPreview');
+    const bulkSummary = document.getElementById('schBulkSummary');
+    const bulkSubmit = document.getElementById('schBulkSubmit');
+    const bulkMsg = document.getElementById('schBulkMsg');
+
+    let editingId = null;
+
+    const showMsg = (el, text, isError = false) => {
+      if (!el) return;
+      el.hidden = !text;
+      el.textContent = text || '';
+      el.classList.toggle('is-error', isError);
+    };
+
+    const openEditor = (record = null) => {
+      if (!editorPanel) return;
+      if (bulkPanel) bulkPanel.hidden = true;
+      editingId = record ? record.editId : null;
+      if (editorHeading) editorHeading.textContent = record ? '일정 수정' : '일정 추가';
+      if (dateInput) dateInput.value = record ? record.d : (schSel || SCH_TODAY);
+      if (startInput) startInput.value = record ? record.t : '19:00';
+      if (endInput) endInput.value = record ? (record.endTime || '') : '';
+      if (scopeInput) scopeInput.value = record ? (record.scope || 'ALL') : 'ALL';
+      if (titleInput) titleInput.value = record ? record.w : '';
+      if (descInput) descInput.value = record ? (record.description || '') : '';
+      if (recurInput) recurInput.checked = Boolean(record?.recurrence === 'WEEKLY_MON_THU');
+      showMsg(formMsg, '');
+      editorPanel.hidden = false;
+      titleInput?.focus();
+    };
+
+    const closeEditor = () => {
+      if (editorPanel) editorPanel.hidden = true;
+      editingId = null;
+      showMsg(formMsg, '');
+    };
+
+    document.getElementById('schAddBtn')?.addEventListener('click', () => {
+      if (editorPanel && !editorPanel.hidden && !editingId) closeEditor();
+      else openEditor(null);
+    });
+    document.getElementById('schEditorClose')?.addEventListener('click', closeEditor);
+    document.getElementById('schCancelBtn')?.addEventListener('click', closeEditor);
+
+    document.getElementById('schCal')?.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-d]');
+      if (btn && editorPanel && !editorPanel.hidden && !editingId && dateInput) dateInput.value = btn.dataset.d;
+    });
+
+    editForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const dateVal = dateInput?.value || '';
+      const startVal = startInput?.value || '19:00';
+      const endVal = endInput?.value || '';
+      const titleVal = (titleInput?.value || '').trim();
+      const descVal = (descInput?.value || '').trim();
+      const scopeVal = scopeInput?.value || 'ALL';
+      const recurrenceVal = recurInput?.checked ? 'WEEKLY_MON_THU' : null;
+      if (!dateVal || titleVal.length < 2) {
+        showMsg(formMsg, '날짜와 제목(2자 이상)을 입력해 주세요.', true);
+        return;
+      }
+      const startsAt = new Date(dateVal + 'T' + startVal + ':00+09:00').toISOString();
+      const endsAt = endVal ? new Date(dateVal + 'T' + endVal + ':00+09:00').toISOString() : null;
+      if (endsAt && new Date(endsAt) <= new Date(startsAt)) {
+        showMsg(formMsg, '종료 시간은 시작 시간보다 뒤여야 합니다.', true);
+        return;
+      }
+      if (saveBtn) saveBtn.disabled = true;
+      showMsg(formMsg, '');
+      try {
+        const response = await fetch('/api/admin/schedule', {
+          method: editingId ? 'PATCH' : 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: editingId, title: titleVal, description: descVal || null, startsAt, endsAt, scope: scopeVal, recurrence: recurrenceVal }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok === false) throw new Error(data.message || '일정을 저장하지 못했습니다.');
+        await load();
+        closeEditor();
+      } catch (error) {
+        showMsg(formMsg, error.message, true);
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    });
+
+    listEl?.addEventListener('click', async (event) => {
+      const editBtn = event.target.closest('[data-sch-edit]');
+      if (editBtn) {
+        const record = SCH.find((item) => item.id === editBtn.dataset.schEdit);
+        if (record) openEditor(record);
+        return;
+      }
+      const delBtn = event.target.closest('[data-sch-del]');
+      if (delBtn) {
+        const record = SCH.find((item) => item.id === delBtn.dataset.schDel);
+        if (!record || !record.editId) return;
+        if (!window.confirm('"' + record.w + '" 일정을 삭제할까요?')) return;
+        delBtn.disabled = true;
+        try {
+          const response = await fetch('/api/admin/schedule', {
+            method: 'DELETE',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: record.editId }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || data.ok === false) throw new Error(data.message || '일정을 삭제하지 못했습니다.');
+          await load();
+        } catch (error) {
+          window.alert(error.message);
+          delBtn.disabled = false;
+        }
+      }
+    });
+
+    const parseBulkDate = (raw) => {
+      const cleaned = raw.trim().replace(/[./]/g, '-');
+      let match = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (match) return match[1] + '-' + match[2].padStart(2, '0') + '-' + match[3].padStart(2, '0');
+      match = cleaned.match(/^(\d{2})-(\d{1,2})-(\d{1,2})$/);
+      if (match) return '20' + match[1] + '-' + match[2].padStart(2, '0') + '-' + match[3].padStart(2, '0');
+      return null;
+    };
+
+    const parseBulkScope = (raw) => {
+      const token = (raw || '').trim().toLowerCase();
+      if (!token || token === 'all' || token === '전체' || token === '공통' || token === '학회 공통') return 'ALL';
+      if (token.includes('파생') || token === 'derivatives') return 'DERIVATIVES';
+      if (token.includes('퀀트') || token === 'quant') return 'QUANT';
+      if (token === 'ibd' || token === 'ib') return 'IBD';
+      if (token.includes('리서치') || token === 'research') return 'RESEARCH';
+      return null;
+    };
+
+    const parseBulkTime = (raw) => {
+      const value = (raw || '').trim();
+      if (!value || value === '종일') return { start: '09:00', end: null };
+      const range = value.match(/^(\d{1,2}:\d{2})\s*[~\-–]\s*(\d{1,2}:\d{2})$/);
+      if (range) {
+        const [sh, sm] = range[1].split(':').map((n) => n.padStart(2, '0'));
+        const [eh, em] = range[2].split(':').map((n) => n.padStart(2, '0'));
+        return { start: sh + ':' + sm, end: eh + ':' + em };
+      }
+      const single = value.match(/^(\d{1,2}):(\d{2})$/);
+      if (single) return { start: single[1].padStart(2, '0') + ':' + single[2], end: null };
+      return null;
+    };
+
+    const parseBulkScheduleText = (raw) => {
+      const lines = String(raw || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const rows = [];
+      for (let idx = 0; idx < lines.length; idx++) {
+        const cols = (lines[idx].includes('\t') ? lines[idx].split('\t') : lines[idx].split(',')).map((c) => c.trim());
+        if (idx === 0 && /^(날짜|date)$/i.test(cols[0])) continue;
+        const date = parseBulkDate(cols[0] || '');
+        let timeRaw = '', teamRaw = '', title = '';
+        if (cols.length >= 4) {
+          timeRaw = cols[1]; teamRaw = cols[2]; title = cols.slice(3).join(' ');
+        } else if (cols.length === 3) {
+          if (/^\d{1,2}:\d{2}|^종일$/.test(cols[1])) { timeRaw = cols[1]; title = cols[2]; }
+          else { teamRaw = cols[1]; title = cols[2]; }
+        } else if (cols.length === 2) {
+          title = cols[1];
+        }
+        const time = timeRaw ? parseBulkTime(timeRaw) : { start: '19:00', end: null };
+        const scope = parseBulkScope(teamRaw);
+        const errors = [];
+        if (!date) errors.push('날짜 형식 오류');
+        if (!time) errors.push('시간 형식 오류');
+        if (!scope) errors.push('팀 이름 오류');
+        if (title.length < 2 || title.length > 180) errors.push('제목 2~180자');
+        let startsAt = null, endsAt = null;
+        if (date && time) {
+          startsAt = new Date(date + 'T' + time.start + ':00+09:00').toISOString();
+          if (time.end) {
+            endsAt = new Date(date + 'T' + time.end + ':00+09:00').toISOString();
+            if (new Date(endsAt) <= new Date(startsAt)) errors.push('종료 시간 오류');
+          }
+        }
+        rows.push({ date: date || cols[0], timeLabel: time ? (time.end ? time.start + '~' + time.end : time.start) : timeRaw, scope: scope || teamRaw, title, startsAt, endsAt, error: errors.join(', ') });
+      }
+      return rows;
+    };
+
+    let parsedBulkRows = [];
+    const renderBulkPreview = () => {
+      if (!bulkPreview || !bulkSummary || !bulkSubmit) return;
+      parsedBulkRows = parseBulkScheduleText(bulkText?.value || '');
+      if (!parsedBulkRows.length) {
+        bulkPreview.hidden = true;
+        bulkPreview.innerHTML = '';
+        bulkSummary.textContent = '';
+        bulkSubmit.disabled = true;
+        return;
+      }
+      const validCount = parsedBulkRows.filter((r) => !r.error).length;
+      const errCount = parsedBulkRows.length - validCount;
+      const scopeNames = { ALL: '전체', DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD', RESEARCH: 'Research' };
+      bulkPreview.hidden = false;
+      bulkPreview.innerHTML = '<table class="sch-bulk-table"><thead><tr><th>날짜</th><th>시간</th><th>팀</th><th>제목</th><th>상태</th></tr></thead><tbody>' +
+        parsedBulkRows.map((r) => '<tr class="' + (r.error ? 'is-err' : '') + '"><td>' + escapeHtml(r.date) + '</td><td>' + escapeHtml(r.timeLabel) + '</td><td>' + escapeHtml(scopeNames[r.scope] || r.scope) + '</td><td>' + escapeHtml(r.title) + '</td><td>' + (r.error ? escapeHtml(r.error) : '정상') + '</td></tr>').join('') +
+        '</tbody></table>';
+      bulkSummary.textContent = '총 ' + parsedBulkRows.length + '건 중 ' + validCount + '건 등록 가능' + (errCount ? ' (오류 ' + errCount + '건)' : '');
+      bulkSubmit.disabled = validCount === 0 || errCount > 0;
+    };
+
+    const closeBulk = () => {
+      if (bulkPanel) bulkPanel.hidden = true;
+      showMsg(bulkMsg, '');
+    };
+
+    document.getElementById('schBulkBtn')?.addEventListener('click', () => {
+      if (!bulkPanel) return;
+      if (editorPanel) editorPanel.hidden = true;
+      bulkPanel.hidden = !bulkPanel.hidden;
+      showMsg(bulkMsg, '');
+      if (!bulkPanel.hidden) { renderBulkPreview(); bulkText?.focus(); }
+    });
+    document.getElementById('schBulkClose')?.addEventListener('click', closeBulk);
+    document.getElementById('schBulkCancel')?.addEventListener('click', closeBulk);
+    bulkText?.addEventListener('input', () => { showMsg(bulkMsg, ''); renderBulkPreview(); });
+
+    bulkSubmit?.addEventListener('click', async () => {
+      if (!parsedBulkRows.length || parsedBulkRows.some((r) => r.error)) return;
+      bulkSubmit.disabled = true;
+      showMsg(bulkMsg, '');
+      try {
+        const events = parsedBulkRows.map((r) => ({ title: r.title, startsAt: r.startsAt, endsAt: r.endsAt, scope: r.scope, recurrence: null }));
+        const response = await fetch('/api/admin/schedule/bulk', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ events }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok === false) throw new Error(data.message || '일괄 등록에 실패했습니다.');
+        if (bulkText) bulkText.value = '';
+        renderBulkPreview();
+        await load();
+        showMsg(bulkMsg, (data.count || events.length) + '개의 일정을 등록했습니다.');
+      } catch (error) {
+        showMsg(bulkMsg, error.message, true);
+      } finally {
+        renderBulkPreview();
+      }
+    });
+  }
+
   document.querySelectorAll('.sch-nav').forEach(button => button.addEventListener('click', () => void load()));
   return load();
 }
