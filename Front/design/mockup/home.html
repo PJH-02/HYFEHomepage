@@ -2645,29 +2645,42 @@
   const DCOL = ['#061F3A', '#0E4A84', '#3A6FA8', '#6F98C6', '#A9C1DC', '#D3DEEB', '#8A8F98'];
   (() => {
     const total = PLACE.length, svg = document.getElementById('donutSvg'), legend = document.getElementById('donutLegend'), donut = document.getElementById('donut');
-    const rows = SECTORS.map(s => [s, PLACE.filter(p => p.sector === s).length]).filter(([, n]) => n).sort((a, b) => (a[0] === '기타') - (b[0] === '기타') || b[1] - a[1]);
-    const R = 74, C = 2 * Math.PI * R, GAP = 1.5; let acc = 0;
-    svg.setAttribute('aria-label', '업종별 비율: ' + rows.map(([s, n]) => `${s} ${Math.round(n / total * 100)}%`).join(', '));
-    const ring = rows.map(([s, n], i) => { const len = n / total * C, seg = `<circle r="${R}" cx="200" cy="200" stroke="${DCOL[i % DCOL.length]}" stroke-dasharray="${Math.max(len - GAP, 0)} ${C}" stroke-dashoffset="${-acc}" data-s="${s}" data-len="${Math.max(len - GAP, 0)}"></circle>`; acc += len; return seg; }).join('');
-    acc = 0;
-    const labelRows = rows.map(([s, n]) => {
-      const len = n / total * C, mid = (acc + len / 2) / C * Math.PI * 2 - Math.PI / 2;
-      const item = { s, n, pct: Math.round(n / total * 100), sx: 200 + Math.cos(mid) * (R + 15), sy: 200 + Math.sin(mid) * (R + 15), side: Math.cos(mid) < 0 ? 'left' : 'right' };
-      acc += len; return item;
-    });
-    const positioned = { left: [], right: [] };
-    labelRows.forEach(item => positioned[item.side].push(item));
-    Object.values(positioned).forEach(group => {
-      group.sort((a, b) => a.sy - b.sy);
-      const gap = group.length > 1 ? 330 / (group.length - 1) : 0;
-      group.forEach((item, i) => { item.y = group.length > 1 ? 35 + i * gap : 200; });
-    });
-    const labels = labelRows.map(({ s, pct, sx, sy, side, y }) => {
-      const x = side === 'left' ? 92 : 308, ex = side === 'left' ? 98 : 302;
-      return `<line class="donut__leader" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex}" y2="${y}" data-s="${s}"/><text class="donut__slice-label" x="${x}" y="${y - 7}" text-anchor="${side === 'left' ? 'end' : 'start'}" data-s="${s}"><tspan x="${x}">${s}</tspan><tspan x="${x}" dy="16">${pct}%</tspan></text>`;
+    const legendRows = SECTORS.map(s => [s, PLACE.filter(p => p.sector === s).length]).filter(([, n]) => n).sort((a, b) => (a[0] === '기타') - (b[0] === '기타') || b[1] - a[1]);
+    const colorBySector = Object.fromEntries(legendRows.map(([s], i) => [s, DCOL[i % DCOL.length]]));
+    const bySize = [...legendRows].sort((a, b) => b[1] - a[1]);
+    const big = bySize.slice(0, Math.ceil(bySize.length / 2)), small = bySize.slice(Math.ceil(bySize.length / 2)).reverse();
+    const ringRows = [];
+    for (let i = 0; i < big.length; i++) {
+      ringRows.push(big[i]);
+      if (i < small.length) ringRows.push(small[i]);
+    }
+    const R = 74, C = 2 * Math.PI * R, GAP = 1.5;
+    const startOffset = ringRows.length ? -(ringRows[0][1] / total) * Math.PI - Math.PI / 2 : -Math.PI / 2;
+    const startDeg = (startOffset * 180 / Math.PI).toFixed(2);
+    let acc = 0;
+    svg.setAttribute('aria-label', '업종별 비율: ' + legendRows.map(([s, n]) => `${s} ${Math.round(n / total * 100)}%`).join(', '));
+    const ring = ringRows.map(([s, n]) => {
+      const len = n / total * C;
+      const seg = `<circle r="${R}" cx="200" cy="200" stroke="${colorBySector[s]}" stroke-dasharray="${Math.max(len - GAP, 0)} ${C}" stroke-dashoffset="${-acc}" data-s="${s}" data-len="${Math.max(len - GAP, 0)}"></circle>`;
+      acc += len; return seg;
     }).join('');
-    svg.innerHTML = `<g class="donut__ring" transform="rotate(-90 200 200)">${ring}</g>${labels}`;
-    legend.innerHTML = rows.map(([s, n], i) => `<li data-s="${s}"><i style="background:${DCOL[i % DCOL.length]}"></i><span>${s}</span><b>${Math.round(n / total * 100)}%</b></li>`).join('');
+    acc = 0;
+    const R1 = R + 15, R2 = R + 38;
+    const labels = ringRows.map(([s, n]) => {
+      const len = n / total * C, mid = startOffset + (acc + len / 2) / C * Math.PI * 2;
+      acc += len;
+      const cos = Math.cos(mid), sin = Math.sin(mid);
+      const sx = 200 + cos * R1, sy = 200 + sin * R1;
+      const ex = 200 + cos * R2, ey = 200 + sin * R2;
+      const pct = Math.round(n / total * 100);
+      const nearVertical = Math.abs(cos) < 0.25;
+      const anchor = nearVertical ? 'middle' : cos > 0 ? 'start' : 'end';
+      const lx = nearVertical ? ex : ex + (cos > 0 ? 7 : -7);
+      const ly = nearVertical ? (sin < 0 ? ey - 22 : ey + 14) : ey - 6;
+      return `<line class="donut__leader" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" data-s="${s}"/><text class="donut__slice-label" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" data-s="${s}"><tspan x="${lx.toFixed(1)}">${s}</tspan><tspan x="${lx.toFixed(1)}" dy="16">${pct}%</tspan></text>`;
+    }).join('');
+    svg.innerHTML = `<g class="donut__ring" transform="rotate(${startDeg} 200 200)">${ring}</g>${labels}`;
+    legend.innerHTML = legendRows.map(([s, n]) => `<li data-s="${s}"><i style="background:${colorBySector[s]}"></i><span>${s}</span><b>${Math.round(n / total * 100)}%</b></li>`).join('');
     const hl = s => { donut.classList.toggle('is-hl', !!s); svg.querySelectorAll('[data-s]').forEach(node => node.classList.toggle('is-on', node.dataset.s === s)); legend.querySelectorAll('li').forEach(l => l.classList.toggle('is-on', l.dataset.s === s)); };
     legend.querySelectorAll('li').forEach(l => { l.addEventListener('mouseenter', () => hl(l.dataset.s)); l.addEventListener('mouseleave', () => hl(null)); });
     svg.querySelectorAll('circle').forEach(c => { c.addEventListener('mouseenter', () => hl(c.dataset.s)); c.addEventListener('mouseleave', () => hl(null)); });

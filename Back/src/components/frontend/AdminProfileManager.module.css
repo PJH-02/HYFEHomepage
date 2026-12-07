@@ -42,6 +42,66 @@
   gap: 6px;
 }
 
+.execRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.execCohortWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}
+
+.execCohortInput {
+  width: 68px;
+  height: 36px;
+  padding: 0 8px;
+  border: var(--bw) solid var(--c-border-input);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  font: inherit;
+  font-size: var(--fs-small);
+  text-align: center;
+}
+
+.execChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--sp-2);
+}
+
+.execChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: var(--bw) solid var(--hy-blue-tint-2);
+  border-radius: var(--r-pill);
+  background: var(--hy-blue-tint);
+  color: var(--hy-blue-deep);
+  font-size: 0.8125rem;
+  font-weight: var(--fw-semi);
+  cursor: pointer;
+}
+
+.execChip:hover {
+  background: rgba(180, 35, 24, 0.10);
+  border-color: rgba(180, 35, 24, 0.35);
+  color: var(--danger, #B42318);
+}
+
+.execNone {
+  margin: var(--sp-2) 0 0;
+  font-size: 0.8125rem;
+  color: var(--c-meta);
+}
+
 .teamPill {
   display: inline-flex;
   align-items: center;
