@@ -26,6 +26,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!user) return NextResponse.json({ ok: false, message: "회원 전용 페이지입니다. 로그인 후 이용해 주세요." }, { status: 401 });
   const { id } = await context.params;
   const target=await getPost(id);
+  if(target?.boardType==="MEMBER_NOTICE"&&user.role!=="ADMIN")return NextResponse.json({ok:false,message:"접근 권한이 없습니다."},{status:403});
   if(target?.boardType==="CASE_STUDY")return NextResponse.json({ok:false,message:"Case Study는 lounge/case-study API를 사용해 주세요."},{status:400});
   try {
     const payload=await request.json() as Record<string,unknown>;
@@ -64,6 +65,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   if (!user) return NextResponse.json({ ok: false, message: "회원 전용 페이지입니다. 로그인 후 이용해 주세요." }, { status: 401 });
   const { id } = await context.params;
   const target=await getPost(id);
+  if(target?.boardType==="MEMBER_NOTICE"&&user.role!=="ADMIN")return NextResponse.json({ok:false,message:"접근 권한이 없습니다."},{status:403});
   if(target?.boardType==="CASE_STUDY")return NextResponse.json({ok:false,message:"Case Study는 lounge/case-study API를 사용해 주세요."},{status:400});
   try { await deletePost({ actor: { id: user.id, role: user.role }, id }); return NextResponse.json({ ok: true }); }
   catch(error){return NextResponse.json({ok:false,message:(error as Error).message},{status:403});}

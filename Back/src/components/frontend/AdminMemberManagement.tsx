@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import styles from "./AdminMemberManagement.module.css";
 
 type AdminUser = { id: string; loginId: string; name: string; role: "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN"; cohort: number | null; team: string | null; rejectedAt: string | null };
@@ -14,6 +14,12 @@ export function AdminMemberManagement({ actorId }: { actorId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, AdminUser["role"]>>({});
+  const [createLoginId, setCreateLoginId] = useState("hyfeadmin");
+  const [createName, setCreateName] = useState("");
+  const [createPassword, setCreatePassword] = useState("");
+  const [createPasswordConfirm, setCreatePasswordConfirm] = useState("");
+  const [createMessage, setCreateMessage] = useState("");
+  const [creating, setCreating] = useState(false);
   const inFlight = useRef(new Set<string>());
   const refresh = useCallback(async () => {
     try {
@@ -53,8 +59,35 @@ export function AdminMemberManagement({ actorId }: { actorId: string }) {
     } catch (e) { setError(e instanceof Error ? e.message : "권한을 저장하지 못했습니다."); }
     finally { inFlight.current.delete(user.id); setBusy(null); }
   };
+  const createAdmin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCreateMessage("");
+    if (createPassword.length < 12 || createPassword.length > 128) { setCreateMessage("비밀번호는 12~128자로 입력하세요."); return; }
+    if (!/[A-Za-z]/.test(createPassword) || !/\d/.test(createPassword)) { setCreateMessage("비밀번호에 영문과 숫자를 모두 포함하세요."); return; }
+    if (createPassword !== createPasswordConfirm) { setCreateMessage("비밀번호가 서로 다릅니다."); return; }
+    setCreating(true);
+    try {
+      const response = await fetch("/api/admin/users", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ loginId: createLoginId.trim(), name: createName.trim(), password: createPassword, passwordConfirm: createPasswordConfirm }) });
+      const data = await response.json();
+      if (!response.ok || data.ok !== true) throw new Error(data.message || "관리자 계정을 만들지 못했습니다.");
+      setCreatePassword(""); setCreatePasswordConfirm(""); setCreateName("");
+      setCreateMessage("관리자 계정을 만들었습니다. 새 계정으로 로그인해 본인 프로필을 완성한 뒤 기존 vat1113 계정 권한을 변경하세요.");
+      await refresh();
+    } catch (error) { setCreateMessage(error instanceof Error ? error.message : "관리자 계정을 만들지 못했습니다."); }
+    finally { setCreating(false); }
+  };
   return <section aria-label="회원·권한 관리" className={styles.section}>
     <h2>회원·권한 관리</h2>
+    <form className={styles.createForm} aria-label="관리자 계정 생성" onSubmit={createAdmin}>
+      <h3>관리자 계정 만들기</h3>
+      <p>새 계정은 관리자 권한으로 생성됩니다. 본인 프로필을 완성한 뒤 기존 계정 권한을 조정하세요.</p>
+      <div><label htmlFor="new-admin-login-id">아이디</label><input id="new-admin-login-id" required minLength={4} maxLength={16} pattern="[A-Za-z0-9]{4,16}" value={createLoginId} onChange={event => setCreateLoginId(event.target.value)} autoComplete="off" /></div>
+      <div><label htmlFor="new-admin-name">이름</label><input id="new-admin-name" required minLength={2} maxLength={40} value={createName} onChange={event => setCreateName(event.target.value)} /></div>
+      <div><label htmlFor="new-admin-password">비밀번호</label><input id="new-admin-password" required type="password" minLength={12} maxLength={128} value={createPassword} onChange={event => setCreatePassword(event.target.value)} autoComplete="new-password" /></div>
+      <div><label htmlFor="new-admin-password-confirm">비밀번호 확인</label><input id="new-admin-password-confirm" required type="password" minLength={12} maxLength={128} value={createPasswordConfirm} onChange={event => setCreatePasswordConfirm(event.target.value)} autoComplete="new-password" /></div>
+      <button type="submit" disabled={creating}>{creating ? "계정 만드는 중…" : "관리자 계정 생성"}</button>
+      {createMessage && <p role="status">{createMessage}</p>}
+    </form>
     <label style={{ display: "block", margin: "12px 0" }}>회원 검색 <input aria-label="회원 검색" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} placeholder="이름 또는 아이디" /></label>
     <p aria-live="polite">{filtered.length ? `${filtered.length}명` : !loaded ? "회원 목록을 불러오는 중입니다." : query ? "검색 결과가 없습니다. 미등록 계정인지 확인하세요." : "등록된 회원이 없습니다."}</p>
     {error && <p role="alert">{error}</p>}

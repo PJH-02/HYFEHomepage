@@ -158,6 +158,8 @@ describe("front sync pipeline", () => {
     expect(homeJs).not.toContain("findPwForm.addEventListener");
     expect(homeJs).not.toContain("SAMPLE_DOCX");
     expect(homeJs).not.toContain("samplePdf");
+    expect(homeJs).toContain("function profileEditHref(p)");
+    expect(homeJs).toContain("'/lounge/notices': ['is-sch', 'schHero', 'schPageTitle', '공지']");
 
     expect(runtimeJs.match(/\/api\/auth\/login/g)?.length).toBe(1);
     expect(runtimeJs.match(/\/api\/auth\/signup/g)?.length).toBe(1);

@@ -65,7 +65,7 @@ export const BOARD_POLICY = {
   },
   MEMBER_NOTICE: {
     readRole: "MEMBER",
-    createRole: "MEMBER",
+    createRole: "ADMIN",
     allowAttachments: false,
     storage: "none",
     indexable: false,

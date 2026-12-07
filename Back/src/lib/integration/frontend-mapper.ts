@@ -14,7 +14,7 @@ export type FrontendReport = {
 export type FrontendBootstrap = {
   routePath?: string;
   articleTitle?: string;
-  session: { id: string; loginId: string; name: string; role: Role; cohort: number | null } | null;
+  session: { id: string; loginId: string; name: string; role: Role; cohort: number | null; needsProfileSetup?: boolean } | null;
   latestCohort: number;
   EXEC: Record<number, FrontendPerson[]>;
   PEOPLE: Record<number, FrontendPerson[]>;
@@ -122,7 +122,7 @@ export function mapFrontendBootstrap(data: IntegrationBootstrap, accessDenied?: 
   }
   const session = data.sessionSafe;
   return {
-    session: session ? { id: session.id, loginId: text((session as unknown as Row).loginId), name: session.name, role: session.role, cohort: session.cohort } : null,
+    session: session ? { id: session.id, loginId: text((session as unknown as Row).loginId), name: session.name, role: session.role, cohort: session.cohort, needsProfileSetup: (session as unknown as Row).needsProfileSetup === true } : null,
     latestCohort: cohort(data.latestCohort, 39), EXEC: executives, PEOPLE: people,
     profiles: data.profiles.map((row) => ({
       id: text(row.id), userId: text(row.userId) || null, name: text(row.name),

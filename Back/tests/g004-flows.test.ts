@@ -57,7 +57,8 @@ describe("G004 member/interview/admin flows", () => {
 
   it("keeps notices separate and exposes public team market posts in public reports", async () => {
     await saveDemoDatabase(createSeedDatabase());
-    const notice = await createPost({ actor: { id: "user-member", role: "MEMBER" }, boardType: "MEMBER_NOTICE", payload: { title: "회원 공지", content: "본문" } });
+    await expect(createPost({ actor: { id: "user-member", role: "MEMBER" }, boardType: "MEMBER_NOTICE", payload: { title: "회원 공지", content: "본문" } })).rejects.toThrow("접근 권한이 없습니다.");
+    const notice = await createPost({ actor: { id: "user-admin", role: "ADMIN" }, boardType: "MEMBER_NOTICE", payload: { title: "회원 공지", content: "본문" } });
     expect(notice.boardType).toBe("MEMBER_NOTICE");
 
     const notices = await listPaginatedPosts({ boardType: "MEMBER_NOTICE", page: 1, pageSize: 4 });
