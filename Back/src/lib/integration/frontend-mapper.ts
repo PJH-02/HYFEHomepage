@@ -108,7 +108,24 @@ export function mapFrontendBootstrap(data: IntegrationBootstrap, accessDenied?: 
     // The authored membersOf() renderer also includes executives. Keeping IDs here
     // avoids its historical name-based fallback from dropping ownership metadata.
     (people[gen] ??= []).push(person);
-    if (row.isExecutive === true) (executives[knownCohort(row.executiveCohort) ?? gen] ??= []).push(person);
+    if (row.isExecutive === true) {
+      const execEntries = text(row.roleTitle)
+        .split(",")
+        .map((part) => part.trim().match(/^(\d{1,2})기\s+(.+)$/))
+        .filter((match): match is RegExpMatchArray => Boolean(match))
+        .map((match) => ({ cohort: Number(match[1]), role: match[2].trim() }));
+      if (execEntries.length) {
+        const seen = new Set<string>();
+        for (const entry of execEntries) {
+          const key = `${entry.cohort}:${entry.role}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          (executives[entry.cohort] ??= []).push({ ...person, role: entry.role });
+        }
+      } else {
+        (executives[knownCohort(row.executiveCohort) ?? gen] ??= []).push(person);
+      }
+    }
   }
   const settings = record(data.recruiting);
   const schedule = settings.schedule && !Array.isArray(settings.schedule) ? record(settings.schedule) : settings;
