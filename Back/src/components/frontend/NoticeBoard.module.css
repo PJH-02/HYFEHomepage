@@ -3,11 +3,68 @@
 .eyebrow { margin: 0; color: var(--hy-blue); font: var(--fw-bold) var(--fs-small)/1.4 var(--font-en); }
 .title { margin: var(--sp-2) 0 0; color: var(--ink); font: var(--fw-semi) var(--fs-h2)/var(--lh-heading) var(--font-ko); letter-spacing: var(--ls-ko); }
 .lead { margin: var(--sp-2) 0 0; color: var(--ink-muted); }
-.filters { flex-wrap: wrap; }
-.filters label { color: var(--ink-soft); font-size: var(--fs-small); }
-.filters input { min-width: min(18rem, 100%); }
-.filters > a { text-decoration: none; }
-.filters > button { cursor: pointer; }
+.filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-4);
+  border-bottom: var(--bw) solid var(--c-border);
+  flex-wrap: wrap;
+}
+.searchGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.searchGroup label {
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+}
+.searchGroup input {
+  margin-bottom: 0;
+  height: 42px;
+  width: min(18rem, 100%);
+}
+.actionsGroup {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.actionsGroup select,
+.actionsGroup button,
+.actionsGroup a {
+  height: 42px;
+  min-height: 42px;
+  margin: 0;
+  border-radius: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+.actionsGroup > :first-child {
+  border-top-left-radius: var(--r-sm);
+  border-bottom-left-radius: var(--r-sm);
+}
+.actionsGroup > :last-child {
+  border-top-right-radius: var(--r-sm);
+  border-bottom-right-radius: var(--r-sm);
+}
+.actionsGroup > * + * {
+  margin-left: -1px;
+}
+@media (max-width: 639px) {
+  .actionsGroup {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}
 .pages { display: flex; justify-content: center; gap: var(--sp-2); margin-top: var(--sp-6); }
 .pages a { display: inline-flex; min-width: 36px; min-height: 36px; align-items: center; justify-content: center; border: var(--bw) solid var(--c-border); border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
 .pages a[aria-current="page"] { border-color: var(--hy-blue); color: var(--hy-blue); font-weight: var(--fw-bold); }

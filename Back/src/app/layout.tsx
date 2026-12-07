@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
     "/member": "Member", "/reports": "Reports", "/recruiting": "Recruiting", "/login": "Login",
     "/signup": "Join", "/find-id": "Find ID", "/find-password": "Find Password", "/reset-password": "Reset Password",
     "/member/edit": "My Profile", "/lounge": "Schedule", "/lounge/schedule": "Schedule",
-    "/lounge/interviews": "Interviews", "/lounge/case-study": "Case Study", "/lounge/notices": "공지", "/admin": "Admin",
+    "/lounge/interviews": "Interviews", "/lounge/case-study": "Case Study", "/lounge/notices": "공지", "/admin": "Admin", "/admin/profiles": "Member Profiles",
   };
   return {
     title: (detailContext?.label === "공지" ? "공지" : titles[pathname] ?? "HYFE 한양금융공학회") + (pathname === "/" ? "" : " | HYFE 한양금융공학회"),
@@ -66,6 +66,7 @@ const REQUIRED_ROUTE_ROLE: Record<string, Role> = {
   "/lounge/interviews": "MEMBER",
   "/lounge/notices": "MEMBER",
   "/admin": "ADMIN",
+  "/admin/profiles": "ADMIN",
 };
 
 function bodyClassForPath(pathname: string, role?: "VISITOR" | "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN", denied = false): string {
@@ -79,7 +80,7 @@ function bodyClassForPath(pathname: string, role?: "VISITOR" | "PENDING_USER" | 
   const routeClasses: Record<string, string> = {
     "/signup": "is-signup", "/login": "is-login", "/find-id": "is-findid", "/find-password": "is-findpw",
     "/reset-password": "is-findpw", "/lounge": "is-sch", "/lounge/schedule": "is-sch", "/lounge/notices": "is-sch", "/lounge/case-study": "is-cs",
-    "/lounge/interviews": "is-iv", "/reports": "is-rpt", "/admin": "is-adminpage", "/member/edit": "is-edit",
+    "/lounge/interviews": "is-iv", "/reports": "is-rpt", "/admin": "is-adminpage", "/admin/profiles": "is-edit", "/member/edit": "is-edit",
     "/curriculum": "is-cur", "/history": "is-hist", "/recruiting": "is-rec",
   };
   if (!denied && routeClasses[pathname]) classes.push(routeClasses[pathname]);

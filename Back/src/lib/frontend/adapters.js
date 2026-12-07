@@ -11,6 +11,20 @@ function safeReturnPath(input, fallback = '/member') {
 
 function installLiveAdapters() {
   const bootstrap = window.__HYFE_BOOTSTRAP || {};
+  const hasSession = Boolean(bootstrap.session);
+  let keepSession = false;
+  let hasTabSession = false;
+  try {
+    keepSession = localStorage.getItem('hyfe_keep_session') === '1';
+    hasTabSession = sessionStorage.getItem('hyfe_tab_session') === '1';
+  } catch {}
+  if (hasSession && !keepSession && !hasTabSession) {
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => {
+      const protectedPath = location.pathname.startsWith('/lounge') || location.pathname.startsWith('/member/edit') || location.pathname.startsWith('/admin');
+      location.replace(protectedPath ? '/' : location.href);
+    });
+    return;
+  }
   if (bootstrap.accessDenied) {
     const gate = document.getElementById('pageGate');
     if (gate) {
@@ -114,6 +128,12 @@ function installLiveAdapters() {
         }
         return;
       }
+      const keepChecked = Boolean(document.getElementById('lgKeep')?.checked);
+      try {
+        sessionStorage.setItem('hyfe_tab_session', '1');
+        if (keepChecked) localStorage.setItem('hyfe_keep_session', '1');
+        else localStorage.removeItem('hyfe_keep_session');
+      } catch {}
       if (result.user?.needsProfileSetup === true) {
         const rawNext = new URLSearchParams(location.search).get('next') || '/member';
         const safeNext = safeReturnPath(rawNext);
@@ -305,8 +325,12 @@ function installLiveAdapters() {
     const link = event.target.closest('a[href="/logout"]');
     if (!link) return;
     event.preventDefault();
+    try {
+      sessionStorage.removeItem('hyfe_tab_session');
+      localStorage.removeItem('hyfe_keep_session');
+    } catch {}
     try { await request('/api/auth/logout', { method: 'POST' }); } catch {}
-    const protectedPath = location.pathname.startsWith('/lounge') || location.pathname.startsWith('/member/edit') || location.pathname === '/admin';
+    const protectedPath = location.pathname.startsWith('/lounge') || location.pathname.startsWith('/member/edit') || location.pathname.startsWith('/admin');
     location.assign(protectedPath ? '/' : location.href);
   }, true);
 
@@ -415,18 +439,29 @@ function populateHomeReports() {
   document.body.classList.toggle('has-reports', reports.length > 0);
   grid.dataset.count = String(reports.length);
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  grid.innerHTML = reports.map((row) => {
+  grid.innerHTML = reports.map((row, index) => {
     const id = encodeURIComponent(String(row.id || row.no));
     const filename = (String(row.co || '') + ' ' + String(row.title || '')).replace(/[\\/:*?"<>|]/g, '');
     const company = String(row.co ?? '').trim();
     const term = row.gen == null ? '' : '<span class="report-card__term">' + escapeHtml(row.gen + '기') + '</span>';
-    const footAction = row.hasPdf === true
+    const pdfAction = row.hasPdf === true
       ? '<a class="report-card__pdf" href="/api/reports/' + id + '/download" download="' + escapeHtml(filename) + '.pdf" data-pdf><svg class="icon"><use href="#i-file"/></svg>PDF</a>'
-      : '<span class="report-card__more" aria-hidden="true">보기<svg class="icon"><use href="#i-arrow"/></svg></span>';
-    return '<article class="report-card"><div class="report-card__top"><span class="badge badge--team">' + escapeHtml(row.team) + '</span>' + term + '</div>' +
-      (company ? '<p class="report-card__company">' + escapeHtml(company) + '</p>' : '') +
-      '<h3 class="report-card__title"><a href="/reports/' + id + '">' + escapeHtml(row.title) + '</a></h3>' +
-      '<div class="report-card__foot"><span class="num">' + escapeHtml(row.at) + '</span>' + footAction + '</div></article>';
+      : '';
+    return '<article class="report-card">' +
+      '<span class="report-card__idx num">' + String(index + 1).padStart(2, '0') + '</span>' +
+      '<div class="report-card__meta">' +
+        '<span class="report-card__team"><span class="report-card__dot" data-team="' + escapeHtml(row.team) + '"></span>' + escapeHtml(row.team) + '</span>' +
+        term +
+      '</div>' +
+      '<div class="report-card__main">' +
+        (company ? '<p class="report-card__company">' + escapeHtml(company) + '</p>' : '') +
+        '<h3 class="report-card__title"><a href="/reports/' + id + '">' + escapeHtml(row.title) + '</a></h3>' +
+      '</div>' +
+      '<div class="report-card__foot">' +
+        '<span class="num">' + escapeHtml(row.at) + '</span>' +
+        pdfAction +
+        '<span class="report-card__arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow"/></svg></span>' +
+      '</div></article>';
   }).join('');
 }
 
