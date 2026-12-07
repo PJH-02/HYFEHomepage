@@ -412,6 +412,9 @@ function installProfileEditor() {
   if (!form) return;
   const bootstrap = window.__HYFE_BOOTSTRAP || {};
   const admin = document.body.classList.contains('is-admin');
+  const studentYear = document.getElementById('eStudentYear');
+  const currentKoreanYear = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Seoul', year: 'numeric' }).format(new Date()));
+  if (studentYear) studentYear.innerHTML = '<option value="">선택 안 함</option>' + Array.from({ length: currentKoreanYear - 1949 }, (_, index) => currentKoreanYear - index).map((year) => '<option value="' + year + '">' + String(year).slice(-2) + '학번</option>').join('');
   let profileId = bootstrap.session && bootstrap.session.id;
   let selectedProfile = null;
   let photoPreview = '';
@@ -427,7 +430,7 @@ function installProfileEditor() {
     if (!card) return;
     const photo = profile.photoUrl || photoPreview;
     card.innerHTML = '<div class="person__photo">' + (photo ? '<img src="' + escapeHtml(photo) + '" alt="">' : '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="38" r="22"/><path d="M8 110c4-26 22-40 42-40s38 14 42 40z"/></svg>') +
-      '</div><div class="person__info"><p class="person__name">' + escapeHtml(profile.name) + '</p><p class="person__gen">' + escapeHtml(profile.cohort ?? '') + '기</p><p class="person__role">' + escapeHtml(profile.roleTitle || '') + '</p><p class="person__dept">' + escapeHtml(profile.department || '') + '</p>' +
+      '</div><div class="person__info"><p class="person__name">' + escapeHtml(profile.name) + '</p><p class="person__gen">' + escapeHtml(profile.cohort ?? '') + '기</p><p class="person__role">' + escapeHtml(profile.roleTitle || ({ DERIVATIVES: '파생', QUANT: '퀀트', IBD: 'IBD', RESEARCH: '리서치' }[profile.team] || '')) + '</p><p class="person__dept">' + escapeHtml([profile.department || '', profile.studentYear ? (String(profile.studentYear).slice(-2) + '학번') : ''].filter(Boolean).join(' · ')) + '</p>' +
       careerHtml(profile.careers) + '</div>';
   };
   const careerHtml = (careers) => {
@@ -442,9 +445,19 @@ function installProfileEditor() {
     org: row.querySelector('input').value.trim(),
     type: row.querySelector('select').value,
   })).filter((career) => career.org);
+  const validateDepartment = () => {
+    const input = document.getElementById('eDept');
+    const value = input.value.trim();
+    const invalid = value.length > 120 || /[\u0000-\u001f\u007f<>]/.test(value) || (value && !/[가-힣A-Za-z]/.test(value));
+    const helper = document.getElementById('eDeptError');
+    if (helper) helper.hidden = !invalid;
+    input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+    input.closest('.field')?.classList.toggle('is-error', Boolean(invalid));
+    return !invalid;
+  };
   const preview = () => {
     if (!selectedProfile) return;
-    fillCard({ ...selectedProfile, name: document.getElementById('eName').value, cohort: document.getElementById('eGen').value, roleTitle: document.getElementById('eRole').value, department: document.getElementById('eDept').value, careers: readCareers() });
+    fillCard({ ...selectedProfile, name: document.getElementById('eName').value, cohort: document.getElementById('eGen').value, roleTitle: document.getElementById('eRole').value, department: document.getElementById('eDept').value, studentYear: studentYear?.value ? Number(studentYear.value) : null, careers: readCareers() });
   };
   const loadProfile = async () => {
     if (!profileId) { const button = form.querySelector('button[type=submit]'); if (button) button.disabled = false; return; }
@@ -462,6 +475,7 @@ function installProfileEditor() {
       document.getElementById('eGen').value = selectedProfile.cohort ?? '';
       document.getElementById('eRole').value = selectedProfile.roleTitle || '';
       document.getElementById('eDept').value = selectedProfile.department || '';
+      if (studentYear) studentYear.value = selectedProfile.studentYear == null ? '' : String(selectedProfile.studentYear);
       document.getElementById('eConsent').checked = Boolean(selectedProfile.publicConsentAt ?? selectedProfile.publicConsent);
       const careers = document.getElementById('eCareers');
       careers.innerHTML = (selectedProfile.careers || []).map(careerRow).join('');
@@ -496,7 +510,7 @@ function installProfileEditor() {
   // 바뀐 게 없으면 저장하기 비활성, 바뀌면 활성, 저장하면 다시 비활성 + 아래 연한 '저장되었습니다.'
   const submitButton = form.querySelector('button[type=submit]');
   const snapshot = () => JSON.stringify([
-    document.getElementById('eName').value, document.getElementById('eGen').value, document.getElementById('eRole').value, document.getElementById('eDept').value,
+    document.getElementById('eName').value, document.getElementById('eGen').value, document.getElementById('eRole').value, document.getElementById('eDept').value, studentYear?.value || '',
     document.getElementById('eConsent').checked, document.getElementById('ePhoto')?.files.length || 0,
     [...document.querySelectorAll('#eCareers .career-row')].map((row) => [row.querySelector('input').value.trim(), row.querySelector('select').value]).filter((career) => career[0]),
   ]);
@@ -509,7 +523,7 @@ function installProfileEditor() {
     if (dirty) { const saved = document.getElementById('eSaved'); if (saved && !saved.classList.contains('is-error')) saved.hidden = true; }
   };
   if (submitButton) submitButton.disabled = true;
-  form.addEventListener('input', () => { preview(); checkDirty(); });
+  form.addEventListener('input', () => { validateDepartment(); preview(); checkDirty(); });
   form.addEventListener('change', checkDirty);
   document.getElementById('ePhoto')?.addEventListener('change', () => {
     const file = document.getElementById('ePhoto').files[0];
@@ -537,12 +551,15 @@ function installProfileEditor() {
   };
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!validateDepartment()) return;
+    const departmentValue = document.getElementById('eDept').value.trim();
     const saved = document.getElementById('eSaved');
     saved.hidden = true;
     saved.classList.remove('is-error');
     const payload = {
       name: document.getElementById('eName').value.trim(),
-      department: document.getElementById('eDept').value.trim(),
+      department: departmentValue,
+      studentYear: studentYear?.value ? Number(studentYear.value) : null,
       careers: readCareers(),
       publicConsent: document.getElementById('eConsent').checked,
     };
@@ -598,7 +615,6 @@ function installLiveBoardSearch() {
     const params = new URLSearchParams({ q: input.value.trim(), scope: scope.value, page: String(nextPage), pageSize: '50' });
     const selected = filters?.querySelector('[aria-pressed="true"]')?.dataset.t || 'all';
     if (prefix === 'iv' && selected !== 'all') params.set('type', selected === '인턴' ? 'intern' : selected === '정규직' ? 'full' : selected);
-    if (prefix === 'cs' && selected !== 'all') params.set('category', selected);
     try {
       const response = await fetch('/api/lounge/' + (prefix === 'iv' ? 'interviews' : 'case-study') + '?' + params, { signal: controller.signal, cache: 'no-store' });
       const data = await response.json();

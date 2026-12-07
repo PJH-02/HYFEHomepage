@@ -16,7 +16,7 @@ export default async function EditCaseStudyPage({ params }: { params: Promise<{ 
   }
   const { id } = await params;
   const post = (await query<CaseStudyRow>(
-    `SELECT id, author_id AS "authorId", title, content, category, event_date AS "eventDate", presenters
+    `SELECT id, author_id AS "authorId", title, content, event_date AS "eventDate", presenters
      FROM posts WHERE id = $1 AND board_type = 'CASE_STUDY' AND deleted_at IS NULL LIMIT 1`,
     [id],
   ))[0];
@@ -28,7 +28,6 @@ export default async function EditCaseStudyPage({ params }: { params: Promise<{ 
     id: post.id,
     title: post.title,
     content: post.content,
-    category: post.category,
     eventDate: post.eventDate,
     presenters: (post.presenters ?? []) as CaseStudyPresenter[],
   };

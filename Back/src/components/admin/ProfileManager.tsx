@@ -10,6 +10,7 @@ type Profile = {
   cohort: number | null;
   team: Team | null;
   department: string | null;
+  studentYear: number | null;
   careers: Career[];
   roleTitle: string | null;
   isExecutive: boolean;
@@ -18,6 +19,7 @@ type Profile = {
   publicConsentAt: string | null;
 };
 type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH";
+const koreanCurrentYear = Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()));
 type Draft = Omit<Profile, "id" | "userId" | "publicConsentAt"> & { publicConsent: boolean };
 
 const teams: Array<{ value: Team; label: string }> = [
@@ -27,7 +29,7 @@ const teams: Array<{ value: Team; label: string }> = [
   { value: "RESEARCH", label: "리서치" },
 ];
 const blankDraft = (): Draft => ({
-  name: "", cohort: null, executiveCohort: null, team: null, department: "", careers: [], roleTitle: "", isExecutive: false, sortOrder: 0, publicConsent: false,
+  name: "", cohort: null, executiveCohort: null, team: null, department: "", studentYear: null, careers: [], roleTitle: "", isExecutive: false, sortOrder: 0, publicConsent: false,
 });
 
 async function responseData(response: Response): Promise<Record<string, unknown>> {
@@ -62,6 +64,7 @@ export function ProfileManager({ initialProfiles }: { initialProfiles: Profile[]
         executiveCohort: profile.executiveCohort,
         team: profile.team,
         department: profile.department ?? "",
+        studentYear: profile.studentYear ?? null,
         careers: Array.isArray(profile.careers) ? profile.careers : [],
         roleTitle: profile.roleTitle ?? "",
         isExecutive: profile.isExecutive,
@@ -85,7 +88,7 @@ export function ProfileManager({ initialProfiles }: { initialProfiles: Profile[]
     try {
       const endpoint = selectedId ? `/api/admin/profiles/${selectedId}` : "/api/admin/profiles";
       const payload = {
-        name: draft.name.trim(), cohort: draft.cohort, executiveCohort: draft.executiveCohort, team: draft.team, department: (draft.department ?? "").trim(),
+        name: draft.name.trim(), cohort: draft.cohort, executiveCohort: draft.executiveCohort, team: draft.team, department: (draft.department ?? "").trim(), studentYear: draft.studentYear,
         careers: draft.careers.filter((career) => career.org.trim()).map((career) => ({ org: career.org.trim(), type: career.type })),
         roleTitle: (draft.roleTitle ?? "").trim(), isExecutive: draft.isExecutive, sortOrder: draft.sortOrder,
         publicConsent: draft.publicConsent,
@@ -176,6 +179,7 @@ export function ProfileManager({ initialProfiles }: { initialProfiles: Profile[]
           <div className="formGroup"><label htmlFor="profile-executive-cohort">임원 활동 기수</label><input id="profile-executive-cohort" className="field" type="number" min="0" max="99" value={draft.executiveCohort ?? ""} onChange={(event) => updateDraft("executiveCohort", event.target.value === "" ? null : Number(event.target.value))} /></div>
           <div className="formGroup"><label htmlFor="profile-team">팀</label><select id="profile-team" className="select" value={draft.team ?? ""} onChange={(event) => updateDraft("team", (event.target.value || null) as Team | null)}><option value="">미지정</option>{teams.map((team) => <option key={team.value} value={team.value}>{team.label}</option>)}</select></div>
           <div className="formGroup"><label htmlFor="profile-department">학과</label><input id="profile-department" className="field" maxLength={120} value={draft.department ?? ""} onChange={(event) => updateDraft("department", event.target.value)} /></div>
+          <div className="formGroup"><label htmlFor="profile-student-year">입학 연도</label><select id="profile-student-year" className="select" value={draft.studentYear ?? ""} onChange={(event) => updateDraft("studentYear", event.target.value ? Number(event.target.value) : null)}><option value="">선택 안 함</option>{Array.from({ length: koreanCurrentYear - 1949 }, (_, index) => koreanCurrentYear - index).map((year) => <option key={year} value={year}>{String(year).slice(-2)}학번</option>)}</select></div>
           <div className="formGroup"><label htmlFor="profile-role-title">직책</label><input id="profile-role-title" className="field" maxLength={120} value={draft.roleTitle ?? ""} onChange={(event) => updateDraft("roleTitle", event.target.value)} /></div>
           <div className="formGroup"><label htmlFor="profile-sort">표시 순서</label><input id="profile-sort" className="field" type="number" value={draft.sortOrder} onChange={(event) => updateDraft("sortOrder", Number(event.target.value) || 0)} /></div>
           <fieldset className="formGroup"><legend>경력</legend>
