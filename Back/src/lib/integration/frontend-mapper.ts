@@ -5,7 +5,7 @@ type Row = Record<string, unknown>;
 type Career = { org: string; type: "intern" | "full" };
 export type FrontendPerson = {
   id: string; userId: string | null; name: string; gen: number; team: string;
-  role: string; dept: string; photo: string | null; careers: Career[];
+  role: string; dept: string; studentYear: number | null; photo: string | null; careers: Career[];
 };
 export type FrontendReport = {
   id: string; no: string; team: string; kind: string; co: string; title: string;
@@ -73,7 +73,7 @@ export function mapInterviewRow(row: Row): Row {
 }
 
 export function mapCaseRow(row: Row): Row {
-  return { id: text(row.id), topic: text(row.category), title: text(row.title), body: text(row.content) || text(row.snippet), gen: knownCohort(row.cohort), at: parts(row.createdAt).date.replaceAll("-", "."), by: presenters(row.presenters), presenters: Array.isArray(row.presenters) ? row.presenters.map(record).map((person) => [TEAM_LABELS[text(person.team)] ?? team(person.team), text(person.name)]) : [] };
+  return { id: text(row.id), topic: "", title: text(row.title), body: text(row.content) || text(row.snippet), bodyMatch: row.bodyMatch === true, gen: knownCohort(row.cohort), at: parts(row.createdAt).date.replaceAll("-", "."), by: presenters(row.presenters), presenters: Array.isArray(row.presenters) ? row.presenters.map(record).map((person) => [TEAM_LABELS[text(person.team)] ?? team(person.team), text(person.name)]) : [] };
 }
 
 export function mapReportRow(row: Row): FrontendReport {
@@ -101,7 +101,7 @@ export function mapFrontendBootstrap(data: IntegrationBootstrap, accessDenied?: 
     const gen = cohort(row.cohort);
     const person: FrontendPerson = {
       id: text(row.id), userId: text(row.userId) || null, name: text(row.name), gen,
-      team: team(row.team), role: text(row.roleTitle), dept: text(row.department),
+      team: team(row.team), role: text(row.roleTitle), dept: text(row.department), studentYear: row.studentYear == null ? null : Number(row.studentYear),
       photo: row.photoUrl ? `/api/profiles/${encodeURIComponent(text(row.id))}/photo` : null,
       careers: careers(row.careers),
     };
@@ -127,7 +127,7 @@ export function mapFrontendBootstrap(data: IntegrationBootstrap, accessDenied?: 
     profiles: data.profiles.map((row) => ({
       id: text(row.id), userId: text(row.userId) || null, name: text(row.name),
       cohort: row.cohort == null ? null : cohort(row.cohort), team: text(row.team) || null,
-      department: text(row.department), careers: careers(row.careers), roleTitle: text(row.roleTitle),
+      department: text(row.department), studentYear: row.studentYear == null ? null : Number(row.studentYear), careers: careers(row.careers), roleTitle: text(row.roleTitle),
       isExecutive: row.isExecutive === true, executiveCohort: row.executiveCohort == null ? null : cohort(row.executiveCohort), sortOrder: Number(row.sortOrder) || 0,
       publicConsentAt: text(row.publicConsentAt) || null, photoUrl: row.photoUrl ? `/api/profiles/${encodeURIComponent(text(row.id))}/photo` : null,
     })),

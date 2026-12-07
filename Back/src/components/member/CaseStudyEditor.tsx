@@ -10,7 +10,6 @@ export type CaseStudyInitial = {
   id: string;
   title: string;
   content: string;
-  category: string;
   eventDate: string | null;
   presenters: CaseStudyPresenter[];
 };
@@ -33,7 +32,6 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
   const [recordId, setRecordId] = useState(initial?.id ?? null);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [content, setContent] = useState(initial?.content ?? "");
-  const [category, setCategory] = useState(initial?.category ?? "");
   const [eventDate, setEventDate] = useState(initial?.eventDate?.slice(0, 10) ?? "");
   const [presenterNames, setPresenterNames] = useState<Record<string, string>>(
     Object.fromEntries(presenters.map((presenter) => [presenter.team, initial?.presenters.find((item) => item.team === presenter.team)?.name ?? ""])),
@@ -52,7 +50,7 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
         method: recordId ? "PATCH" : "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          title: title.trim(), content: content.trim(), category: category.trim(), eventDate: eventDate || null,
+          title: title.trim(), content: content.trim(), eventDate: eventDate || null,
           presenters: presenters.map((presenter) => ({ team: presenter.team, name: presenterNames[presenter.team]?.trim() ?? "" })),
         }),
       });
@@ -80,7 +78,6 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
   return (
     <form className="authCard formStack" onSubmit={save}>
       <div className="formGroup"><label htmlFor="case-study-title">제목</label><input id="case-study-title" className="field" minLength={3} maxLength={180} required value={title} onChange={(event) => setTitle(event.target.value)} /></div>
-      <div className="formGroup"><label htmlFor="case-study-category">분류</label><input id="case-study-category" className="field" maxLength={80} required value={category} onChange={(event) => setCategory(event.target.value)} /></div>
       <div className="formGroup"><label htmlFor="case-study-date">행사 날짜</label><input id="case-study-date" className="field" type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /><p className="muted">행사 날짜를 지정하면 일정에 자동으로 연결됩니다.</p></div>
       <fieldset className="formGroup"><legend>발표자</legend>
         {presenters.map((presenter) => <div className="formGroup" key={presenter.team}><label htmlFor={`presenter-${presenter.team}`}>{presenter.label} 발표자</label><input id={`presenter-${presenter.team}`} className="field" maxLength={60} required value={presenterNames[presenter.team]} onChange={(event) => setPresenterNames((current) => ({ ...current, [presenter.team]: event.target.value }))} /></div>)}

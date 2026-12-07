@@ -90,7 +90,7 @@ describe("integration feature validation and persistence", () => {
     const list = await import("@/app/api/admin/profiles/route");
     const item = await import("@/app/api/admin/profiles/[id]/route");
     const request = (body: Record<string, unknown>, method = "POST") => new Request("http://localhost/api/admin/profiles", { method, headers: mutationHeaders, body: JSON.stringify(body) });
-    const profile = { name: "QA 임원", cohort: 37, executiveCohort: 39, team: "QUANT", isExecutive: true, publicConsent: true };
+    const profile = { name: "QA 임원", cohort: 37, executiveCohort: 39, team: "QUANT", department: "응용 수학", studentYear: 2024, isExecutive: true, publicConsent: true };
     session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
     expect((await list.POST(request(profile))).status).toBe(403);
     session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
@@ -99,9 +99,19 @@ describe("integration feature validation and persistence", () => {
     const { id } = await created.json();
     const context = { params: Promise.resolve({ id }) };
     const read = async () => (await (await item.GET(new Request("http://localhost/api/admin/profiles/id"), context)).json()).profile;
-    expect(await read()).toMatchObject({ cohort: 37, executiveCohort: 39 });
+    expect(await read()).toMatchObject({ cohort: 37, executiveCohort: 39, department: "응용 수학", studentYear: 2024 });
     expect((await item.PATCH(request({ name: "QA 임원 수정" }, "PATCH"), context)).status).toBe(200);
     expect((await read()).executiveCohort).toBe(39);
+    expect((await read()).studentYear).toBe(2024);
+    expect((await item.PATCH(request({ studentYear: null, department: null }, "PATCH"), context)).status).toBe(200);
+    expect(await read()).toMatchObject({ studentYear: null, department: null });
+    for (const studentYear of ["2024", 1949, new Date().getFullYear() + 1, 2024.5]) {
+      expect((await item.PATCH(request({ studentYear }, "PATCH"), context)).status).toBe(400);
+    }
+    expect(await read()).toMatchObject({ studentYear: null, department: null });
+    for (const department of ["<b>학과</b>", "***", "x".repeat(121)]) {
+      expect((await item.PATCH(request({ department }, "PATCH"), context)).status).toBe(400);
+    }
     for (const value of ["39", -1, 100, 1.5]) expect((await item.PATCH(request({ executiveCohort: value }, "PATCH"), context)).status).toBe(400);
     expect((await item.PATCH(request({ executiveCohort: 0 }, "PATCH"), context)).status).toBe(200);
     expect((await read()).executiveCohort).toBe(0);
@@ -109,6 +119,27 @@ describe("integration feature validation and persistence", () => {
     expect((await read()).executiveCohort).toBeNull();
     expect((await read()).cohort).toBe(37);
   });
+
+  it("accepts Case Study without category while body search returns no list excerpts or category filtering", async () => {
+    const cases = await import("@/app/api/lounge/case-study/route");
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const body = {
+      title: "Case Study categoryless fixture",
+      content: "Body-only needle for a private research summary.",
+      presenters: [
+        { team: "DERIVATIVES", name: "A" }, { team: "QUANT", name: "B" },
+        { team: "IBD", name: "C" }, { team: "RESEARCH", name: "D" },
+      ],
+    };
+    const created = await cases.POST(new Request("http://localhost/api/lounge/case-study", { method: "POST", headers: mutationHeaders, body: JSON.stringify(body) }));
+    expect(created.status).toBe(201);
+    const { id } = await created.json();
+    expect((await query<{ category: string }>("SELECT category FROM posts WHERE id=$1", [id]))[0].category).toBe("case-study");
+    const results = await (await cases.GET(new Request("http://localhost/api/lounge/case-study?q=needle&scope=body&category=not-a-real-filter"))).json();
+    expect(results.total).toBe(1);
+    expect(results.posts[0]).toMatchObject({ content: "", snippet: "", bodyMatch: true });
+    expect(results.records[0]).toMatchObject({ body: "", bodyMatch: true, topic: "" });
+  }, 30_000);
 
   it("accepts the authored photo form field for owner and admin uploads", async () => {
     const sharp = (await import("sharp")).default;
@@ -346,14 +377,25 @@ describe("integration feature validation and persistence", () => {
   },30_000);
 
   it("ignores protected self profile fields while saving whitelisted profile data", async () => {
-    const { PATCH } = await import("@/app/api/profile/me/route");
+    const { GET, PATCH } = await import("@/app/api/profile/me/route");
     session.token = createSessionToken("user-pending", Date.now() + 60_000, 0);
-    const response = await PATCH(new Request("http://localhost/api/profile/me", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify({ name: "Pending Updated", cohort: 99, team: "ADMIN", role: "ADMIN", careers: [{ org: "New Org", type: "intern" }] }) }));
+    const request = (body: Record<string, unknown>) => new Request("http://localhost/api/profile/me", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify(body) });
+    const response = await PATCH(request({ name: "Pending Updated", cohort: 99, team: "ADMIN", role: "ADMIN", department: "경영학부", studentYear: 2024, careers: [{ org: "New Org", type: "intern" }] }));
     expect(response.status).toBe(200);
     const user = (await query<{ name: string; role: string; cohort: number | null; team: string | null }>("SELECT name,role,cohort,team FROM users WHERE id='user-pending'"))[0];
     expect(user).toMatchObject({ name: "Pending Updated", role: "PENDING_USER", cohort: null, team: null });
     const profile = (await query<{ careers: unknown }>("SELECT careers FROM member_profiles WHERE user_id='user-pending'"))[0];
     expect(profile.careers).toEqual([{ org: "New Org", type: "intern" }]);
+    expect((await query<{ department: string; student_year: number }>("SELECT department,student_year FROM member_profiles WHERE user_id='user-pending'"))[0]).toMatchObject({ department: "경영학부", student_year: 2024 });
+    expect((await (await GET()).json()).profile).toMatchObject({ department: "경영학부", studentYear: 2024 });
+    expect((await PATCH(request({ department: "" }))).status).toBe(200);
+    expect((await query<{ student_year: number }>("SELECT student_year FROM member_profiles WHERE user_id='user-pending'"))[0].student_year).toBe(2024);
+    for (const body of [{ studentYear: new Date().getFullYear() + 1 }, { department: "<img>" }, { department: "***" }]) {
+      expect((await PATCH(request(body))).status).toBe(400);
+    }
+    expect((await query<{ student_year: number; department: string | null }>("SELECT student_year,department FROM member_profiles WHERE user_id='user-pending'"))[0]).toMatchObject({ student_year: 2024, department: null });
+    expect((await PATCH(request({ studentYear: null }))).status).toBe(200);
+    expect((await query<{ student_year: number | null }>("SELECT student_year FROM member_profiles WHERE user_id='user-pending'"))[0].student_year).toBeNull();
   },30_000);
 
   it("denies PRIVATE report details, attachment metadata, and report listings to visitors", async () => {

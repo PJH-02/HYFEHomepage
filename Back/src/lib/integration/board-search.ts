@@ -20,8 +20,6 @@ export async function searchProtectedBoard(board: "INTERVIEW_REVIEW" | "CASE_STU
     const author = board === "CASE_STUDY" ? `COALESCE(p.presenters::text,'') ILIKE ${placeholder}` : `COALESCE(u.name,'') ILIKE ${placeholder}`;
     filters.push(scope === "author" ? author : scope === "title" ? title : scope === "body" ? body : `(${title} OR ${body})`);
   }
-  const category = params.get("category");
-  if (board === "CASE_STUDY" && category && category !== "all") { values.push(category.slice(0, 80)); filters.push(`p.category=$${values.length}`); }
   const type = params.get("type");
   if (board === "INTERVIEW_REVIEW" && (type === "intern" || type === "full")) {
     values.push(type === "intern" ? ["intern", "INTERN", "인턴"] : ["full", "FULL_TIME", "정규직"]);
@@ -31,11 +29,13 @@ export async function searchProtectedBoard(board: "INTERVIEW_REVIEW" | "CASE_STU
   const total = Number((await query<{ total: number }>(`SELECT count(*)::int AS total ${from}`, values))[0]?.total ?? 0);
   const listValues = [...values];
   let snippet = "''::text";
-  if (q) {
+  if (q && board !== "CASE_STUDY") {
     listValues.push(q);
     snippet = `substring(p.content FROM GREATEST(1,strpos(lower(p.content),lower($${listValues.length}::text))-100) FOR 360)`;
   }
   listValues.push(pageSize, (page - 1) * pageSize);
-  const posts = await query(`SELECT p.id,p.title,p.category,p.subject,p.company_type AS "companyType",p.department,p.employment_type AS "employmentType",p.cohort,p.presenters,p.event_date AS "eventDate",p.author_id AS "authorId",u.name AS "authorName",p.created_at AS "createdAt",${snippet} AS content,${snippet} AS snippet ${from} ORDER BY p.created_at DESC,p.id LIMIT $${listValues.length - 1} OFFSET $${listValues.length}`, listValues);
+  const contentColumn = board === "CASE_STUDY" ? "''::text" : snippet;
+  const bodyMatch = board === "CASE_STUDY" && q && scope !== "title" && scope !== "author" ? "p.content ILIKE $2" : "false";
+  const posts = await query(`SELECT p.id,p.title,p.category,p.subject,p.company_type AS "companyType",p.department,p.employment_type AS "employmentType",p.cohort,p.presenters,p.event_date AS "eventDate",p.author_id AS "authorId",u.name AS "authorName",p.created_at AS "createdAt",${contentColumn} AS content,${snippet} AS snippet,${bodyMatch} AS "bodyMatch" ${from} ORDER BY p.created_at DESC,p.id LIMIT $${listValues.length - 1} OFFSET $${listValues.length}`, listValues);
   return { ok: true, posts, records: posts.map(board === "CASE_STUDY" ? mapCaseRow : mapInterviewRow), total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
