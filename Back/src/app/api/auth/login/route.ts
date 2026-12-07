@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ ok: false, message: "아이디 또는 비밀번호가 올바르지 않습니다." }, { status: 401 });
   const jar = await cookies();
   const ttl=(body.keepMe||body.keep)?30*24*60*60:8*60*60;
-  const versions=await query<{session_version:number}>("SELECT session_version FROM users WHERE id=$1",[user.id]);
+  const versions=await query<{session_version:number;profile_completed_at:string|null}>("SELECT session_version,profile_completed_at FROM users WHERE id=$1",[user.id]);
   const sessionVersion=Number(versions[0]?.session_version ?? 0);
   jar.set(COOKIE_NAME, createSessionToken(user.id,Date.now()+ttl*1000,sessionVersion), {
     httpOnly: true,
@@ -27,5 +27,6 @@ export async function POST(request: Request) {
     secure: process.env.NODE_ENV === "production",
     maxAge: ttl,
   });
-  return NextResponse.json({ ok: true, user: { id: user.id, loginId: user.loginId, name: user.name, role: user.role } });
+  const needsProfileSetup=(user.role==="MEMBER"||user.role==="INTERVIEW_REVIEWER"||user.role==="ADMIN")&&versions[0]?.profile_completed_at==null;
+  return NextResponse.json({ ok: true, user: { id: user.id, loginId: user.loginId, name: user.name, role: user.role, needsProfileSetup }, ...(needsProfileSetup?{redirectTo:"/member/edit?setup=1"}:{}) });
 }

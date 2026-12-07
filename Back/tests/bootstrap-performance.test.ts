@@ -259,13 +259,14 @@ describe("request-scoped session lookup", () => {
     h.setResponder((sql, values) => {
       if (!sql.includes("session_version")) return [];
       expect(values).toEqual(["user-member"]);
-      return [{ ...memberRow, session_version: 3 }];
+      return [{ ...memberRow, session_version: 3, profile_completed_at: null }];
     });
     const user = await getSessionUser();
-    expect(user).toEqual({ id: "user-member", loginId: "member", name: "일반회원", role: "MEMBER", cohort: 39, team: "IBD" });
+    expect(user).toEqual({ id: "user-member", loginId: "member", name: "일반회원", role: "MEMBER", cohort: 39, team: "IBD", needsProfileSetup: true });
     expect(h.state.queries).toHaveLength(1);
     const [{ sql }] = h.state.queries;
     expect(sql).toContain("session_version");
+    expect(sql).toContain("profile_completed_at");
     expect(sql).toContain("cohort");
     expect(sql).toContain("team");
     expect(sql).toContain("WHERE id=$1");

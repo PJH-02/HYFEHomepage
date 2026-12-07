@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authoredDetailContext, isAuthoredEditorPath, isFrontendPath, normalizeAuthoredPath, safeReportReturnTo } from "@/lib/navigation/frontend-paths";
+import { authoredDetailContext, isAuthoredEditorPath, isFrontendPath, normalizeAuthoredPath, safeReportReturnTo, safeReturnTo } from "@/lib/navigation/frontend-paths";
 
 describe("authored route normalization", () => {
   it("maps report and interview detail routes onto their authored list path", () => {
@@ -16,6 +16,8 @@ describe("authored route normalization", () => {
       ["/reports/abc-123/edit", "/reports"],
       ["/lounge/interviews/new", "/lounge/interviews"],
       ["/lounge/interviews/abc-123/edit", "/lounge/interviews"],
+      ["/lounge/notices/new", "/lounge/notices"],
+      ["/lounge/notices/abc-123/edit", "/lounge/notices"],
     ];
     for (const [path, normalized] of editors) {
       expect(normalizeAuthoredPath(path)).toBe(normalized);
@@ -33,9 +35,9 @@ describe("authored route normalization", () => {
     expect(normalizeAuthoredPath("/reports/industry/edit")).toBe("/reports/industry/edit");
     expect(isFrontendPath("/reports/industry/edit")).toBe(false);
     expect(isAuthoredEditorPath("/reports/industry/edit")).toBe(false);
-    expect(normalizeAuthoredPath("/lounge/notices/abc-123/edit")).toBe("/lounge/notices/abc-123/edit");
-    expect(isFrontendPath("/lounge/notices/abc-123/edit")).toBe(false);
-    expect(isAuthoredEditorPath("/lounge/notices/abc-123/edit")).toBe(false);
+    expect(normalizeAuthoredPath("/lounge/notices/abc-123/edit")).toBe("/lounge/notices");
+    expect(isFrontendPath("/lounge/notices/abc-123/edit")).toBe(true);
+    expect(isAuthoredEditorPath("/lounge/notices/abc-123/edit")).toBe(true);
   });
 
   it("treats list and detail routes as authored frontend paths", () => {
@@ -43,11 +45,13 @@ describe("authored route normalization", () => {
     expect(isFrontendPath("/reports/abc-123")).toBe(true);
     expect(isFrontendPath("/lounge/interviews")).toBe(true);
     expect(isFrontendPath("/lounge/interviews/abc-123")).toBe(true);
+    expect(isFrontendPath("/lounge/notices")).toBe(true);
+    expect(isFrontendPath("/lounge/notices/abc-123")).toBe(true);
   });
 
   it("classifies all authored detail themes without capturing editors or reserved routes", () => {
     expect(authoredDetailContext("/lounge/case-study/case-1")).toMatchObject({ basePath: "/lounge/case-study", requiredRole: "MEMBER" });
-    expect(authoredDetailContext("/lounge/notices/notice-1")).toMatchObject({ basePath: "/lounge", requiredRole: "MEMBER", label: "Notices" });
+    expect(authoredDetailContext("/lounge/notices/notice-1")).toMatchObject({ basePath: "/lounge/notices", requiredRole: "MEMBER", label: "공지" });
     expect(authoredDetailContext("/lounge/teams/quant/post-1")).toMatchObject({ basePath: "/reports", requiredRole: "MEMBER" });
     expect(authoredDetailContext("/reports/report-1")).toEqual({ basePath: "/reports" });
     for (const path of ["/lounge/case-study/new", "/lounge/notices/new", "/lounge/teams/quant/new", "/reports/new", "/reports/recruiting"]) {
@@ -85,5 +89,14 @@ describe("safeReportReturnTo", () => {
 
   it("bounds long query values", () => {
     expect(safeReportReturnTo("/reports?q=" + "a".repeat(150))).toBe("/reports?q=" + "a".repeat(120));
+  });
+});
+
+describe("safeReturnTo", () => {
+  it("retains safe same-origin paths and rejects redirect loops or malformed targets", () => {
+    expect(safeReturnTo("/lounge/notices?q=%EA%B3%B5%EC%A7%80")).toBe("/lounge/notices?q=%EA%B3%B5%EC%A7%80");
+    for (const value of ["//evil.example", "https://evil.example", "/\\evil", "/%5Cevil", "/%0A", "/login", "/member/edit", "/member/edit?setup=1"]) {
+      expect(safeReturnTo(value)).toBe("/member");
+    }
   });
 });

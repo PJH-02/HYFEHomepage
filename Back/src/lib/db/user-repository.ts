@@ -51,6 +51,30 @@ export async function createPendingUser(input: { name: string; loginId: string; 
   }
 }
 
+export async function createAdminAccount(input: { actorId: string; loginId: string; name: string; password: string }): Promise<UserRecord> {
+  const timestamp = now();
+  try {
+    return await transaction(async (client) => {
+      await client.query("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE");
+      const actor = await client.query<{ role: string }>("SELECT role FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE", [input.actorId]);
+      if (actor.rows[0]?.role !== "ADMIN") throw new Error("forbidden: actor is no longer an admin");
+      const collision = await client.query<{ id: string }>("SELECT id FROM users WHERE lower(login_id)=lower($1) LIMIT 1", [input.loginId]);
+      if (collision.rows.length) throw new Error("loginId already exists");
+      const rows = await client.query<UserRow>(
+        `INSERT INTO users (id,login_id,password_hash,name,role,approved_at,approved_by,rejected_at,rejected_by,rejection_reason,last_login_at,failed_login_count,locked_until,created_at,updated_at,deleted_at)
+         VALUES ($1,$2,$3,$4,'ADMIN',$5,$6,NULL,NULL,NULL,NULL,0,NULL,$5,$5,NULL) RETURNING *`,
+        [randomUUID(), input.loginId, hashPassword(input.password), input.name.trim(), timestamp, input.actorId],
+      );
+      const created = rowToUser(rows.rows[0]);
+      await appendAuditLog(client, { actorId: input.actorId, action: "USER_APPROVED", resourceType: "user", resourceId: created.id, metadata: { operation: "ADMIN_ACCOUNT_CREATED", role: "ADMIN" } });
+      return created;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new Error("loginId already exists");
+    throw error;
+  }
+}
+
 export async function verifyLogin(loginId: string, password: string): Promise<UserRecord | null> {
   const user = await getUserByLoginId(loginId);
   if (!user) return null;

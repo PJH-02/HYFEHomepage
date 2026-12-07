@@ -1,9 +1,8 @@
 # Deferred requested features
 
-The following requests were explicitly deferred from the 2026-12-07 maintenance pass and remain unimplemented:
+The 2026-12-07 UI implementation is in the isolated `followupstackbasefix/ui-content-profile` worktree and awaits backend integration, independent verification, and merge:
 
-- After first login, direct the user to edit their personal information and complete member registration.
-- Add a “공지” tab next to Interview Reviews / next to Lounge Schedule. Members may read notices; only administrators may write them, and the ordinary member write control must be hidden.
-- Add administrator grant and revoke capability, a separate administrator account, and a test that administrator access can be revoked from 박제형.
-- Separate administrator self-profile editing from editing member profile information.
-- These account, role, notice, and workflow changes were deferred; existing authorization and workflows remain as they are.
+- [Member feature UI ticket](../tickets/member-features-ui.md)
+- [Admin account handoff](../admin-account-handoff.md)
+
+The UI includes first-login profile completion, administrator self-profile separation, the member notice board and administrator-only authoring, and administrator account creation. This status does not mean the production `hyfeadmin` account exists or `vat1113` has been demoted. Those steps happen only after deployment through the documented human handoff.

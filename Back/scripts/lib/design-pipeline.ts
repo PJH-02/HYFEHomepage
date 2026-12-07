@@ -367,7 +367,7 @@ export function transformAuthoredScript(sourceScript: string): string {
     script,
     /[ \t]*const\s+isAdmin\s*=/,
     /[ \t]*(?:\/\*\s*가입 승인|const\s+APPLY\s*=\s*\[)/,
-    "  function isAdmin() { return document.body.classList.contains('is-admin'); }\n  function canEdit(p) { return !!BOOTSTRAP.session && (isAdmin() || p.id === BOOTSTRAP.session.id || p.userId === BOOTSTRAP.session.id); }\n  const allExec = () => Object.values(EXEC).flat();\n",
+    "  function isAdmin() { return document.body.classList.contains('is-admin'); }\n  function canEdit(p) { return !!BOOTSTRAP.session && (isAdmin() || p.id === BOOTSTRAP.session.id || p.userId === BOOTSTRAP.session.id); }\n  function profileEditHref(p) { const own = p.userId === BOOTSTRAP.session?.id || p.id === BOOTSTRAP.session?.id; return isAdmin() && !own ? '/admin/profiles?profile=' + encodeURIComponent(p.id) : '/member/edit'; }\n  const allExec = () => Object.values(EXEC).flat();\n",
     "profile editor mock state",
   );
 

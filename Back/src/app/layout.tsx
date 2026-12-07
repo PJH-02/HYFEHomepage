@@ -4,10 +4,12 @@ import { headers } from "next/headers";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { getSessionUser } from "@/lib/auth/session";
 import { hasRoleAtLeast, type Role } from "@/lib/authorization/roles";
-import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
+import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath, safeReturnTo } from "@/lib/navigation/frontend-paths";
+import { redirect } from "next/navigation";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const rawPathname = (await headers()).get("x-hyfe-pathname") ?? "/";
+  const requestHeaders = await headers();
+  const rawPathname = requestHeaders.get("x-hyfe-pathname") ?? "/";
   const pathname = normalizeAuthoredPath(rawPathname);
   const detailContext = authoredDetailContext(rawPathname);
   const titles: Record<string, string> = {
@@ -16,20 +18,28 @@ export async function generateMetadata(): Promise<Metadata> {
     "/member": "Member", "/reports": "Reports", "/recruiting": "Recruiting", "/login": "Login",
     "/signup": "Join", "/find-id": "Find ID", "/find-password": "Find Password", "/reset-password": "Reset Password",
     "/member/edit": "My Profile", "/lounge": "Schedule", "/lounge/schedule": "Schedule",
-    "/lounge/interviews": "Interviews", "/lounge/case-study": "Case Study", "/admin": "Admin",
+    "/lounge/interviews": "Interviews", "/lounge/case-study": "Case Study", "/lounge/notices": "공지", "/admin": "Admin",
   };
   return {
-    title: (detailContext?.label === "Notices" ? "Notices" : titles[pathname] ?? "HYFE 한양금융공학회") + (pathname === "/" ? "" : " | HYFE 한양금융공학회"),
+    title: (detailContext?.label === "공지" ? "공지" : titles[pathname] ?? "HYFE 한양금융공학회") + (pathname === "/" ? "" : " | HYFE 한양금융공학회"),
     description: "한양대학교 금융공학회 HYFE 공식 홈페이지입니다.",
+    ...(pathname === "/lounge/notices" || detailContext?.label === "공지" ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const rawPathname = (await headers()).get("x-hyfe-pathname") ?? "/";
+  const requestHeaders = await headers();
+  const rawPathname = requestHeaders.get("x-hyfe-pathname") ?? "/";
   const pathname = normalizeAuthoredPath(rawPathname);
   const detailContext = authoredDetailContext(rawPathname);
   const frontend = isFrontendPath(pathname);
-  const user = frontend ? await getSessionUser() : null;
+  const user = await getSessionUser();
+  const queryString = requestHeaders.get("x-hyfe-search") ?? "";
+  if ((user as (typeof user & { needsProfileSetup?: boolean }) | null)?.needsProfileSetup
+    && pathname !== "/member/edit" && !["/login", "/signup", "/find-id", "/find-password", "/reset-password"].includes(pathname)) {
+    const next = safeReturnTo(`${rawPathname}${queryString ? `?${queryString}` : ""}`, "/member");
+    redirect(`/member/edit?setup=1&next=${encodeURIComponent(next)}`);
+  }
   const requiredRole = detailContext?.requiredRole ?? REQUIRED_ROUTE_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
   const denied = Boolean(requiredRole && user && !hasRoleAtLeast(user.role, requiredRole));
   const routeClass = frontend ? bodyClassForPath(pathname, user?.role, denied) : "";
@@ -54,12 +64,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   );
 }
 
+
 const REQUIRED_ROUTE_ROLE: Record<string, Role> = {
   "/member/edit": "MEMBER",
   "/lounge": "MEMBER",
   "/lounge/schedule": "MEMBER",
   "/lounge/case-study": "MEMBER",
   "/lounge/interviews": "MEMBER",
+  "/lounge/notices": "MEMBER",
   "/admin": "ADMIN",
 };
 
@@ -73,7 +85,7 @@ function bodyClassForPath(pathname: string, role?: "VISITOR" | "PENDING_USER" | 
   if (pathname === "/member") classes.push("is-memberpage");
   const routeClasses: Record<string, string> = {
     "/signup": "is-signup", "/login": "is-login", "/find-id": "is-findid", "/find-password": "is-findpw",
-    "/reset-password": "is-findpw", "/lounge": "is-sch", "/lounge/schedule": "is-sch", "/lounge/case-study": "is-cs",
+    "/reset-password": "is-findpw", "/lounge": "is-sch", "/lounge/schedule": "is-sch", "/lounge/notices": "is-sch", "/lounge/case-study": "is-cs",
     "/lounge/interviews": "is-iv", "/reports": "is-rpt", "/admin": "is-adminpage", "/member/edit": "is-edit",
     "/curriculum": "is-cur", "/history": "is-hist", "/recruiting": "is-rec",
   };

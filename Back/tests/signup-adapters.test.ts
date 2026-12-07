@@ -218,6 +218,14 @@ function fillValid(account: ReturnType<typeof setupSignup>) {
 }
 
 describe("signup browser adapters", () => {
+  it("exposes the safe return helper to both login and profile setup adapters", () => {
+    const account = setupSignup();
+    const safeReturnPath = account.sandbox.safeReturnPath as (input: unknown, fallback?: string) => string;
+    expect(safeReturnPath("/lounge/notices?q=next")).toBe("/lounge/notices?q=next");
+    expect(safeReturnPath("//outside.example/path")).toBe("/member");
+    expect(safeReturnPath("/member/edit?setup=1&next=/lounge")).toBe("/member");
+  });
+
   it("shows the ID availability helper and resets stale state when the ID changes", async () => {
     const account = setupSignup();
     account.state.fetchImpl = async () => response({ ok: true, available: true });
