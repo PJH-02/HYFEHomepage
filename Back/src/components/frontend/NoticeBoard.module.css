@@ -33,7 +33,7 @@
 .actionsGroup {
   display: flex;
   align-items: center;
-  gap: 0;
+  gap: 8px;
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -43,20 +43,9 @@
   height: 42px;
   min-height: 42px;
   margin: 0;
-  border-radius: 0;
+  border-radius: var(--r-sm);
   text-decoration: none;
   cursor: pointer;
-}
-.actionsGroup > :first-child {
-  border-top-left-radius: var(--r-sm);
-  border-bottom-left-radius: var(--r-sm);
-}
-.actionsGroup > :last-child {
-  border-top-right-radius: var(--r-sm);
-  border-bottom-right-radius: var(--r-sm);
-}
-.actionsGroup > * + * {
-  margin-left: -1px;
 }
 @media (max-width: 639px) {
   .actionsGroup {
