@@ -59,9 +59,6 @@ export default async function MemberPage() {
             <Link className="button" href="/lounge/market">
               시황 보기
             </Link>
-            <Link className="button" href="/lounge/interviews">
-              면접 후기 보기
-            </Link>
             <Link className="button" href="/lounge/case-study">Case Study</Link>
             <Link className="button" href="/lounge/case-study/new">Case Study 작성</Link>
             <Link className="button" href="/lounge/schedule">일정표</Link>

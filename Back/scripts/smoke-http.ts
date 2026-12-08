@@ -48,7 +48,7 @@ try {
   }
   if (!ready) throw new Error(`Next server did not become ready within 120 seconds.\n${output}`);
   for (const path of ["/", "/about", "/login", "/reports"]) await request(path, 200);
-  await request("/api/member/interviews", 401, "manual");
+  await request("/api/member/interviews", 404, "manual");   // 면접 후기 운영 종료(proxy에서 404)
   await request("/api/member/notices", 401, "manual");
   console.log("HTTP smoke PASS: public routes and unauthenticated member API guards.");
 } catch (error) {
