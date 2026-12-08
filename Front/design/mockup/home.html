@@ -60,6 +60,7 @@
   .hero > .container.hero__inner { align-self: stretch; display: flex; flex-direction: column; }
   .hero__inner { padding-block: calc(var(--header-h) + var(--sp-8)) var(--sp-9); }
   .hero__sub { margin-top: auto !important; }
+  .hero__inner { padding-bottom: clamp(32px, 5.5svh, 60px); }   /* v110: 하단 로고 바가 없어져 비어 보여서 문구·버튼을 아래로 */
   .hero__title { font-family: var(--font-display); font-size: var(--fs-display); font-weight: var(--fw-semi); line-height: var(--lh-display); letter-spacing: var(--ls-en-disp); color: rgba(255, 255, 255, 0.42); }  /* v19: 0.72 → 0.42, HYFE가 더 잘 보이게 */
   .hero__title b { color: var(--on-dark); font-weight: inherit; }
   .hero__title .line { display: block; }
