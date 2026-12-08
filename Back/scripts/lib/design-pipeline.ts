@@ -255,7 +255,7 @@ export function transformAuthoredScript(sourceScript: string): string {
 
   // Home-only hero intro & absolute hero image path.
   script = replacePatternOnce(script, /!location\.hash\.startsWith\('#\/'\)/, "location.pathname === '/'", "home-only hero intro");
-  script = replacePatternOnce(script, /heroImg\.src\s*=\s*['"]img\/hero\.png['"]\s*;/, "heroImg.src = '/design/mockup/img/hero.png';", "absolute hero preload asset");
+  script = replacePatternOnce(script, /heroImg\.src\s*=\s*['"]img\/hero\.jpg['"]\s*;/, "heroImg.src = '/design/mockup/img/hero.jpg';", "absolute hero preload asset");
   script = replacePatternOnce(
     script,
     /pendingN\.textContent\s*=\s*APPLY\.filter\([^)]*\)\.length\s*;/,
