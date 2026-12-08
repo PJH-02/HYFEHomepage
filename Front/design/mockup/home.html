@@ -60,7 +60,6 @@
   .hero > .container.hero__inner { align-self: stretch; display: flex; flex-direction: column; }
   .hero__inner { padding-block: calc(var(--header-h) + var(--sp-8)) var(--sp-9); }
   .hero__sub { margin-top: auto !important; }
-  .hero__inner { padding-bottom: clamp(32px, 5.5svh, 60px); }   /* v110: 하단 로고 바가 없어져 비어 보여서 문구·버튼을 아래로 */
   .hero__title { font-family: var(--font-display); font-size: var(--fs-display); font-weight: var(--fw-semi); line-height: var(--lh-display); letter-spacing: var(--ls-en-disp); color: rgba(255, 255, 255, 0.42); }  /* v19: 0.72 → 0.42, HYFE가 더 잘 보이게 */
   .hero__title b { color: var(--on-dark); font-weight: inherit; }
   .hero__title .line { display: block; }
@@ -1100,10 +1099,36 @@
   .logo-dock__pause { background: transparent; color: #fff; border-color: rgba(255,255,255,0.35); }
   /* v95: 줄바꿈 다듬기. PC에서만 정해진 자리에서 줄을 나누고, 좁은 화면에서는 자연스럽게 흐르도록 */
   @media (max-width: 639px) { .br-pc { display: none; } }
+  /* v111 (선규 12/08): 홈 하단 증시 바. 시세는 /api/site/market (Yahoo Finance, 5분 캐시). 마우스를 올리면 멈추고 떼면 다시 흐름. 홈에서만 보임 */
+  :root { --mkt-h: 46px; }
+  .mkt-bar { position: fixed; z-index: calc(var(--z-header) - 2); left: 0; right: 0; bottom: 0; height: var(--mkt-h); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+    background: rgba(6,18,32,0.72); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); color: #fff; font-family: var(--font-display); transition: transform var(--dur) var(--ease-out); }
+  .mkt-bar[hidden] { display: none; }
+  body.is-route .mkt-bar, body.menu-open .mkt-bar { transform: translateY(100%); pointer-events: none; }
+  .mkt-bar__k { display: inline-flex; align-items: center; gap: 10px; height: 100%; padding: 0 var(--sp-5) 0 var(--gutter); font-size: 0.6875rem; font-weight: var(--fw-semi); letter-spacing: 0.18em; color: rgba(255,255,255,0.6); white-space: nowrap; }
+  .mkt-bar__k::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #e5484d; animation: mktPulse 2s ease-in-out infinite; }
+  @keyframes mktPulse { 50% { opacity: 0.35; } }
+  .mkt-bar__view { height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+  .mkt-track { display: flex; width: max-content; height: 100%; align-items: center; animation: mktRoll var(--mkt-dur, 60s) linear infinite; }
+  .mkt-bar__view:hover .mkt-track { animation-play-state: paused; }
+  @keyframes mktRoll { to { transform: translateX(-50%); } }
+  .mkt-i { display: inline-flex; align-items: baseline; gap: 10px; padding: 0 28px; white-space: nowrap; font-size: 0.875rem; font-variant-numeric: tabular-nums; border-right: 1px solid rgba(255,255,255,0.14); line-height: 1; }
+  .mkt-i__n { font-size: 0.6875rem; font-weight: var(--fw-semi); letter-spacing: 0.14em; color: rgba(255,255,255,0.55); }
+  .mkt-i__p { font-weight: var(--fw-semi); }
+  .mkt-i__c { font-size: 0.8125rem; }
+  .mkt-i.is-up .mkt-i__c { color: #ff6b6b; }   /* 한국식: 상승 빨강, 하락 파랑 */
+  .mkt-i.is-down .mkt-i__c { color: #6ea8ff; }
+  .mkt-i.is-flat .mkt-i__c { color: rgba(255,255,255,0.55); }
+  .mkt-bar__t { padding: 0 var(--gutter) 0 var(--sp-5); font-size: 0.6875rem; color: rgba(255,255,255,0.45); white-space: nowrap; border-left: 1px solid rgba(255,255,255,0.14); height: 100%; display: flex; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { .mkt-track { animation: none; } .mkt-bar__view { overflow-x: auto; } }
+  @media (max-width: 899px) { .mkt-bar__t { display: none; } .mkt-bar { grid-template-columns: auto minmax(0, 1fr); } }
+  @media (max-width: 639px) { :root { --mkt-h: 40px; } .mkt-bar__k { padding-right: var(--sp-3); } .mkt-i { padding: 0 18px; font-size: 0.8125rem; } }
+  .hero__inner { padding-bottom: calc(var(--mkt-h) + clamp(28px, 4.5svh, 52px)); }
+  @media (max-width: 639px) { :root { --mkt-h: 42px; } .mkt-bar__k { padding-right: var(--sp-3); font-size: 0.6875rem; } }
   /* v96 (선규 12/05): 섹션마다 멈출 때 아래 합격 기관 띠(56px)가 내용을 가리던 문제.
      홈에서는 각 섹션을 '화면 높이 − 헤더 − 띠' 한 장으로 맞추고, 멈춤 기준에도 띠 높이를 뺌. 화면이 낮으면 글·도식·카드를 화면 높이에 맞춰 줄임 */
   @media (min-width: 1024px) and (min-height: 700px) {
-    html:not(:has(body.is-route)) { --dock-h: 0px; scroll-padding-bottom: 0; }
+    html:not(:has(body.is-route)) { --dock-h: var(--mkt-h); scroll-padding-bottom: 0; }   /* v111: 증시 바 높이만큼 */
     body:not(.is-route) #main > section:not(.hero) { --fit-h: calc(100svh - var(--top-h) - var(--dock-h)); --fit-pad: clamp(20px, 4.5svh, 72px);
       min-height: var(--fit-h); padding-block: var(--fit-pad) !important; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
     body:not(.is-route) #main > section:not(.hero) > .container { width: 100%; }
@@ -2183,6 +2208,7 @@
 </div>
 
 <!-- 홈 전용 아래 로고 띠 (v26) -->
+<aside class="mkt-bar" id="mktBar" aria-label="증시 현황" hidden><span class="mkt-bar__k">MARKET</span><div class="mkt-bar__view"><div class="mkt-track" id="mktTrack"></div></div><span class="mkt-bar__t" id="mktTime"></span></aside>
 <aside class="logo-dock" id="logoDock" hidden aria-hidden="true" inert>
   <a class="logo-dock__k" href="/alumni">2026 합격 기관<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
   <div class="logo-dock__view"><div class="logos__track" data-dir="-1"><span class="logo"><img src="img/logos_clean/logo_image37.png" alt="신한투자증권" width="148" height="28"></span><span class="logo"><img src="img/logos_clean/logo_image44.png" alt="SK증권" width="85" height="49"></span><span class="logo"><img src="img/logos_clean/logo_image43.png" alt="KB증권" width="139" height="30"></span><span class="logo"><img src="img/logos_clean/logo_image49.png" alt="유진투자증권" width="146" height="29"></span><span class="logo"><img src="img/logos_clean/logo_image51.png" alt="교보증권" width="115" height="37"></span><span class="logo"><img src="img/logos_clean/logo_image41.png" alt="한국투자증권" width="175" height="24"></span><span class="logo"><img src="img/logos_clean/logo_image52.png" alt="키움투자자산운용" width="143" height="29"></span><span class="logo"><img src="img/logos_clean/logo_image38.png" alt="타임폴리오자산운용" width="151" height="28"></span><span class="logo"><img src="img/logos_clean/logo_image42.png" alt="교보AXA자산운용" width="91" height="46"></span><span class="logo"><img src="img/logos_clean/logo_image50.png" alt="신한자산운용" width="149" height="28"></span><span class="logo"><img src="img/logos_clean/logo_image40.png" alt="마이다스에셋자산운용" width="118" height="36"></span><span class="logo"><img src="img/logos_clean/logo_image39.png" alt="VegaX" width="100" height="42"></span><span class="logo"><img src="img/logos_clean/logo_image36.png" alt="신한은행" width="114" height="37"></span><span class="logo"><img src="img/logos_clean/logo_image45.png" alt="MUFG" width="132" height="32"></span><span class="logo"><img src="img/logos_clean/logo_image46.png" alt="PwC" width="71" height="54"></span><span class="logo"><img src="img/logos_clean/logo_image47.png" alt="NICE신용평가" width="153" height="27"></span><span class="logo"><img src="img/logos_clean/logo_image48.png" alt="현대글로비스" width="144" height="29"></span><span class="logo"><img src="img/logos_clean/logo_image65.png" alt="삼성증권" width="118" height="36"></span><span class="logo"><img src="img/logos_clean/logo_image59.png" alt="신한투자증권" width="148" height="28"></span><span class="logo"><img src="img/logos_clean/logo_image41.png" alt="한국투자증권" width="175" height="24"></span><span class="logo"><img src="img/logos_clean/logo_image56.png" alt="카디안자산운용" width="139" height="30"></span><span class="logo"><img src="img/logos_clean/logo_image60.png" alt="트러스톤자산운용" width="94" height="45"></span><span class="logo"><img src="img/logos_clean/logo_image62.png" alt="Blitz Asset Management" width="86" height="49"></span><span class="logo"><img src="img/logos_clean/logo_image69.png" alt="Noh &amp; Partners" width="93" height="45"></span><span class="logo"><img src="img/logos_clean/logo_image70.png" alt="Rylson Private Equity" width="109" height="39"></span><span class="logo"><img src="img/logos_clean/logo_image64.png" alt="HB인베스트먼트" width="147" height="29"></span><span class="logo"><img src="img/logos_clean/logo_image55.png" alt="Schmidt" width="141" height="30"></span><span class="logo"><img src="img/logos_clean/logo_image61.svg" alt="ING" width="128" height="33"></span><span class="logo"><img src="img/logos_clean/logo_image66.png" alt="코리안리재보험" width="126" height="33"></span><span class="logo"><img src="img/logos_clean/logo_image67.png" alt="Munich Re" width="134" height="31"></span><span class="logo"><img src="img/logos_clean/logo_image58.png" alt="삼성화재" width="70" height="54"></span><span class="logo"><img src="img/logos_clean/logo_image53.png" alt="Bain &amp; Company" width="116" height="36"></span><span class="logo"><img src="img/logos_clean/logo_image63.png" alt="Roland Berger" width="93" height="45"></span><span class="logo"><img src="img/logos_clean/logo_image54.png" alt="EY한영" width="52" height="54"></span><span class="logo"><img src="img/logos_clean/logo_image68.png" alt="MSCI" width="124" height="34"></span><span class="logo"><img src="img/logos_clean/logo_image57.png" alt="NICE평가정보" width="127" height="33"></span><span class="logo"><img src="img/logos_clean/logo_image71.png" alt="Rebellions" width="151" height="28"></span><span class="logo"><img src="img/logos_clean/ca_cib.svg" alt="크레디 아그리콜 CIB" width="116" height="36"></span><span class="logo"><img src="img/logos_clean/klca.svg" alt="한국상장사협의회" width="178" height="24"></span></div></div>
@@ -2242,6 +2268,31 @@
   // v96: 홈 마지막 한 장(리쿠르팅 + 푸터)을 맞추려고 푸터 높이를 CSS 변수로
   const footEl = document.querySelector('.site-footer');
   if (footEl && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--footer-h', footEl.offsetHeight + 'px')).observe(footEl);
+  // v111: 홈 하단 증시 바. 실제 사이트는 /api/site/market(Yahoo Finance)에서, 시안(mockup 폴더)에서는 예시 값으로
+  (() => {
+    const bar = document.getElementById('mktBar'), track = document.getElementById('mktTrack'), timeEl = document.getElementById('mktTime');
+    if (!bar || !track) return;
+    const SAMPLE = [['KOSPI',5328.41,104.47,2],['KOSDAQ',1102.35,-6.12,2],['S&P 500',6812.4,-18.6,2],['NASDAQ',23105.2,-95.3,2],['DOW',50420.61,-403.12,2],['USD/KRW',1320.38,-7.1,2],['US 10Y',5.004,-0.05,3],['WTI',81.93,-2.43,2],['GOLD',3807.1,36.2,2],['BTC',98250,1240,0]]
+      .map(([label, price, change, digits]) => ({ label, price, change, changePct: change / (price - change) * 100, digits }));
+    const fmt = (n, d) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const render = (quotes, at) => {
+      const items = quotes.map(q => {
+        const dir = q.change > 0 ? 'up' : q.change < 0 ? 'down' : 'flat', sign = q.change > 0 ? '+' : '';
+        const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '−';
+        return `<span class="mkt-i is-${dir}"><span class="mkt-i__n">${q.label}</span><span class="mkt-i__p">${fmt(q.price, q.digits)}</span><span class="mkt-i__c">${arrow} ${sign}${fmt(q.change, q.digits)} (${sign}${q.changePct.toFixed(2)}%)</span></span>`;
+      }).join('');
+      track.innerHTML = items + `<span aria-hidden="true" style="display:contents">${items}</span>`;
+      track.style.setProperty('--mkt-dur', Math.max(30, quotes.length * 6) + 's');
+      const d = new Date(at), p = n => String(n).padStart(2, '0');
+      if (timeEl) timeEl.textContent = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())} 기준 · Yahoo Finance`;
+      bar.hidden = false;
+    };
+    const proto = /\/mockup\//.test(location.pathname);
+    const load = () => fetch('/api/site/market').then(r => r.ok ? r.json() : Promise.reject())
+      .then(j => { if (j.ok && j.quotes.length) render(j.quotes, j.updatedAt); else throw 0; })
+      .catch(() => { if (proto) render(SAMPLE, Date.now()); });
+    load(); setInterval(load, 5 * 60 * 1000);
+  })();
   const heroImg = new Image(); heroImg.onload = () => document.querySelector('.hero').classList.add('has-photo'); heroImg.src = 'img/hero.png';
 
   /* ===== 페이지 이동 (시안 전용) =====
