@@ -36,7 +36,6 @@ export const recruitingTabs = [
 export const memberTabs = [
   { href: "/lounge/teams/research", label: "팀 게시판" },
   { href: "/lounge/market", label: "시황" },
-  { href: "/lounge/interviews", label: "면접 후기" },
   { href: "/lounge/notices", label: "공지사항" },
 ];
 
