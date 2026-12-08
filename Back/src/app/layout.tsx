@@ -6,6 +6,9 @@ import { getSessionUser } from "@/lib/auth/session";
 import { hasRoleAtLeast, type Role } from "@/lib/authorization/roles";
 import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
 
+// 배포마다 디자인 CSS 주소를 바꿔, 브라우저가 예전 CSS(stale-while-revalidate 최대 1일)를 쓰지 않게 함
+const DESIGN_CSS_VERSION = process.env.VERCEL_GIT_COMMIT_SHA ? `?v=${process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 8)}` : "";
+
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
   const rawPathname = requestHeaders.get("x-hyfe-pathname") ?? "/";
@@ -53,9 +56,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
           <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
           <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
-          <link rel="stylesheet" href="/design/design-system/tokens.css" />
-          <link rel="stylesheet" href="/design/design-system/components.css" />
-          <link rel="stylesheet" href="/design/mockup/home.css" />
+          <link rel="stylesheet" href={`/design/design-system/tokens.css${DESIGN_CSS_VERSION}`} />
+          <link rel="stylesheet" href={`/design/design-system/components.css${DESIGN_CSS_VERSION}`} />
+          <link rel="stylesheet" href={`/design/mockup/home.css${DESIGN_CSS_VERSION}`} />
         </> : <link rel="stylesheet" href="/legacy/app/globals.css" />}
       </head>
       <body className={frontend ? routeClass : undefined}>
