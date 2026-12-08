@@ -1117,7 +1117,7 @@
   @keyframes svFade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes svDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   /* v111 (선규 12/08): 홈 하단 증시 바. 시세는 /api/site/market (Yahoo Finance, 5분 캐시). 마우스를 올리면 멈추고 떼면 다시 흐름. 홈에서만 보임 */
-  :root { --mkt-h: 46px; }
+  :root { --mkt-h: 36px; }   /* v114: 46 → 36 (선규: 세로폭 줄이기) */
   .mkt-bar { position: fixed; z-index: calc(var(--z-header) - 2); left: 0; right: 0; bottom: 0; height: var(--mkt-h); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
     background: rgba(8,16,28,0.9); color: #fff;   /* v113: 흐림 효과 제거(사파리에서 사진 하단이 깨져 보이던 원인 후보) */ font-family: var(--font-display); transition: transform var(--dur) var(--ease-out); }
   .mkt-bar[hidden] { display: none; }
@@ -1141,9 +1141,8 @@
   .mkt-bar__t { padding: 0 var(--gutter) 0 var(--sp-5); font-size: 0.6875rem; color: rgba(255,255,255,0.45); white-space: nowrap; border-left: 1px solid rgba(255,255,255,0.14); height: 100%; display: flex; align-items: center; }
   @media (prefers-reduced-motion: reduce) { .mkt-track { animation: none; } .mkt-bar__view { overflow-x: auto; } }
   @media (max-width: 899px) { .mkt-bar__t { display: none; } .mkt-bar { grid-template-columns: auto minmax(0, 1fr); } }
-  @media (max-width: 639px) { :root { --mkt-h: 40px; } .mkt-bar__k { padding-right: var(--sp-3); } .mkt-i { padding: 0 18px; font-size: 0.8125rem; } }
+  @media (max-width: 639px) { :root { --mkt-h: 32px; } .mkt-bar__k { padding-right: var(--sp-3); } .mkt-i { padding: 0 18px; font-size: 0.8125rem; } }
   .hero__inner { padding-bottom: calc(var(--mkt-h) + clamp(28px, 4.5svh, 52px)); }
-  @media (max-width: 639px) { :root { --mkt-h: 42px; } .mkt-bar__k { padding-right: var(--sp-3); font-size: 0.6875rem; } }
   /* v96 (선규 12/05): 섹션마다 멈출 때 아래 합격 기관 띠(56px)가 내용을 가리던 문제.
      홈에서는 각 섹션을 '화면 높이 − 헤더 − 띠' 한 장으로 맞추고, 멈춤 기준에도 띠 높이를 뺌. 화면이 낮으면 글·도식·카드를 화면 높이에 맞춰 줄임 */
   @media (min-width: 1024px) and (min-height: 700px) {
