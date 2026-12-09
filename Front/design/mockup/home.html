@@ -17,7 +17,15 @@
      되돌리려면 아래 줄을 지우고 v93 줄을 복원: :root { --font-ko: "Times New Roman", Times, "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; --font-en: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; --font-display: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; } */
   :root { --fw-light: 400; --fw-body-light: 400; }
   body, button, input, select, textarea { font-family: var(--font-ko); }
-  /* ===== 홈페이지 시안 v98 (v97 + 푸터 로고도 공식 흰 로고, 한양금융공학회 글자 제거, 12/09) ===== */
+  /* ===== 홈페이지 시안 v135 (v134 + 경영관 사진: 위치 0%로 되돌리고 데스크톱에서 틀 폭 기준으로 키워 건물 오른쪽 빈 하늘 없앰, 12/09) ===== */
+  /* 이전: 홈페이지 시안 v105 (v104 + 로고 옆 한글 두 줄을 로고 위아래 끝에 맞춤(21px, 실측), 12/09) */
+  /* 이전: 홈페이지 시안 v104 (v103 + 헤더 로고 옆 "한양대학교 / 금융공학회" 두 줄 · 2007 연혁 "한양대학교 금융공학회 결성", 12/09) */
+  /* 이전: 홈페이지 시안 v103 (v102 + History 옆 연도 칸 · 스크롤 따라오기 · 흐려짐 없애고 한 줄로 쭉, 12/09) */
+  /* 이전: 홈페이지 시안 v102 (v101 + Alumni 수상 실적 섹션 삭제 · 홈 안내 문구에서 수상 뺌, 12/09) */
+  /* 이전: 홈페이지 시안 v101 (v100 + History 사진 뺌 · 2025–26 표기 없애고 2025로 (같은 해 CFA 본선 입상과 겹쳐 진출 줄은 뺌), 12/09) */
+  /* 이전: 홈페이지 시안 v100 (v99 + History 카드 · 점 · 원 걷어내고 연표형: 따라오는 연도 · 채워지는 세로선 · 가는 줄 목록, 12/09) */
+  /* 이전: 홈페이지 시안 v99 (v98 + History: 기간 탭 · "2007년부터" 없애고 세로선 타임라인으로 최신부터 쭉 내려감 (신영자산운용식), 12/09) */
+  /* 이전: 홈페이지 시안 v98 (v97 + 푸터 로고도 공식 흰 로고, 한양금융공학회 글자 제거, 12/09) */
   /* 이전: 홈페이지 시안 v97 (v96 + 헤더 로고를 공식 로고 이미지로: 사진 위 흰색 → 흰 헤더에서 남색, 12/09) */
   /* 이전: 홈페이지 시안 v96 (v95 + History · Alumni 수상 실적을 사용자 장표 기준으로 보강, History 2025 · 2021에 대회 사진, 12/09) */
   /* 이전: 홈페이지 시안 v95 (v94 = GitHub c8c63fa 최신본 + emil-design-eng 점검: 버튼 누름 0.97배 · 터치 화면 호버 고정 막기 · 모바일 메뉴 닫힘 빠르게, 12/09) */
@@ -63,7 +71,7 @@
   /* v19 (선규 피드백): 제목은 위쪽, 소개·버튼은 아래쪽 */
   .hero > .container.hero__inner { align-self: stretch; display: flex; flex-direction: column; }
   .hero__inner { padding-block: calc(var(--header-h) + var(--sp-8)) var(--sp-9); }
-  .hero__sub { margin-top: auto !important; }
+  .hero__sub, .hero__cta { margin-top: auto !important; }   /* v111: 소개 문장 삭제(사용자) → 버튼이 아래쪽 자리를 이어받음 */
   .hero__title { font-family: var(--font-display); font-size: var(--fs-display); font-weight: var(--fw-semi); line-height: var(--lh-display); letter-spacing: var(--ls-en-disp); color: rgba(255, 255, 255, 0.42); }  /* v19: 0.72 → 0.42, HYFE가 더 잘 보이게 */
   .hero__title b { color: var(--on-dark); font-weight: inherit; }
   .hero__title .line { display: block; }
@@ -392,10 +400,10 @@
   #network { padding-block: 0; }
 
   /* A. 남색 띠 + 큰 450 + 흐르는 직무 띠 */
-  .nw--a { background: var(--hy-blue-night); color: var(--on-dark); padding-top: var(--sp-9); overflow: hidden; }
+  .nw--a { background: var(--hy-blue-night); color: var(--on-dark); padding-top: var(--sp-7);   /* v112 (사용자): 줄이 하나로 줄어 위 남색 여백 96 → 48px */ overflow: hidden; }
   .nwa { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--sp-7) var(--sp-9); align-items: end; padding-bottom: var(--sp-8); }
   .nwa__big { display: flex; align-items: flex-end; gap: var(--sp-4); margin-bottom: var(--sp-6); }
-  .nwa__n { font-family: var(--font-display); font-weight: var(--fw-semi); font-size: clamp(6rem, 3rem + 11vw, 13rem); line-height: 0.8; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+  .nwa__n { font-family: var(--font-display); font-weight: var(--fw-semi); font-size: clamp(4.5rem, 2.4rem + 7.5vw, 9rem); line-height: 0.8;   /* v106 (사용자): 13rem → 9rem, 약 70% */ letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
   .nwa__u { padding-bottom: 0.6em; font-size: clamp(1.125rem, 0.9rem + 0.8vw, 1.5rem); font-weight: var(--fw-light); line-height: 1.35; color: var(--on-dark-soft); }
   .nwa__facts { margin: 0; display: grid; border-top: var(--bw) solid var(--on-dark-faint); }
   .nwa__facts > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--sp-4); align-items: baseline; padding-block: var(--sp-4); border-bottom: var(--bw) solid var(--on-dark-faint); }
@@ -441,16 +449,17 @@
   .donut-legend span { color: var(--ink); font-weight: var(--fw-semi); }
   .donut-legend em { font-style: normal; font-size: var(--fs-small); color: var(--ink-muted); }
   .donut-legend b { text-align: right; font-family: var(--font-en); font-size: var(--fs-lead); color: var(--ink); font-variant-numeric: tabular-nums; }
-  .donut { position: relative; width: min(440px, 100%); aspect-ratio: 1; justify-self: center; }
+  .donut { position: relative; width: min(560px, 100%);   /* v120 (사용자): 왼쪽 글에 비해 작아 440 → 560px */ aspect-ratio: 1; justify-self: center; }
   .donut svg { width: 100%; height: 100%; overflow: visible; }
-  .donut circle { fill: none; stroke-width: 26; transition: stroke-width var(--dur-fast) var(--ease-out), opacity var(--dur-fast); }
+  .donut circle { fill: none; stroke-width: 34; transition: stroke-width var(--dur-fast) var(--ease-out), opacity var(--dur-fast); }
   .donut__slice-label { fill: var(--ink); font-family: var(--font-ko); font-size: 15px; font-weight: var(--fw-semi); dominant-baseline: middle; paint-order: stroke; stroke: var(--paper-alt); stroke-width: 4px; stroke-linejoin: round; }
   .donut__leader { fill: none; stroke: var(--ink-muted); stroke-width: 1; }
   .donut.is-hl circle { opacity: .35; }
-  .donut.is-hl circle.is-on { opacity: 1; stroke-width: 32; }
+  .donut.is-hl circle.is-on { opacity: 1; stroke-width: 40; }
   .donut.is-hl .donut__slice-label, .donut.is-hl .donut__leader { opacity: .35; }
   .donut.is-hl .donut__slice-label.is-on, .donut.is-hl .donut__leader.is-on { opacity: 1; }
   @media (max-width: 1023px) { .donut-wrap { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) { .donut { width: min(560px, 100% - 4.5rem); } }   /* v127: 고리를 키운 만큼 모바일에서 바깥 라벨이 잘리지 않게 폭을 줄임 */
 
   /* 3. 수상: 남색, 연도 | 대회 | 결과 */
   #awards.is-dark { background: var(--hy-blue-night); color: var(--on-dark); }
@@ -1233,11 +1242,12 @@
   @media (min-width: 1024px) and (min-height: 560px) {
     body.is-alumni { --al-fit: calc(100svh - var(--top-h) - 49px - var(--mkt-h)); --al-pad: clamp(16px, 4svh, 96px); }
     body.is-alumni #alumniPage > section:not(.page-hero) { min-height: var(--al-fit); padding-block: var(--al-pad) !important; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
+    body.is-alumni #alumniPage > section#network:not(.page-hero) { min-height: 0 !important; padding-block: 0 !important; }   /* v115 (사용자 1번): 네트워크 띠는 화면 한 장 맞춤 없이 탭 바로 아래에 붙임 → 위아래 흰 여백 없음 */
     body.is-alumni #alumniPage > section:not(.page-hero) > .container { width: 100%; }
     body.is-alumni .nwa { padding-bottom: 0; gap: min(var(--sp-7), 3svh) var(--sp-9); }
-    body.is-alumni .nwa__n { font-size: min(clamp(6rem, 3rem + 11vw, 13rem), 22svh); }
+    body.is-alumni .nwa__n { font-size: min(clamp(4.5rem, 2.4rem + 7.5vw, 9rem), 16svh); }
     body.is-alumni .nwa__facts > div { padding-block: min(var(--sp-4), 1.6svh); }
-    body.is-alumni .donut { width: min(440px, 100%, calc(var(--al-fit) - 2 * var(--al-pad) - 16px)); }
+    body.is-alumni .donut { width: min(560px, 100%, calc(var(--al-fit) - 2 * var(--al-pad) - 16px)); }
     body.is-alumni .donut-legend { margin-top: min(var(--sp-6), 2.4svh); }
     body.is-alumni .donut-legend li { padding-block: min(var(--sp-3), 1.1svh); }
     body.is-alumni .donut-sub { margin-top: min(var(--sp-4), 1.6svh); }
@@ -1281,6 +1291,160 @@
   @media (max-width: 767px) { .brand__logo { height: 36px; } }
   @media (prefers-reduced-motion: reduce) { .brand__logo img { transition: none; } }
 
+  /* v103 History (사용자 12/09: 옆에 연도 따라오고 흐려졌다 진해지는 것 별로 → 그냥 쭉): 한 줄 구조. 세로선 + 점, 연도 바로 아래 그해 일. 스크롤 효과 없음 */
+  .hist-head[hidden] { display: none; }
+  #histBody { min-height: 0; }
+  .hist-ivy2 { display: flex; align-items: baseline; gap: var(--sp-4); margin: 0 0 var(--sp-8); padding-bottom: var(--sp-4); border-bottom: var(--bw) solid var(--rule); color: var(--ink); font-size: var(--fs-lead); font-weight: var(--fw-semi); }
+  .hist-ivy2 span { font-family: var(--font-en); font-size: .75rem; font-weight: var(--fw-semi); letter-spacing: .14em; text-transform: uppercase; color: var(--hy-blue); }
+  .tl2 { position: relative; list-style: none; margin: 0; padding: 0 0 0 var(--sp-7); }
+  .tl2::before { content: ""; position: absolute; left: 0; top: .6rem; bottom: 0; width: 1px; background: var(--rule-strong); }
+  .tl2__e { position: relative; padding-bottom: var(--sp-8); }
+  .tl2__e::before { content: ""; position: absolute; left: calc(-1 * var(--sp-7)); top: .95rem; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--hy-blue); }
+  .tl2__y { margin: 0 0 var(--sp-4); font-family: var(--font-display); font-size: clamp(2rem, 1.6rem + 1.2vw, 2.75rem); font-weight: var(--fw-semi); line-height: 1; letter-spacing: -.03em; color: var(--ink); }
+  .tl2__b ul { list-style: none; margin: 0; padding: 0; border-top: var(--bw) solid var(--ink); }
+  .tl2__b li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--sp-1) var(--sp-5); padding: var(--sp-4) 0; border-bottom: var(--bw) solid var(--rule); }
+  .tl2__t { min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+  .tl2__r { font-size: var(--fs-small); color: var(--c-meta); }
+  .tl2__e--gap .tl2__y { font-size: clamp(1.375rem, 1.2rem + .6vw, 1.75rem); color: var(--ink-faint); }
+  .tl2__e--gap::before { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+  .tl2__e--gap .tl2__b p { margin: 0; color: var(--c-meta); font-size: var(--fs-small); }
+  @media (max-width: 767px) { .tl2 { padding-left: var(--sp-5); } .tl2__e::before { left: calc(-1 * var(--sp-5)); top: .8rem; } .tl2__y { font-size: 2rem; } }
+  /* v108 (사용자): 헤더 로고 옆 "한양대학교 / 금융공학회" 글자 삭제 → 로고만 */
+
+
+  /* v114 History 맨 위 "팀을 넘어 함께 하는 것" 띠 (Overview 사선 띠와 같은 틀) */
+  .ov--together { background: var(--ov-cream); }
+  .ov--together .ov__photo { left: 0; width: calc(var(--cl) + var(--cw) * 0.36); clip-path: polygon(0 0, 100% 0, calc(100% - min(12vw, 200px)) 100%, 0 100%);
+    background-image: url("img/hist-together.jpg"), url("img/bg-member.jpg"); }
+  .ov--together .container { position: relative; min-height: min(540px, 66svh); display: flex; align-items: center; justify-content: flex-end; padding-block: var(--sp-9); }
+  .ov--together .ov__text { width: 60%; }
+  .ov-tg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--sp-7); }
+  .ov-tg > div { padding-inline: var(--sp-5); border-left: var(--bw) solid var(--c-border); }
+  .ov-tg > div:first-child { padding-left: 0; border-left: 0; }
+  .ov-tg h3 { font-size: 1.25rem; font-weight: var(--fw-bold); color: var(--ink); line-height: 1.3; }
+  .ov-tg p { margin-top: var(--sp-3); font-size: var(--fs-small); line-height: 1.75; color: var(--ink-soft); }
+  @media (max-width: 1023px) {
+    .ov--together .container { display: block; min-height: 0; padding-block: var(--sp-6) var(--sp-8); }
+    .ov--together .ov__text { width: auto; }
+    .ov-tg { grid-template-columns: 1fr; }
+    .ov-tg > div { padding: var(--sp-4) 0; border-left: 0; border-top: var(--bw) solid var(--c-border); }
+  }
+  /* v118 Alumni 네트워크 띠 = 가운데 정렬 (사용자 레퍼런스) */
+  .nwc { text-align: center; padding-bottom: var(--sp-8); }
+  .nwc__k { margin: 0; display: inline-flex; align-items: center; gap: var(--sp-5); font-family: var(--font-en); font-size: 13px; font-weight: var(--fw-medium); letter-spacing: 0.4em; text-transform: uppercase; color: var(--on-dark-soft); }
+  .nwc__k::before, .nwc__k::after { content: ""; width: 72px; height: 1px; background: var(--on-dark-faint); }
+  .nwc__h { margin-top: var(--sp-5); font-size: clamp(1.625rem, 1rem + 2.4vw, 3rem); font-weight: var(--fw-medium); line-height: 1.3; letter-spacing: -0.02em; color: var(--on-dark); }
+  .nwc__h b { font-weight: var(--fw-bold); }
+  .nwc__sub { margin-top: var(--sp-4); font-size: var(--fs-lead); color: var(--on-dark-soft); }
+  .nwc__stats { list-style: none; margin: var(--sp-8) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, auto); justify-content: center; }
+  .nwc__stats li { display: flex; align-items: center; gap: var(--sp-4); padding-inline: var(--sp-8); text-align: left; border-left: var(--bw) solid var(--on-dark-faint); }
+  .nwc__stats li:first-child { border-left: 0; }
+  .nwc__stats svg { flex: none; width: 40px; height: 40px; fill: none; stroke: var(--on-dark); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .nwc__stats b { display: block; font-size: 1.5rem; font-weight: var(--fw-bold); line-height: 1.25; color: var(--on-dark); }
+  .nwc__stats small { font-size: 0.68em; font-weight: var(--fw-medium); color: var(--on-dark-soft); }
+  .nwc__stats span { display: block; margin-top: 2px; font-size: var(--fs-small); color: var(--on-dark-soft); }
+  @media (max-width: 1023px) { .nwc__stats li { padding-inline: var(--sp-5); } }
+  @media (max-width: 767px) {
+    .nwc__k::before, .nwc__k::after { width: 28px; }
+    .nwc__stats { grid-template-columns: auto; margin-top: var(--sp-6); }
+    .nwc__stats li { padding: var(--sp-3) 0; border-left: 0; }
+    .nwc__stats li + li { border-top: var(--bw) solid var(--on-dark-faint); }
+  }
+  /* v123 Overview At a Glance (사용자: 네모 박스는 AI 티 → 처음 팀 띠처럼 세로줄로만 나눔) — 왼쪽 라벨, 오른쪽 4칸 왼쪽 정렬 */
+  .ov--glance { background: var(--paper); border-block: var(--bw) solid var(--c-border); }
+  .ov--glance .container { display: grid; grid-template-columns: 12rem minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; padding-block: var(--sp-8); }
+  .ov-glance { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ov-glance li { padding-inline: var(--sp-6); border-left: var(--bw) solid var(--c-border); }
+  .ov-glance li:first-child { border-left: 0; padding-left: 0; }
+  .ov-glance svg { display: block; width: 32px; height: 32px; fill: none; stroke: var(--hy-blue); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .ov-glance b { display: block; margin-top: var(--sp-4); font-family: var(--font-display); font-size: clamp(2.25rem, 1.5rem + 2.2vw, 3.25rem); font-weight: var(--fw-semi); line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .ov-glance li > span { display: block; margin-top: var(--sp-3); font-family: var(--font-en); font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--ink-soft); }
+  .ov-glance__more { grid-column: 2; display: flex; justify-content: flex-end; margin-top: var(--sp-6); }
+  .ov-glance__more a { display: inline-flex; align-items: center; gap: var(--sp-2); padding-bottom: 4px; border-bottom: var(--bw-strong) solid var(--ink); font-weight: var(--fw-semi); color: var(--ink); text-decoration: none; }
+  .ov-glance__more .icon { width: 18px; height: 18px; }
+  @media (max-width: 1023px) {
+    .ov--glance .container { display: block; padding-block: var(--sp-7); }
+    .ov-glance { margin-top: var(--sp-6); grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); }
+    .ov-glance li:nth-child(odd) { border-left: 0; padding-left: 0; }
+  }
+  /* ===== v107 Overview = 사선 사진 띠 4개 (사용자 레퍼런스: 왼쪽 사진 + 오른쪽 글 → 팀 목록 → 활동 + 사진 3장 → 남색 진출 띠) =====
+     사진은 사용자가 넣을 자리: img/ov-hero.jpg · ov-teams.jpg · ov-activity.jpg · ov-act-1~3.jpg · ov-career.jpg
+     (파일이 없으면 뒤에 적은 기존 사진이 대신 나옴) */
+  #aboutPage .ov, #histPage .ov { --ov-cream: #F5F7FA;   /* v127 (사용자): 아이보리 → 쿨 그레이 */ --cw: min(var(--container), 100vw - 2 * var(--gutter)); --cl: calc(50vw - var(--cw) / 2); position: relative; overflow: hidden; padding: 0; }
+  .ov__photo { position: absolute; top: 0; bottom: 0; background: var(--paper-sunk) center / cover no-repeat; }
+  .ov__eyebrow { display: block; font-family: var(--font-en); font-size: 13px; font-weight: var(--fw-semi); letter-spacing: 0.2em; text-transform: uppercase; color: var(--hy-blue); }
+  .ov__eyebrow::after { content: ""; display: block; width: 40px; height: 2px; margin-top: var(--sp-3); background: currentColor; }
+  .ov__h { margin-top: var(--sp-5); font-size: clamp(2rem, 1.3rem + 2.4vw, 3.25rem); font-weight: var(--fw-bold); line-height: 1.2; letter-spacing: -0.02em; color: var(--ink); }
+  .ov__h--m { font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem); }
+  .ov__p { margin-top: var(--sp-5); font-size: var(--fs-lead); line-height: 1.75; color: var(--ink-soft); }
+  .ov__p + .ov__p { margin-top: var(--sp-3); }
+  .ov__cta { margin-top: var(--sp-7); }
+  .ov__cta .btn { border-radius: 0; gap: var(--sp-3); }
+  .ov__cta .icon { width: 18px; height: 18px; }
+
+  /* 1. 첫 띠 (v130 사용자 레퍼런스): 왼쪽 글 + 오른쪽 사진(왼쪽 변이 사선) — 아래 활동 띠(사진 왼쪽)와 지그재그 */
+  .ov--hero { background: var(--ov-cream); }
+  .ov--hero .ov__photo { right: 0; width: calc(var(--cl) + var(--cw) * 0.56); clip-path: polygon(min(18vw, 300px) 0, 100% 0, 100% 100%, 0 100%);
+    background-image: url("img/ov-hero-4.jpg"), url("img/hero.jpg"); background-position: 0% 50%; }
+  /* v135 (사용자: 건물 오른쪽에 하늘이 비는 게 싫음) — 데스크톱은 사진 폭을 틀 폭의 175%(최소 1300px)로 키워 건물 오른쪽 끝이 항상 틀 오른쪽에서 조금 잘리게. 사진 틀·사선은 그대로 */
+  @media (min-width: 1200px) { .ov--hero .ov__photo { background-size: max(175%, 1300px) auto; background-position: 0% 100%; } }   /* 1024~1199는 틀이 높아 cover 유지 */
+  .ov--hero .container { position: relative; min-height: min(640px, 78svh); display: flex; align-items: center; justify-content: flex-start; padding-block: var(--sp-9); }
+  .ov--hero .ov__text { width: 40%; }
+
+  /* 2. 팀 (v116 사용자 레퍼런스): 사진 없이 한 줄 띠 — 왼쪽 라벨 · 제목, 오른쪽 4칸(아이콘 · 팀명 · 설명, 세로줄 구분) */
+  .ov--teams { background: var(--paper); border-block: var(--bw) solid var(--c-border); }
+  .ov--teams .container { display: grid; grid-template-columns: 12rem minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; padding-block: var(--sp-8); }
+  .ov__h--s { margin-top: var(--sp-3); font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.875rem); }
+  .ov-teams { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ov-teams li { padding-inline: var(--sp-6); border-left: var(--bw) solid var(--c-border); }
+  .ov-teams li:first-child { border-left: 0; padding-left: 0; }
+  .ov-teams svg { display: block; width: 26px; height: 26px; fill: none; stroke: var(--hy-blue); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ov-teams b { display: block; margin-top: var(--sp-4); font-family: var(--font-en); font-size: 1.375rem; font-weight: var(--fw-semi); color: var(--ink); line-height: 1.2; }
+  .ov-teams p { margin: var(--sp-2) 0 0; font-size: var(--fs-small); line-height: 1.7; color: var(--ink-soft); }
+
+  /* 3. 활동 (v116 사용자 레퍼런스): 왼쪽 사진(오른쪽 변 사선) + 오른쪽 라벨 · 제목 · 문단 · 아이콘 3칸 */
+  .ov--act { background: var(--ov-cream); }
+  .ov--act .ov__photo { left: 0; width: calc(var(--cl) + var(--cw) * 0.46); clip-path: polygon(0 0, 100% 0, calc(100% - min(14vw, 240px)) 100%, 0 100%);
+    background-image: url("img/ov-activity-2.jpg"), url("img/bg-member.jpg"); background-position: 30% 50%; }   /* v132 (사용자): GPT 후보 2번 */
+  .ov--act .container { position: relative; min-height: min(600px, 74svh); display: flex; align-items: center; justify-content: flex-end; padding-block: var(--sp-9); }
+  .ov--act .ov__text { width: 52%; }
+  .ov-acts { list-style: none; margin: var(--sp-7) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ov-acts li { padding-inline: var(--sp-2); text-align: center; }   /* v124 (사용자 레퍼런스): 칸 사이 세로줄 없음 */
+  .ov-acts svg { display: block; margin-inline: auto; width: 30px; height: 30px; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .ov-acts b { display: block; margin-top: var(--sp-3); font-size: var(--fs-body); font-weight: var(--fw-semi); color: var(--ink); }
+  .ov-acts span { display: block; margin-top: var(--sp-1); font-size: var(--fs-small); line-height: 1.6; color: var(--ink-muted); word-break: keep-all; text-wrap: balance; }
+
+  /* 4. 진출: 남색 띠 + 오른쪽 사진(왼쪽이 사선) */
+  .ov--career { background: var(--hy-blue-night); color: var(--on-dark); }
+  .ov--career .ov__photo { right: 0; width: calc(var(--cl) + var(--cw) * 0.24); clip-path: polygon(min(10vw, 160px) 0, 100% 0, 100% 100%, 0 100%);
+    background-image: url("img/ov-career.jpg"), url("img/bg-recruiting-c.jpg"); }
+  .ov--career .container { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: var(--sp-8); align-items: center; padding-block: var(--sp-8); padding-right: calc(var(--cw) * 0.26 + var(--gutter)); }
+  .ov--career .ov__eyebrow { color: var(--on-dark-soft); }
+  .ov--career .ov__h { margin-top: var(--sp-4); color: var(--on-dark); }
+  .ov-career__body { padding-left: var(--sp-8); border-left: var(--bw) solid rgba(255,255,255,.28); }
+  .ov-career__list { margin: 0; font-size: var(--fs-lead); line-height: 1.8; color: var(--on-dark); }
+  .ov-career__meta { margin-top: var(--sp-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-6); font-size: var(--fs-small); color: var(--on-dark-soft); }
+  .ov-career__meta a { color: var(--on-dark); font-weight: var(--fw-semi); text-decoration: none; display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .ov-career__meta a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .ov-career__meta .icon { width: 16px; height: 16px; }
+
+  /* 태블릿 · 휴대폰: 사진은 위, 아래 변이 사선. 글은 아래로 */
+  @media (max-width: 1023px) {
+    .ov__photo { position: relative; display: block; width: 100% !important; height: 56vw; max-height: 420px; clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%) !important; }
+    .ov--hero .container, .ov--career .container { display: block; min-height: 0; padding-block: var(--sp-6) var(--sp-8); padding-right: var(--gutter); }
+    .ov--hero .ov__text { width: auto; }
+    .ov--teams .container { display: block; padding-block: var(--sp-7); }
+    .ov-teams { margin-top: var(--sp-6); grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); }
+    .ov-teams li:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .ov--act .container { display: block; min-height: 0; padding-block: var(--sp-6) var(--sp-8); }
+    .ov--act .ov__text { width: auto; }
+    .ov-career__body { margin-top: var(--sp-5); padding-left: 0; border-left: 0; }
+  }
+  @media (max-width: 767px) {
+    .ov-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); }
+
+
+  }
 </style>
 </head>
 <body>
@@ -1382,7 +1546,6 @@
         <span class="line" aria-hidden="true"><b>H</b><span class="rest">an</span><b>Y</b><span class="rest">ang</span></span>
         <span class="line" aria-hidden="true"><b>F</b><span class="rest">inancial</span> <b>E</b><span class="rest">ngineering</span></span>
       </h1>
-      <p class="hero__sub">2007년부터 <strong>파생상품 · 퀀트 · IBD · 리서치</strong>,<br class="br-pc"> 4개 팀으로 함께 공부해 온 한양대학교 금융공학회입니다.</p>
       <div class="hero__cta">
         <a class="btn btn--on-dark btn--primary btn--l" href="/curriculum">Curriculum <svg class="icon btn__icon btn__icon--trailing"><use href="#i-arrow"/></svg></a>
       </div>
@@ -1482,7 +1645,7 @@
       </div>
       <div class="recruit__actions">
         <a class="btn btn--on-dark btn--primary btn--l" href="/recruiting">Join Us</a>
-        <a class="btn btn--on-dark btn--secondary btn--l" href="/recruiting#process">모집 절차 보기</a>
+        <a class="btn btn--on-dark btn--secondary btn--l" href="/recruiting#process">Recruiting</a>
       </div>
     </div>
   </section>
@@ -1515,87 +1678,52 @@
 </nav>
 
 
-  <!-- 2. 설립 이야기 -->
-  <section class="block" id="story" aria-labelledby="storyTitle">
-    <div class="container story">
-      <div class="story__text">
-        <h2 class="statement story-since" id="storyTitle"><strong>From One Desk to Four</strong></h2>
-        <p>한양금융공학회는 2007년, 파생상품에 대한 관심을 학내의 깊이 있는 학습으로 이어 가기 위해 세워졌습니다. 파생상품 스터디로 시작해, 지금은 파생상품 · 퀀트 · IBD · 리서치 4개 팀이 금융공학과 기업금융을 공부합니다.</p>
-        <p>금융 이슈에 대한 발표와 토론, 스터디로 기본을 다지고 이를 실제&nbsp;문제에&nbsp;적용하며&nbsp;배웁니다. 졸업 후 금융권에 진출한 선배들과 네트워크를 이어&nbsp;가며&nbsp;함께&nbsp;금융&nbsp;인재를&nbsp;키웁니다.</p>
-        <div class="story__fields"><b>Where Members Go</b>국내외 증권사 · 은행 · 자산운용사 · 사모펀드 · 컨설팅펌 · 회계법인 · 대기업 · 로스쿨<a class="stat__link" href="/alumni">진출 기관 전체 보기<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
-      </div>
-
-      <!-- 그림 A: 한 줄기 → 네 갈래 -->
-      <figure class="fig fig--a" aria-label="2007년 파생상품 학습에서 시작해 지금은 파생상품, 퀀트, IBD, 리서치 4개 팀">
-        <svg class="branch" viewBox="0 0 600 400" role="img" aria-hidden="true">
-          <text class="yr" x="0" y="168">2007</text>
-          <text class="yr-ko" x="2" y="196">파생상품 학습으로 출발</text>
-          <path class="trunk" d="M8 226 H 250" />
-          <circle class="dot dot--origin" cx="8" cy="226" r="6" />
-          <path class="twig" d="M250 226 C 320 226, 320 58, 400 58 H 420" />
-          <path class="twig" d="M250 226 C 320 226, 320 158, 400 158 H 420" />
-          <path class="twig" d="M250 226 C 320 226, 320 258, 400 258 H 420" />
-          <path class="twig" d="M250 226 C 320 226, 320 358, 400 358 H 420" />
-          <text class="now grow" style="--i:0" x="432" y="22">NOW · 4 TEAMS</text>
-          <g class="grow" style="--i:1"><circle class="dot" cx="420" cy="58" r="6" /><text class="team" x="440" y="66">Derivatives</text><text class="team-ko" x="440" y="88">파생상품</text></g>
-          <g class="grow" style="--i:2"><circle class="dot" cx="420" cy="158" r="6" /><text class="team" x="440" y="166">Quant</text><text class="team-ko" x="440" y="188">퀀트</text></g>
-          <g class="grow" style="--i:3"><circle class="dot" cx="420" cy="258" r="6" /><text class="team" x="440" y="266">IBD</text><text class="team-ko" x="440" y="288">IB 딜</text></g>
-          <g class="grow" style="--i:4"><circle class="dot" cx="420" cy="358" r="6" /><text class="team" x="440" y="366">Research</text><text class="team-ko" x="440" y="388">리서치</text></g>
-        </svg>
-      </figure>
-
-    </div>
-  </section>
-
-  <!-- 3. 숫자 (홈에서 옮겨 온 ALUMNI 포함) -->
-  <section class="block" id="numbers" aria-label="숫자로 보는 HYFE">
+  <!-- v107 Overview: 사선 사진 띠 4개 (사용자 레퍼런스 구조). 문구는 기존 Overview(설립 이야기 · 매주 세션 · 진출 분야)에서 옮김 -->
+  <!-- 2. 설립 이야기 — 사진 자리 img/ov-hero.jpg (경영관) -->
+  <section class="block ov ov--hero" id="story" aria-labelledby="storyTitle">
+    <div class="ov__photo" role="img" aria-label="한양대학교 경영관"></div>
     <div class="container">
-      <div class="stats">
-        <div class="stat"><span class="stat__label">Founded</span><span class="stat__value"><span data-count="2007">2007</span></span><span class="stat__desc">파생상품 학습으로 출발</span><a class="stat__link" href="/history">연혁 보기<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
-        <div class="stat"><span class="stat__label">Alumni</span><span class="stat__value"><span data-count="550">550</span><span class="stat__unit">여 명</span></span><span class="stat__desc">현직 알럼나이 네트워크</span><a class="stat__link" href="/alumni">진출 기관 · 수상 보기<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
-        <div class="stat"><span class="stat__label">Members / Term</span><span class="stat__value">40–50<span class="stat__unit">명</span></span><span class="stat__desc">팀마다 10명 내외</span><a class="stat__link" href="/recruiting">모집 안내<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <div class="ov__text">
+        <span class="ov__eyebrow">Hanyang Financial Engineering Society</span>
+        <h2 class="ov__h" id="storyTitle">From One Desk to Four</h2>
+        <p class="ov__p">한양금융공학회는 2007년, 파생상품에 대한 관심을 학내의 깊이 있는 학습으로 이어 가기 위해 세워졌습니다. 파생상품 스터디로 시작해, 지금은 파생상품 · 퀀트 · IBD · 리서치 4개 팀이 금융공학과 기업금융을 공부합니다.</p>
+        <div class="ov__cta"><a class="btn btn--secondary" href="/history"><span class="btn__label">History</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
       </div>
     </div>
   </section>
 
-  <!-- 4. 매주 하는 일: 남색 띠 + 큰 시간 (11/26 사용자 선택 C) — 내용은 홍보자료 Weekly Session · Networking 기준 -->
-  <section class="block is-dark" id="weekly" data-dark aria-labelledby="weeklyTitle">
+  <!-- 3. At a Glance (v121 사용자 레퍼런스): 테두리 4칸 — 아이콘 · 숫자 · 영어 라벨. 숫자는 기존 Overview 숫자 칸 사실(2007 · 4개 팀 · 현직 550여 명 · 매 학기 40–50명) -->
+  <section class="block ov ov--glance" id="glance-ov" aria-labelledby="ovGlanceTitle">
     <div class="container">
-      <div class="wk-head">
-        <div>
-          <h2 class="sr-only" id="weeklyTitle">매주 월·목 19:00–22:00 정규 세션</h2>
-        </div>
-      </div>
-
-      <!-- C. 남색 띠 + 큰 시간 -->
-      <div class="wk wk--c">
-        <div class="wk-row">
-          <div class="big-time" aria-label="매주 월요일, 목요일 19시부터 22시까지">
-            <span class="big-time__k">Weekly Session · 매주 월 · 목 정규 세션</span>
-            <span class="big-time__line"><b class="big-time__days">MON<i>·</i>THU</b><span class="big-time__hours">19:00<i>–</i>22:00</span></span>
-          </div>
-        </div>
-        <ol class="c-acts">
-          <li><b>팀 연합 스터디 발표</b><p>팀마다 1명씩, 4인 1조로 자유 주제를 연구해 발표</p></li>
-          <li><b>OB 초청 강연</b><p>선배와의 만남 매&nbsp;학기 5회 내외,<br class="br-pc"> 홈커밍데이 매&nbsp;학기 30여 명</p></li>
-          <li><b>타 학회 학술 교류</b><p>타 대학 금융 학회와 팀별 교류 세션</p></li>
-          <li><b>대회 · 공모전</b><p>타임폴리오 · 월드퀀트&nbsp;IQC · CFA&nbsp;리서치&nbsp;챌린지 · DB&nbsp;GAPS · DB&nbsp;보험금융공모전</p></li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. 더 보기 -->
-  <section class="block" id="more" aria-labelledby="moreTitle">
-    <div class="container">
-      <h2 class="sr-only" id="moreTitle">About 더 보기</h2>
-      <ul class="more-list">
-        <li><a href="/history"><b>History</b><span>2007년부터 이어 온 활동과 연혁 <em class="tag" style="font-style:normal">자료 정리 중</em></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-        <li><a href="/curriculum"><b>Curriculum</b><span>4개 팀의 Lv1 교육 → Lv2 실습 → Lv3 프로젝트</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-        <li><a href="/alumni"><b>Alumni</b><span>현직 550여 명의 네트워크, 진출 기관과 수상 실적</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+      <h2 class="ov__eyebrow" id="ovGlanceTitle">At a Glance</h2>
+      <ul class="ov-glance">
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M5 15 22 6l17 9zM8 15v19M15 15v19M22 15v19M29 15v19M36 15v19M4 37h36"/></svg><b><span data-count="2007">2007</span></b><span>Founded</span></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="15" cy="15" r="5.5"/><circle cx="29" cy="15" r="5.5"/><circle cx="15" cy="29" r="5.5"/><circle cx="29" cy="29" r="5.5"/></svg><b>4</b><span>Teams</span></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="14" r="5.5"/><circle cx="10" cy="18" r="4"/><circle cx="34" cy="18" r="4"/><path d="M12 35c0-6 4.5-10 10-10s10 4 10 10M3 34c0-4.5 3-7.5 7-7.5 1.6 0 3 .4 4.2 1.2M41 34c0-4.5-3-7.5-7-7.5-1.6 0-3 .4-4.2 1.2"/></svg><b><span data-count="550">550</span></b><span>Alumni</span></li>
+        <li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="10" width="32" height="28" rx="2"/><path d="M6 18h32M14 6v8M30 6v8M13 24h2M21 24h2M29 24h2M13 30h2M21 30h2M29 30h2"/></svg><b>40–50</b><span>Active Members</span></li>
       </ul>
+      <div class="ov-glance__more"><a href="/alumni">Alumni<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
     </div>
   </section>
+
+  <!-- 4. 매주 하는 일 (v116): 왼쪽 사선 사진 + 오른쪽 글 · 아이콘 3칸 — 사진 자리 img/ov-activity.jpg -->
+  <section class="block ov ov--act" id="weekly" aria-labelledby="weeklyTitle">
+    <div class="ov__photo" role="img" aria-label="정규 세션"></div>
+    <div class="container">
+      <div class="ov__text">
+        <span class="ov__eyebrow">Our Activities</span>
+        <h2 class="ov__h ov__h--m" id="weeklyTitle">금융에 대한 관심을<br>전문성으로</h2>
+        <p class="ov__p">정규 세션을 중심으로 자율 스터디, 현직 선배와의 교류, 대외활동까지 다양한 경험을 쌓아갑니다.</p>
+        <ul class="ov-acts">
+          <li><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="9" cy="10" r="3.5"/><circle cx="21" cy="10" r="3.5"/><path d="M3 24c0-4 2.7-6.5 6-6.5s6 2.5 6 6.5M15 24c0-4 2.7-6.5 6-6.5s6 2.5 6 6.5"/></svg><b>팀 연합 스터디</b><span>팀마다 1명씩 4인&nbsp;1조</span></li>
+          <li><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 8c-3-2-7-2.5-11-2v16c4-.5 8 0 11 2 3-2 7-2.5 11-2V6c-4-.5-8 0-11 2zM15 8v16"/></svg><b>자율 스터디</b><span>자격증&nbsp;·&nbsp;주식&nbsp;· 영어&nbsp;·&nbsp;취업</span></li>
+          <li><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="5" width="22" height="14"/><path d="M15 19v6M10 26h10M9 14l4-4 3 3 5-5"/></svg><b>OB 초청 강연</b><span>매&nbsp;학기 5회 내외</span></li>
+          <li><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M9 5h12v6a6 6 0 0 1-12 0zM9 7H5v2a4 4 0 0 0 4 4M21 7h4v2a4 4 0 0 1-4 4M15 17v5M10 26h10M12 22h6v4h-6z"/></svg><b>대회 · 공모전</b><span>IQC&nbsp;·&nbsp;CFA&nbsp;리서치 챌린지&nbsp;등</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
 
 </div>
 <!-- ALUMNI 화면 (시안 전용으로 같은 파일 안에 둠. 실제 사이트에서는 /alumni 페이지) — 내용 근거: 26-2 홍보자료 Networking · Alumni · Awards. 사람 이름·실명 인터뷰·로고는 넣지 않음 -->
@@ -1625,17 +1753,19 @@
 
 <!-- 1. 네트워크 (11/26 사용자 선택 A: 남색 띠 + 큰 450 + 합격 기관 로고 띠) 근거: 홍보자료 Networking. 선배와의 만남 = 매 학기 5회 내외(11/26 사용자) -->
 <section class="block" id="network" data-dark aria-labelledby="networkTitle">
-  <h2 class="sr-only" id="networkTitle">알럼나이 네트워크: 현직 550여 명, 선배와의 만남 매 학기 5회 내외, 홈커밍데이 매 학기 30여 명, 타 학회 학술 교류</h2>
 
   <!-- A. 남색 띠 + 큰 450 + 흐르는 직무 띠 (RISK 로고 띠를 글자로) -->
   <div class="nw nw--a">
-    <div class="container nwa">
-      <div class="nwa__big"><span class="nwa__n" data-count="550">550</span><span class="nwa__u">여 명의<br>현직 선배</span></div>
-      <dl class="nwa__facts">
-        <div><dt>매 학기</dt><dd><b>5회 내외</b>선배와의 만남</dd></div>
-        <div><dt>매 학기</dt><dd><b>30여 명</b>홈커밍데이</dd></div>
-        <div><dt>팀별</dt><dd><b>타 학회</b>학술 교류</dd></div>
-      </dl>
+    <!-- v118 (사용자 레퍼런스 "ALUMNI NETWORK"): 가운데 정렬 — 라벨 · 큰 제목 · 한 줄 · 아이콘 3칸. 숫자 · 문장은 기존 사실만(550여 명 · 매 학기 5회 내외 · 합격 현황 업종) -->
+    <div class="container nwc">
+      <p class="nwc__k">Alumni Network</p>
+      <h2 class="nwc__h" id="networkTitle"><b><span data-count="550">550</span>여 명</b>의 현직 선배와 함께하는 네트워크</h2>
+      <p class="nwc__sub">졸업 후에도 꾸준히 선배들과 네트워킹을 이어갑니다.</p>
+      <ul class="nwc__stats">
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="13" r="5"/><circle cx="9" cy="16" r="4"/><circle cx="31" cy="16" r="4"/><path d="M11 32c0-5.5 4-9 9-9s9 3.5 9 9M2.5 31c0-4.3 2.8-7 6.5-7 1.6 0 3 .4 4.1 1.2M37.5 31c0-4.3-2.8-7-6.5-7-1.6 0-3 .4-4.1 1.2"/></svg><div><b>550여 명</b><span>현직 선배 네트워크</span></div></li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="9" width="28" height="25" rx="2"/><path d="M6 16h28M13 5v7M27 5v7"/></svg><div><b><small>매 학기</small> 5회 내외</b><span>선배와의 만남</span></div></li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 4 14l16 8 16-8zM4 20l16 8 16-8M4 26l16 8 16-8"/></svg><div><b>진출 분야</b><span>증권 · 자산운용 · 사모펀드 · VC 등</span></div></li>
+      </ul>
     </div>
     <div class="logos" aria-label="2026년 합격 기관 로고">
       <div class="logos__row logos__row--plain"><div class="logos__view"><div class="logos__track" data-dir="-1"><span class="logo"><img src="img/logos_clean/logo_image37.png" alt="신한투자증권" width="148" height="28"></span><span class="logo"><img src="img/logos_clean/logo_image43.png" alt="KB증권" width="139" height="30"></span><span class="logo"><img src="img/logos_clean/logo_image51.png" alt="교보증권" width="115" height="37"></span><span class="logo"><img src="img/logos_clean/logo_image52.png" alt="키움투자자산운용" width="143" height="29"></span><span class="logo"><img src="img/logos_clean/logo_image42.png" alt="교보AXA자산운용" width="91" height="46"></span><span class="logo"><img src="img/logos_clean/logo_image40.png" alt="마이다스에셋자산운용" width="118" height="36"></span><span class="logo"><img src="img/logos_clean/logo_image36.png" alt="신한은행" width="114" height="37"></span><span class="logo"><img src="img/logos_clean/logo_image46.png" alt="PwC" width="71" height="54"></span><span class="logo"><img src="img/logos_clean/logo_image48.png" alt="현대글로비스" width="144" height="29"></span><span class="logo"><img src="img/logos_clean/logo_image59.png" alt="신한투자증권" width="148" height="28"></span><span class="logo"><img src="img/logos_clean/logo_image60.png" alt="트러스톤자산운용" width="94" height="45"></span><span class="logo"><img src="img/logos_clean/logo_image69.png" alt="Noh &amp; Partners" width="93" height="45"></span><span class="logo"><img src="img/logos_clean/logo_image64.png" alt="HB인베스트먼트" width="147" height="29"></span><span class="logo"><img src="img/logos_clean/logo_image61.svg" alt="ING" width="128" height="33"></span><span class="logo"><img src="img/logos_clean/logo_image67.png" alt="Munich Re" width="134" height="31"></span><span class="logo"><img src="img/logos_clean/logo_image53.png" alt="Bain &amp; Company" width="116" height="36"></span><span class="logo"><img src="img/logos_clean/logo_image54.png" alt="EY한영" width="52" height="54"></span><span class="logo"><img src="img/logos_clean/logo_image57.png" alt="NICE평가정보" width="127" height="33"></span><span class="logo"><img src="img/logos_clean/ca_cib.svg" alt="크레디 아그리콜 CIB" width="116" height="36"></span></div></div></div>
@@ -1660,31 +1790,7 @@
   </div>
 </section>
 
-<!-- 3. 수상 (SNU SIGMA식 연도 타임라인: 최신부터, 연도 | 대회 | 결과) -->
-<section class="block is-dark" id="awards" aria-labelledby="awardsTitle">
-  <div class="container awards">
-    <div class="awards__head">
-      <h2 class="statement statement--on-dark" id="awardsTitle">대회에서<br><strong>꾸준히</strong> 결과를 냅니다</h2>
-      <p class="awards__note">주요 수상과 본선 진출 실적입니다.</p>
-      <p class="awards__ivy"><b>타임폴리오 IVY 학회</b>2년 연속 선정</p>
-    </div>
-    <ol class="tl">
-      <li><span class="tl__y">2026 상반기</span><span class="tl__n">HASFCA 연합세션 (리서치팀)</span><span class="tl__r tl__r--win">초대 우승</span></li>
-      <li><span class="tl__y">2026 하반기</span><span class="tl__n">HASFCA 연합세션 (리서치팀)</span><span class="tl__r tl__r--win">2회 우승</span></li>
-      <li><span class="tl__y">2026 하반기</span><span class="tl__n">HIFFY 연합세션</span><span class="tl__r tl__r--win">초대 우승</span></li>
-      <li><span class="tl__y">2025–26</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r">한국 본선 진출</span></li>
-      <li><span class="tl__y">2025</span><span class="tl__n">WorldQuant International Quant Championship</span><span class="tl__r">한국 본선 2팀 진출</span></li>
-      <li><span class="tl__y">2025</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r tl__r--win">한국 본선 입상</span></li>
-      <li><span class="tl__y">2024</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r tl__r--win">한국 본선 입상 · 결선 진출</span></li>
-      <li><span class="tl__y">2023</span><span class="tl__n">WorldQuant International Quant Championship</span><span class="tl__r tl__r--win">한국 본선 입상</span></li>
-      <li><span class="tl__y">2023</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r tl__r--win">한국 본선 입상</span></li>
-      <li><span class="tl__y">2022</span><span class="tl__n">DB GAPS 투자대회 · DB 금융경제공모전</span><span class="tl__r tl__r--win">본선 입상</span></li>
-      <li><span class="tl__y">2022</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r tl__r--win">한국 본선 입상</span></li>
-      <li><span class="tl__y">2021</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r tl__r--win">한국 본선 입상</span></li>
-      <li><span class="tl__y">2021</span><span class="tl__n">한국거래소 파생상품 경진대회</span><span class="tl__r tl__r--win">본선 입상</span></li>
-    </ol>
-  </div>
-</section>
+<!-- 3. 수상: v102 (사용자 12/09) 삭제. 수상 실적은 History에만 -->
 </div>
 <!-- MEMBER 화면 (11/26 사용자: 누구나 들어올 수 있는 기수별 멤버 소개, RISK 멤버 페이지 느낌). 시안 전용으로 같은 파일 안에 둠, 실제 사이트에서는 /member
      이름·사진은 아직 없어 지어내지 않고 자리만. 연락처(전화·이메일)는 싣지 않음. 회원 전용 메뉴(일정표·면접 후기·Case Study)는 Member에서 분리, 위치는 나중에 결정 -->
@@ -1789,17 +1895,6 @@
 </div></section>
 <div id="matrixBody" hidden></div>
 
-<!-- 3. 공통 -->
-<section class="block is-dark" id="curCommon" aria-labelledby="curCommonTitle">
-  <div class="container cur-common">
-    <h2 class="statement statement--on-dark cur-title" id="curCommonTitle">팀을 넘어 <strong>함께</strong> 하는 것</h2>
-    <div class="cc">
-      <div class="cc__item"><h3>팀 연합 스터디</h3><p>팀마다 1명씩 4인 1조. 주요 뉴스 · 거시 지표 · 주식 · 채권 시황 · 알파&nbsp;전략 등 자유 주제로 case study를 발표합니다. 꾸준한 시장 팔로업이 면접 준비로 이어집니다.</p></div>
-      <div class="cc__item"><h3>자격증 스터디</h3><p>투자자산운용사 · 금융투자분석사 · 재경관리사 · 신용분석사,<br class="br-pc"> CFA · ADsP · SQLD · 빅데이터분석기사, 어학까지 함께&nbsp;준비합니다.</p></div>
-      <div class="cc__item"><h3>대회 · 공모전</h3><p>타임폴리오 모의투자대회로 학회 내 수익률 대회를 열고, 월드퀀트&nbsp;IQC · CFA&nbsp;리서치&nbsp;챌린지 · DB&nbsp;GAPS · DB&nbsp;보험금융공모전에 참가합니다.</p></div>
-    </div>
-  </div>
-</section>
 </div>
 
 <!-- ===== HISTORY 화면 (11/26) — 연혁 자료를 받기 전: 설립 · 수상 · 26-2 활동만 (홍보자료). SNU SIGMA식 연도 타임라인 + 기존 사이트 기간 탭 ===== -->
@@ -1819,7 +1914,7 @@
 </ul></div></nav>
 <section class="block" id="histBody" aria-labelledby="histTitle">
   <div class="container">
-    <div class="hist-head">
+    <div class="hist-head" hidden>
       <h2 class="statement cur-title" id="histTitle"><strong>2007</strong>년부터</h2>
       <div class="segment hist-seg" role="tablist" aria-label="기간" id="histSeg">
         <button class="segment__item" type="button" role="tab" data-p="recent">2024 – 2026</button>
@@ -1842,8 +1937,8 @@
     <h1 class="page-hero__title" id="recPageTitle" tabindex="-1">40th Recruiting</h1>
     <p class="page-hero__ko rec-sub"><span>Autumn 2026</span><span class="rec-sub__sep"> · </span><span>Derivatives · Quant · IBD · Research</span></p>
     <div class="rec-hero__cta">
-      <a class="btn btn--on-dark btn--primary btn--l" href="/api/recruiting/application/download" download="2026_Autumn_HYFE_지원서.docx" data-docx>지원서 받기</a>
-      <a class="btn btn--on-dark btn--secondary btn--l" href="#recSchedule">모집 절차 보기</a>
+      <a class="btn btn--on-dark btn--primary btn--l" href="/api/recruiting/application/download" download="2026_Autumn_HYFE_지원서.docx" data-docx aria-label="지원서 받기 (Word 파일)">Application</a>
+      <a class="btn btn--on-dark btn--secondary btn--l" href="#recSchedule">Schedule</a>
     </div>
   </div>
 </section>
@@ -2397,7 +2492,7 @@
     '/history':    { en: 'History', ko: '연혁', parent: '/about', plan: [
                      ['기간 탭', '최근 · 이전 연도 묶음'], ['연도별 세로 타임라인', '연혁 자료를 받으면 채움']] },
     '/alumni':     { en: 'Alumni', ko: '알럼나이', parent: '/about', plan: [
-                     ['현직 550여 명 · 선배와의 만남 · 홈커밍데이 · 학회 교류'], ['진출 기관 이름', '사람 이름 없이 회사·부서만, 로고 없이 글자'], ['수상 실적', '홍보자료 Awards 기준 · Bklit식 막대']] },
+                     ['현직 550여 명 · 선배와의 만남 · 홈커밍데이 · 학회 교류'], ['진출 기관 이름', '사람 이름 없이 회사·부서만, 로고 없이 글자']] },
     '/curriculum': { en: 'Curriculum', ko: '커리큘럼', parent: '/about', plan: [
                      ['온보딩 1~4주 타임라인', '이후 정규 팀 배정'],
                      ['팀별 Lv1 교육 → Lv2 실습 → Lv3 프로젝트', '홈 펼침 패널의 자세한 버전'],
@@ -2623,8 +2718,8 @@
   const EASE = 'cubicBezier(0.22, 1, 0.36, 1)';
 
   // 설립 그림 A (Anime.js): 화면에 들어오면 줄기 → 네 갈래 → 팀 이름 순서로 한 번 그려짐. 도구가 없으면 처음부터 완성된 그림
-  const fig = document.querySelector('.fig--a');
-  if (A) {
+  const fig = document.querySelector('.fig--a');   // v114: v107에서 설립 그림을 뺐는데 이 줄이 멈춰 History가 안 그려졌음 → 있을 때만
+  if (A && fig) {
     fig.querySelectorAll('.trunk, .twig').forEach(p => { const l = p.getTotalLength(); p.style.strokeDasharray = l; p.style.strokeDashoffset = l; });
     fig.querySelectorAll('.grow').forEach(el => el.style.opacity = 0);
     const figIO = new IntersectionObserver(es => es.forEach(e => {
@@ -2660,7 +2755,9 @@
 
   // 매주 섹션 (Anime.js): 큰 시간 글자 → 공통 세션 4칸 차례로
   if (A) {
-    const wk = document.querySelector('.wk--c'), parts = wk.querySelectorAll('.big-time > span, .c-acts li');
+    const wk = document.querySelector('.wk--c');
+    if (wk) {   // v107: Overview 매주 세션 띠가 사선 사진 구조로 바뀌어 없음 → 있을 때만
+    const parts = wk.querySelectorAll('.big-time > span, .c-acts li');
     parts.forEach(el => el.style.opacity = 0);
     const wkIO = new IntersectionObserver(es => es.forEach(e => {
       if (!e.isIntersecting) return; wkIO.disconnect();
@@ -2669,17 +2766,7 @@
         .add({ targets: wk.querySelectorAll('.c-acts li'), translateY: [10, 0], opacity: [0, 1], duration: 300, delay: A.stagger(60) }, '-=150');
     }), { threshold: 0.3 });
     wkIO.observe(wk);
-  }
-
-  /* ===== ALUMNI 움직임: 숫자 = Bklit식 막대가 0에서 값까지 차오름, 보여주는 것 = Anime.js (수상 줄 차례로) ===== */
-  if (A) {
-    const tl = document.querySelectorAll('.tl li');
-    tl.forEach(li => li.style.opacity = 0);
-    const tlIO = new IntersectionObserver(es => es.forEach(e => {
-      if (!e.isIntersecting) return; tlIO.disconnect();
-      A({ targets: tl, opacity: [0, 1], translateX: [-10, 0], duration: 300, delay: A.stagger(50), easing: EASE });
-    }), { threshold: 0.2 });
-    tlIO.observe(document.querySelector('.tl'));
+    }
   }
 
   /* ===== MEMBER: 기수 탭 + 팀별 멤버 카드 =====
@@ -2794,7 +2881,7 @@
       ringRows.push(big[i]);
       if (i < small.length) ringRows.push(small[i]);
     }
-    const R = 74, C = 2 * Math.PI * R, GAP = 1.5;
+    const R = 96,   /* v127 (사용자): 도넛 고리만 키움 74 → 96 */ C = 2 * Math.PI * R, GAP = 1.5;
     const startOffset = ringRows.length ? -(ringRows[0][1] / total) * Math.PI - Math.PI / 2 : -Math.PI / 2;
     const startDeg = (startOffset * 180 / Math.PI).toFixed(2);
     let acc = 0;
@@ -2805,7 +2892,7 @@
       acc += len; return seg;
     }).join('');
     acc = 0;
-    const R1 = R + 15, R2 = R + 38;
+    const R1 = R + 20, R2 = R + 38;
     const labels = ringRows.map(([s, n]) => {
       const len = n / total * C, mid = startOffset + (acc + len / 2) / C * Math.PI * 2;
       acc += len;
@@ -2874,27 +2961,26 @@
   /* ===== HISTORY: 연도 타임라인 (최신부터) + 기간 탭. 연혁 자료를 받으면 HIST에 줄만 추가 ===== */
   const HIST = [
     { y: '2026', items: [['Recruit', '39기 모집 · 파생상품 · 퀀트 · IBD · 리서치 4개 팀'], ['Award', 'HASFCA 연합세션 (리서치팀) · 상반기', '초대 우승'], ['Award', 'HASFCA 연합세션 (리서치팀) · 하반기', '2회 우승'], ['Award', 'HIFFY 연합세션 · 하반기', '초대 우승']] },
-    { y: '2025–26', items: [['Award', 'CFA Research Challenge', '한국 본선 진출']] },
     /* v96 (사용자 장표 12/09): 2025 · 2024 CFA 본선 입상, 2024 CFA 결선 진출 추가. 장표와 겹치던 '2024–25 본선 진출' 줄은 장표 기준으로 대체 */
-    { y: '2025', img: ['img/award-iqc-2025.png', 'WorldQuant IQC 2025 한국 본선(Korea National Finals) 진출 8팀 발표 화면'], items: [['Award', 'WorldQuant International Quant Championship', '한국 본선 2팀 진출'], ['Award', 'CFA Research Challenge', '한국 본선 입상']] },
+    { y: '2025', items: [['Award', 'WorldQuant International Quant Championship', '한국 본선 2팀 진출'], ['Award', 'CFA Research Challenge', '한국 본선 입상']] },
     { y: '2024', items: [['Award', 'CFA Research Challenge', '한국 본선 입상 · 결선 진출']] },
     { y: '2023', items: [['Award', 'WorldQuant International Quant Championship', '한국 본선 입상'], ['Award', 'CFA Research Challenge', '한국 본선 입상']] },
     { y: '2022', items: [['Award', 'DB GAPS 투자대회 · DB 금융경제공모전', '본선 입상'], ['Award', 'CFA Research Challenge', '한국 본선 입상']] },
-    { y: '2021', img: ['img/award-cfa-2021.png', '2020-2021 CFA Institute Research Challenge 한국 결선(Korea Final Competition) 안내'], items: [['Award', 'CFA Research Challenge', '한국 본선 입상'], ['Award', '한국거래소 파생상품 경진대회', '본선 입상']] },
-    { y: '2007', items: [['Founded', '한양금융공학회 설립 — 파생상품에 대한 관심을 학내의 깊이 있는 학습으로 이어 가기 위해 세워졌습니다.']] }
+    { y: '2021', items: [['Award', 'CFA Research Challenge', '한국 본선 입상'], ['Award', '한국거래소 파생상품 경진대회', '본선 입상']] },
+    { y: '2007', items: [['Founded', '한양대학교 금융공학회 결성']] }
   ];
   const PERIOD = { recent: y => +y.slice(0, 4) >= 2024, mid: y => +y.slice(0, 4) >= 2021 && +y.slice(0, 4) <= 2023, old: y => +y.slice(0, 4) >= 2018 && +y.slice(0, 4) <= 2020, archive: y => +y.slice(0, 4) < 2018 };
   const histSeg = document.getElementById('histSeg'), histList = document.getElementById('histList');
-  const renderHist = p => {
-    histSeg.querySelectorAll('.segment__item').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p === p)));
-    const ys = HIST.filter(h => PERIOD[p](h.y));
-    const ivy = p === 'recent' ? '<p class="hist-ivy"><b>타임폴리오 IVY 학회</b>2년 연속 선정</p>' : '';
-    const body = ys.map(h => `<div class="hy"><div class="hy__y">${h.y}${h.img ? `<figure class="hy__ph"><img src="${h.img[0]}" alt="${h.img[1]}" loading="lazy"></figure>` : ''}</div><ul class="hy__items">${h.items.map(([t, n, r]) =>
-      `<li><span class="hy__tag${t === 'Award' ? ' hy__tag--award' : ''}">${t}</span><span class="hy__t">${n}</span>${r ? `<span class="hy__r">${r}</span>` : '<span></span>'}</li>`).join('')}</ul></div>`).join('');
-    const gap = p === 'old' ? '<div class="hy hy--gap"><div class="hy__y">2018 – 2020</div><p>이 기간 연혁은 정리하고 있습니다.</p></div>'
-              : p === 'archive' ? '<div class="hy hy--gap"><div class="hy__y">2008 – 2017</div><p>이 기간 연혁은 정리하고 있습니다.</p></div>' : '';
-    histList.innerHTML = ivy + (p === 'archive' ? gap + body : body + gap);
-    if (A) A({ targets: histList.querySelectorAll('.hy'), opacity: [0, 1], translateY: [12, 0], duration: 320, delay: A.stagger(60), easing: EASE });
+  /* v100 (사용자 12/09: "카드 구조가 너무 AI 같다"): 카드 · 글머리 점 · 원 없이 글자와 가는 선만.
+     v103: 연도 바로 아래 그해 일, 세로선 + 점, 스크롤 효과 없음 */
+  const histEsc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const renderHist = () => {
+    const ys = HIST.slice().sort((a, b) => parseInt(b.y) - parseInt(a.y));
+    const row = h => `<li class="tl2__e"><h3 class="tl2__y">${histEsc(h.y)}</h3><div class="tl2__b"><ul>${h.items.map(([t, n, r]) =>
+      `<li><span class="tl2__t">${histEsc(n)}</span>${r ? `<span class="tl2__r">${histEsc(r)}</span>` : ''}</li>`).join('')}</ul>${h.img ? `<figure class="tl2__ph"><img src="${h.img[0]}" alt="${histEsc(h.img[1])}" loading="lazy"></figure>` : ''}</div></li>`;
+    const newer = ys.filter(h => parseInt(h.y) > 2020), older = ys.filter(h => parseInt(h.y) <= 2020);
+    const gap = '<li class="tl2__e tl2__e--gap"><h3 class="tl2__y">2008–2020</h3><div class="tl2__b"><p>이 기간 연혁은 정리하고 있습니다.</p></div></li>';
+    histList.innerHTML = '<p class="hist-ivy2"><span>Timefolio</span>타임폴리오 IVY 학회 2년 연속 선정</p><ol class="tl2">' + newer.map(row).join('') + gap + older.map(row).join('') + '</ol>';
   };
   histSeg.addEventListener('click', e => { const b = e.target.closest('.segment__item'); if (b) renderHist(b.dataset.p); });
   renderHist('recent');
