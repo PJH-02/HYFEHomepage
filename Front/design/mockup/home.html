@@ -17,7 +17,11 @@
      되돌리려면 아래 줄을 지우고 v93 줄을 복원: :root { --font-ko: "Times New Roman", Times, "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; --font-en: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; --font-display: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; } */
   :root { --fw-light: 400; --fw-body-light: 400; }
   body, button, input, select, textarea { font-family: var(--font-ko); }
-  /* ===== 홈페이지 시안 v93 (v92 + 한글 글씨체 Pretendard, 영어는 Times New Roman 유지, 12/01) ===== */
+  /* ===== 홈페이지 시안 v98 (v97 + 푸터 로고도 공식 흰 로고, 한양금융공학회 글자 제거, 12/09) ===== */
+  /* 이전: 홈페이지 시안 v97 (v96 + 헤더 로고를 공식 로고 이미지로: 사진 위 흰색 → 흰 헤더에서 남색, 12/09) */
+  /* 이전: 홈페이지 시안 v96 (v95 + History · Alumni 수상 실적을 사용자 장표 기준으로 보강, History 2025 · 2021에 대회 사진, 12/09) */
+  /* 이전: 홈페이지 시안 v95 (v94 = GitHub c8c63fa 최신본 + emil-design-eng 점검: 버튼 누름 0.97배 · 터치 화면 호버 고정 막기 · 모바일 메뉴 닫힘 빠르게, 12/09) */
+  /* 이전: 홈페이지 시안 v93 (v92 + 한글 글씨체 Pretendard, 영어는 Times New Roman 유지, 12/01) */
   /* 이전: 홈 v13 (v12 + 퀀트 문구: 선규 GitHub 수정 반영 · 파생 문구 교체, 11/26) */
   /* 이전: 홈 v12 (v11 + 커리큘럼 남색 배경·섹션 스크롤 멈춤 복원, 11/26) */
   /* 이전: 홈 v11 (v10 + IBD 사진 위치 중간값): 짧은 홈(4블록) + 메뉴는 각 페이지로 (토큰만 사용) ===== */
@@ -612,6 +616,11 @@
   .hist-seg .segment__item[aria-selected="true"] { background: var(--paper); color: var(--c-accent); font-weight: var(--fw-semi); box-shadow: var(--sh-1); }
   .hy { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--sp-5); padding-block: var(--sp-6); border-top: var(--bw-strong) solid var(--ink); }
   .hy__y { white-space: nowrap; font-family: var(--font-display); font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem); font-weight: var(--fw-semi); line-height: 1; color: var(--ink); letter-spacing: var(--ls-en-disp); }
+  .hy__y { display: flex; flex-direction: column; gap: var(--sp-4); }
+  .hy__ph { margin: 0; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-sm); background: var(--paper-sunk); box-shadow: var(--sh-1); }
+  .hy__ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 767px) { .hy__ph { max-width: 20rem; } }
+  .hy__items { align-content: start; }   /* 사진 있는 해: 수상 줄이 사진 높이만큼 벌어지지 않게 */
   .hy__items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
   .hy__items li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: var(--sp-4); align-items: start; padding-bottom: var(--sp-3); border-bottom: var(--bw) solid var(--rule); }
   .hy__items li:last-child { border-bottom: 0; }
@@ -1241,6 +1250,37 @@
     body.is-alumni #network .logos { zoom: 0.72; padding-block: var(--sp-3); }
     body.is-alumni .nwa__facts > div { padding-block: 1.1svh; }   /* 낮은 화면: 합격 기관 로고 두 줄을 작게 */
   }
+  /* v95 (12/09, emil-design-eng 스킬 점검): 누르는 느낌 · 터치 화면 호버 · 모바일 메뉴 닫힘 */
+  /* 1) 버튼을 누르면 살짝 작아져 "눌렸다"는 느낌 (기존 1px 내려감 → 0.97배) */
+  .btn:active:not([disabled]):not(.is-loading) { transform: scale(0.97); }
+  .marquee__pause { transition: transform 160ms var(--ease-out); }
+  .logos .marquee__pause:active, .marquee__pause:active { transform: scale(0.94); }
+  /* 2) 휴대폰은 손가락으로 누르면 호버가 붙어 버려서, 결과물 장표가 벌어진 채 남음 → 터치 화면에서는 벌어지지 않게 */
+  @media (hover: none) {
+    .works:hover .works__p--0 { transform: translate(-50%, -50%) translate(-17%, 6%) rotate(-4deg); }
+    .works:hover .works__p--2 { transform: translate(-50%, -50%) translate(17%, 6%) rotate(4deg); }
+    .more-list a:hover svg, .stat__link:hover .icon { transform: none; }
+  }
+  @media (hover: none) and (min-width: 640px) {
+    .works--land:hover .works__p--0 { transform: translate(-50%, -50%) translate(-21%, 6%) rotate(-4deg); }
+    .works--land:hover .works__p--2 { transform: translate(-50%, -50%) translate(21%, 6%) rotate(4deg); }
+  }
+  /* 3) 모바일 메뉴: 열릴 때(0.4초)보다 닫힐 때를 빠르게(0.25초, 처음부터 빠르게 움직이는 곡선) */
+  .menu__layer, .menu__panel { transition-duration: 250ms; transition-timing-function: var(--ease-out); }
+  .menu.is-open .menu__layer, .menu.is-open .menu__panel { transition-duration: var(--dur-slow); }
+  @media (prefers-reduced-motion: reduce) { .menu__layer, .menu__panel, .marquee__pause { transition-duration: 0ms !important; } }
+
+  /* v97 (사용자 12/09): 왼쪽 위 로고 = 공식 로고(배경 없는 PNG). 사진 위 투명 헤더 = 흰 로고, 스크롤해서 헤더가 흰 바탕(.is-solid)이 되면 남색 로고로 0.2초 서서히 바뀜 */
+  .brand--logo { gap: 0; }
+  .brand__logo { position: relative; display: block; height: 44px; aspect-ratio: 480 / 198; }
+  .brand__logo img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 200ms var(--ease-out); }
+  .brand__logo .lg-w { opacity: 0; }
+  .site-header--on-photo:not(.is-solid) .brand__logo .lg-w { opacity: 1; }
+  .site-header--on-photo:not(.is-solid) .brand__logo .lg-n { opacity: 0; }
+  .brand__logo--white img { position: static; }
+  @media (max-width: 767px) { .brand__logo { height: 36px; } }
+  @media (prefers-reduced-motion: reduce) { .brand__logo img { transition: none; } }
+
 </style>
 </head>
 <body>
@@ -1277,7 +1317,7 @@
   </div>
   <header class="site-header site-header--on-photo" id="siteHeader">
     <div class="container site-header__inner">
-      <a class="brand" href="/"><span class="brand__mark">HYFE</span><span class="brand__name">한양금융공학회</span></a>
+      <a class="brand brand--logo" href="/" aria-label="HYFE 한양금융공학회 홈"><span class="brand__logo"><img class="lg-n" src="img/logo-navy.png" alt="" width="480" height="198"><img class="lg-w" src="img/logo-white.png" alt="" width="480" height="198"></span></a>
       <nav class="nav" aria-label="주 메뉴">
         <!-- v9: 메뉴는 각 페이지로 (실제 사이트 주소 그대로. 시안에서는 스크립트가 '준비 중' 화면으로 연결) -->
         <ul class="nav__list">
@@ -1305,7 +1345,7 @@
   <div class="menu__layer"></div><div class="menu__layer"></div>
   <div class="menu__panel" role="dialog" aria-modal="true" aria-label="전체 메뉴">
     <div class="menu__top">
-      <a class="brand" href="/" style="color:var(--on-dark)"><span class="brand__mark">HYFE</span></a>
+      <a class="brand brand--logo" href="/" aria-label="HYFE 한양금융공학회 홈"><span class="brand__logo brand__logo--white"><img src="img/logo-white.png" alt="" width="480" height="198"></span></a>
       <button class="menu-toggle" type="button" style="display:inline-flex;color:var(--on-dark)" data-menu-close>Close <svg class="icon"><use href="#i-x"/></svg></button>
     </div>
     <ul class="menu__list">
@@ -1634,7 +1674,8 @@
       <li><span class="tl__y">2026 하반기</span><span class="tl__n">HIFFY 연합세션</span><span class="tl__r tl__r--win">초대 우승</span></li>
       <li><span class="tl__y">2025–26</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r">한국 본선 진출</span></li>
       <li><span class="tl__y">2025</span><span class="tl__n">WorldQuant International Quant Championship</span><span class="tl__r">한국 본선 2팀 진출</span></li>
-      <li><span class="tl__y">2024–25</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r">한국 본선 진출</span></li>
+      <li><span class="tl__y">2025</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r tl__r--win">한국 본선 입상</span></li>
+      <li><span class="tl__y">2024</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r tl__r--win">한국 본선 입상 · 결선 진출</span></li>
       <li><span class="tl__y">2023</span><span class="tl__n">WorldQuant International Quant Championship</span><span class="tl__r tl__r--win">한국 본선 입상</span></li>
       <li><span class="tl__y">2023</span><span class="tl__n">CFA Research Challenge</span><span class="tl__r tl__r--win">한국 본선 입상</span></li>
       <li><span class="tl__y">2022</span><span class="tl__n">DB GAPS 투자대회 · DB 금융경제공모전</span><span class="tl__r tl__r--win">본선 입상</span></li>
@@ -2245,7 +2286,7 @@
 <footer class="site-footer">
   <div class="container">
     <div class="site-footer__top">
-      <div><a class="brand" href="/"><span class="brand__mark">HYFE</span><span class="brand__name">한양금융공학회</span></a>
+      <div><a class="brand brand--logo" href="/" aria-label="HYFE 한양금융공학회 홈"><span class="brand__logo brand__logo--white"><img src="img/logo-white.png" alt="" width="480" height="198"></span></a>
         <p style="margin-top:var(--sp-3)">Since 2007 · HanYang Financial Engineering</p></div>
       <div class="site-footer__contact">
         <a href="mailto:hanyanghyfe@naver.com"><svg class="icon"><use href="#i-mail"/></svg>hanyanghyfe@naver.com</a>
@@ -2834,11 +2875,12 @@
   const HIST = [
     { y: '2026', items: [['Recruit', '39기 모집 · 파생상품 · 퀀트 · IBD · 리서치 4개 팀'], ['Award', 'HASFCA 연합세션 (리서치팀) · 상반기', '초대 우승'], ['Award', 'HASFCA 연합세션 (리서치팀) · 하반기', '2회 우승'], ['Award', 'HIFFY 연합세션 · 하반기', '초대 우승']] },
     { y: '2025–26', items: [['Award', 'CFA Research Challenge', '한국 본선 진출']] },
-    { y: '2025', items: [['Award', 'WorldQuant International Quant Championship', '한국 본선 2팀 진출']] },
-    { y: '2024–25', items: [['Award', 'CFA Research Challenge', '한국 본선 진출']] },
+    /* v96 (사용자 장표 12/09): 2025 · 2024 CFA 본선 입상, 2024 CFA 결선 진출 추가. 장표와 겹치던 '2024–25 본선 진출' 줄은 장표 기준으로 대체 */
+    { y: '2025', img: ['img/award-iqc-2025.png', 'WorldQuant IQC 2025 한국 본선(Korea National Finals) 진출 8팀 발표 화면'], items: [['Award', 'WorldQuant International Quant Championship', '한국 본선 2팀 진출'], ['Award', 'CFA Research Challenge', '한국 본선 입상']] },
+    { y: '2024', items: [['Award', 'CFA Research Challenge', '한국 본선 입상 · 결선 진출']] },
     { y: '2023', items: [['Award', 'WorldQuant International Quant Championship', '한국 본선 입상'], ['Award', 'CFA Research Challenge', '한국 본선 입상']] },
     { y: '2022', items: [['Award', 'DB GAPS 투자대회 · DB 금융경제공모전', '본선 입상'], ['Award', 'CFA Research Challenge', '한국 본선 입상']] },
-    { y: '2021', items: [['Award', 'CFA Research Challenge', '한국 본선 입상'], ['Award', '한국거래소 파생상품 경진대회', '본선 입상']] },
+    { y: '2021', img: ['img/award-cfa-2021.png', '2020-2021 CFA Institute Research Challenge 한국 결선(Korea Final Competition) 안내'], items: [['Award', 'CFA Research Challenge', '한국 본선 입상'], ['Award', '한국거래소 파생상품 경진대회', '본선 입상']] },
     { y: '2007', items: [['Founded', '한양금융공학회 설립 — 파생상품에 대한 관심을 학내의 깊이 있는 학습으로 이어 가기 위해 세워졌습니다.']] }
   ];
   const PERIOD = { recent: y => +y.slice(0, 4) >= 2024, mid: y => +y.slice(0, 4) >= 2021 && +y.slice(0, 4) <= 2023, old: y => +y.slice(0, 4) >= 2018 && +y.slice(0, 4) <= 2020, archive: y => +y.slice(0, 4) < 2018 };
@@ -2847,7 +2889,7 @@
     histSeg.querySelectorAll('.segment__item').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p === p)));
     const ys = HIST.filter(h => PERIOD[p](h.y));
     const ivy = p === 'recent' ? '<p class="hist-ivy"><b>타임폴리오 IVY 학회</b>2년 연속 선정</p>' : '';
-    const body = ys.map(h => `<div class="hy"><div class="hy__y">${h.y}</div><ul class="hy__items">${h.items.map(([t, n, r]) =>
+    const body = ys.map(h => `<div class="hy"><div class="hy__y">${h.y}${h.img ? `<figure class="hy__ph"><img src="${h.img[0]}" alt="${h.img[1]}" loading="lazy"></figure>` : ''}</div><ul class="hy__items">${h.items.map(([t, n, r]) =>
       `<li><span class="hy__tag${t === 'Award' ? ' hy__tag--award' : ''}">${t}</span><span class="hy__t">${n}</span>${r ? `<span class="hy__r">${r}</span>` : '<span></span>'}</li>`).join('')}</ul></div>`).join('');
     const gap = p === 'old' ? '<div class="hy hy--gap"><div class="hy__y">2018 – 2020</div><p>이 기간 연혁은 정리하고 있습니다.</p></div>'
               : p === 'archive' ? '<div class="hy hy--gap"><div class="hy__y">2008 – 2017</div><p>이 기간 연혁은 정리하고 있습니다.</p></div>' : '';
