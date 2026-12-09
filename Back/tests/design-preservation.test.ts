@@ -49,21 +49,6 @@ describe("authored Front preservation", () => {
     expected = expected.replace(/\s*<\/script>/gi, "");
     expected = expected.replace(/\s+onsubmit="[^"]*"/gi, "");
     expected = expected.replace(/src="img\//g, 'src="/design/mockup/img/');
-    const selector = '<div class="report-grid" id="reportGrid">';
-    const start = expected.indexOf(selector);
-    expect(start).toBeGreaterThanOrEqual(0);
-    const openEnd = expected.indexOf(">", start) + 1;
-    const tags = /<\/?div\b[^>]*>/gi;
-    tags.lastIndex = start;
-    let depth = 0;
-    let end = -1;
-    let match: RegExpExecArray | null;
-    while ((match = tags.exec(expected))) {
-      depth += match[0].startsWith("</") ? -1 : 1;
-      if (depth === 0) { end = tags.lastIndex; break; }
-    }
-    expect(end).toBeGreaterThanOrEqual(openEnd);
-    expected = expected.slice(0, openEnd) + expected.slice(end);
     expect(canonicalText(readFileSync(join(publicDir, "mockup", "home.html"), "utf8"))).toBe(canonicalText(expected));
   });
 

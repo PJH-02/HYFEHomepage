@@ -9,7 +9,7 @@ import { FrontendRuntime } from "@/components/frontend/FrontendRuntime";
 import { AuthoredArticle } from "@/components/frontend/AuthoredArticle";
 import { AuthoredWriteAction } from "@/components/frontend/AuthoredWriteAction";
 import { authoredWriteAction } from "@/components/frontend/authored-actions";
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { domToReact } from "html-react-parser";
 import { authoredDetailContext, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
 import { AdminMemberManagement } from "@/components/frontend/AdminMemberManagement";
@@ -138,6 +138,12 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
         return <div id="adminPage" className={element.attribs.class}>{domToReact(element.children ?? [])}<div className="container"><button type="button" data-admin-refresh className="btn btn--secondary">회원 목록 새로고침</button><p id="adminResult" role="status" aria-live="polite" hidden /><AdminMemberManagement actorId={bootstrap.session?.id ?? ""} /></div></div>;
       }
       return undefined;
+    }, transform(node) {
+      // HTML boolean attributes are true by presence; React expects a boolean prop.
+      if (isValidElement<{ inert?: string | boolean }>(node) && typeof node.props.inert === "string") {
+        return cloneElement(node, { inert: true });
+      }
+      return node as string | ReactElement | null;
     } })}
     <FrontendRuntime bootstrap={bootstrap} />
   </>;
