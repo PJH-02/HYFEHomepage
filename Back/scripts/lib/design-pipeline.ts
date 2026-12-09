@@ -31,8 +31,8 @@ export const REQUIRED_DOM_CONTRACTS: DomContractGroup[] = [
   },
   {
     feature: "Home",
-    reason: "Home report preview grid, curriculum accordion panels, and recruiting status badge.",
-    ids: ["reportGrid", "panels", "recruitBadge"],
+    reason: "Curriculum accordion panels and recruiting status badge.",
+    ids: ["panels", "recruitBadge"],
   },
   {
     feature: "About, History, Alumni, Member & Recruiting",
@@ -206,13 +206,6 @@ export function extractAuthoredBody(sourceHtml: string): string {
   // Rewrite relative mockup image references to Next.js public path.
   body = body.replace(/src="img\//g, 'src="/design/mockup/img/');
   body = body.replace(/src='img\//g, "src='/design/mockup/img/");
-
-  // Empty dynamic home report grid container regardless of attribute order.
-  const gridRange = findBalancedElement(body, "div", /<div\b[^>]*\bid=(?:"reportGrid"|'reportGrid')[^>]*>/i);
-  if (!gridRange) {
-    throw new Error("Expected dynamic content container missing: <div id=\"reportGrid\">");
-  }
-  body = body.slice(0, gridRange.openEnd) + body.slice(gridRange.end);
 
   return body;
 }

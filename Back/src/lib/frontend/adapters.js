@@ -458,7 +458,6 @@ function installLiveAdapters() {
     finally { select.disabled = false; }
   });
   installSearchFormGuards();
-  populateHomeReports();
   const profileReady = installProfileEditor();
   applyConfiguredBanners();
   window.__HYFE_DATA_READY = Promise.all([profileReady, installLiveBoardSearch(), installLiveSchedule(), installLiveReportSearch()]);
@@ -490,40 +489,6 @@ function installSearchFormGuards() {
     const form = input && input.closest('form');
     if (form) form.addEventListener('submit', (event) => event.preventDefault());
   });
-}
-
-function populateHomeReports() {
-  if (typeof RPT === 'undefined') return;
-  const grid = document.getElementById('reportGrid');
-  if (!grid) return;
-  const reports = RPT.filter((row) => row.scope === 'public').slice(0, 4);
-  document.body.classList.toggle('has-reports', reports.length > 0);
-  grid.dataset.count = String(reports.length);
-  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  grid.innerHTML = reports.map((row, index) => {
-    const id = encodeURIComponent(String(row.id || row.no));
-    const filename = (String(row.co || '') + ' ' + String(row.title || '')).replace(/[\\/:*?"<>|]/g, '');
-    const company = String(row.co ?? '').trim();
-    const term = row.gen == null ? '' : '<span class="report-card__term">' + escapeHtml(row.gen + '기') + '</span>';
-    const pdfAction = row.hasPdf === true
-      ? '<a class="report-card__pdf" href="/api/reports/' + id + '/download" download="' + escapeHtml(filename) + '.pdf" data-pdf><svg class="icon"><use href="#i-file"/></svg>PDF</a>'
-      : '';
-    return '<article class="report-card">' +
-      '<span class="report-card__idx num">' + String(index + 1).padStart(2, '0') + '</span>' +
-      '<div class="report-card__meta">' +
-        '<span class="report-card__team"><span class="report-card__dot" data-team="' + escapeHtml(row.team) + '"></span>' + escapeHtml(row.team) + '</span>' +
-        term +
-      '</div>' +
-      '<div class="report-card__main">' +
-        (company ? '<p class="report-card__company">' + escapeHtml(company) + '</p>' : '') +
-        '<h3 class="report-card__title"><a href="/reports/' + id + '">' + escapeHtml(row.title) + '</a></h3>' +
-      '</div>' +
-      '<div class="report-card__foot">' +
-        '<span class="num">' + escapeHtml(row.at) + '</span>' +
-        pdfAction +
-        '<span class="report-card__arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow"/></svg></span>' +
-      '</div></article>';
-  }).join('');
 }
 
 function installProfileEditor() {
