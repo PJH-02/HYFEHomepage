@@ -57,7 +57,10 @@ describe("front sync pipeline", () => {
     const newImgPath = join(ws.sourceDir, "mockup", "img", "custom-banner-test.png");
 
     let html = readFileSync(homeHtmlPath, "utf8");
-    html = html.replace("함께 공부해 온 한양대학교 금융공학회입니다.", "함께 성장하는 테스트 문구입니다.");
+    // Anchor must be copy that still exists in the mockup (the old hero sentence was removed in mockup v111).
+    const copyAnchor = "정규직 · 인턴십 합격 기관의 업종별 비율입니다.";
+    expect(html, `mockup copy anchor missing — pick another sentence from home.html: ${copyAnchor}`).toContain(copyAnchor);
+    html = html.replace(copyAnchor, "함께 성장하는 테스트 문구입니다.");
     html = html.replace(":root {", ":root { --hyfe-test-marker: 1px;");
     writeFileSync(homeHtmlPath, html);
 

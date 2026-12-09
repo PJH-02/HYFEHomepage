@@ -93,7 +93,8 @@ describe("ordered SQL migrations", () => {
     const db = await openDatabase();
     try {
       const { transaction } = createHarness(db);
-      await runMigrations(transaction, loadMigrations().filter((item) => item.version !== "0006_2026_award_history"), { advisoryLock: false });
+      // 0008 replaces the whole timeline, so it is left out here to test 0006 on its own.
+      await runMigrations(transaction, loadMigrations().filter((item) => item.version !== "0006_2026_award_history" && item.version !== "0008_history_match_mockup_v135"), { advisoryLock: false });
       await db.query("INSERT INTO history_events(id,year,content,created_at,updated_at) VALUES('unrelated-2026',2026,'Existing user history','now','now'),('legacy-2007',2007,'한양금융공학회 설립 — 파생상품에 대한 관심을 학내의 깊이 있는 학습으로','now','now'),('unrelated-2007',2007,'Existing 2007 history entry','now','now')");
       const migration = loadMigrations().find((item) => item.version === "0006_2026_award_history");
       expect(migration).toBeDefined();
@@ -110,6 +111,37 @@ describe("ordered SQL migrations", () => {
       expect(history2007.rows).toEqual([
         { id: "legacy-2007", content: "한양금융공학회 설립 — 파생상품에 대한 관심을 학내의 깊이 있는 학습으로 이어 가기 위해 세워졌습니다." },
         { id: "unrelated-2007", content: "Existing 2007 history entry" },
+      ]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("replaces the history timeline with the mockup v135 list", async () => {
+    const db = await openDatabase();
+    try {
+      const { transaction } = createHarness(db);
+      await runMigrations(transaction, loadMigrations().filter((item) => item.version !== "0008_history_match_mockup_v135"), { advisoryLock: false });
+      await db.query("INSERT INTO history_events(id,year,content,created_at,updated_at) VALUES('legacy-2019',2019,'Old timeline entry','now','now')");
+      const migration = loadMigrations().find((item) => item.version === "0008_history_match_mockup_v135");
+      expect(migration).toBeDefined();
+      await db.exec(migration!.sql);
+      const rows = await db.query("SELECT year,content,term_label,is_highlight FROM history_events ORDER BY sort_order");
+      expect(rows.rows).toEqual([
+        { year: 2026, content: "39기 모집 · 파생상품 · 퀀트 · IBD · 리서치 4개 팀", term_label: null, is_highlight: false },
+        { year: 2026, content: "HASFCA 연합세션 (리서치팀) · 상반기", term_label: "초대 우승", is_highlight: true },
+        { year: 2026, content: "HASFCA 연합세션 (리서치팀) · 하반기", term_label: "2회 우승", is_highlight: true },
+        { year: 2026, content: "HIFFY 연합세션 · 하반기", term_label: "초대 우승", is_highlight: true },
+        { year: 2025, content: "WorldQuant International Quant Championship", term_label: "한국 본선 2팀 진출", is_highlight: true },
+        { year: 2025, content: "CFA Research Challenge", term_label: "한국 본선 입상", is_highlight: true },
+        { year: 2024, content: "CFA Research Challenge", term_label: "한국 본선 입상 · 결선 진출", is_highlight: true },
+        { year: 2023, content: "WorldQuant International Quant Championship", term_label: "한국 본선 입상", is_highlight: true },
+        { year: 2023, content: "CFA Research Challenge", term_label: "한국 본선 입상", is_highlight: true },
+        { year: 2022, content: "DB GAPS 투자대회 · DB 금융경제공모전", term_label: "본선 입상", is_highlight: true },
+        { year: 2022, content: "CFA Research Challenge", term_label: "한국 본선 입상", is_highlight: true },
+        { year: 2021, content: "CFA Research Challenge", term_label: "한국 본선 입상", is_highlight: true },
+        { year: 2021, content: "한국거래소 파생상품 경진대회", term_label: "본선 입상", is_highlight: true },
+        { year: 2007, content: "한양대학교 금융공학회 결성", term_label: null, is_highlight: false },
       ]);
     } finally {
       await db.close();
