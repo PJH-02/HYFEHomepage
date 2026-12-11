@@ -1100,7 +1100,13 @@
   .ap-row--head { font-size: var(--fs-small); color: var(--c-meta); padding-block: var(--sp-3); }
   .ap-row .num { color: var(--c-meta); font-size: var(--fs-small); }
   .ap-act { display: flex; gap: var(--sp-2); justify-content: flex-end; }
-  .ap-state { justify-self: end; font-size: var(--fs-small); font-weight: var(--fw-semi); color: var(--c-meta); }
+  /* 선규 12/11: 거절됨 · 다시 승인이 회색 기본 버튼처럼 보이고 높이가 어긋나던 것 → 상태는 둥근 표시, 다시 승인은 테두리 버튼, 세로 가운데 맞춤 */
+  .ap-act { align-items: center; }
+  .ap-state { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 0.8125rem; font-weight: var(--fw-semi); line-height: 1; white-space: nowrap; color: var(--c-meta); background: var(--paper-sunk, #f2f4f7); }
+  .ap-state--ok { color: var(--hy-blue); background: var(--hy-blue-tint, #eaf1fa); }
+  .ap-state--no { color: #b42318; background: #fef3f2; }
+  .ap-redo { background: var(--paper); }
+  .ap-seg .segment__item { background: transparent; color: var(--ink-muted); }   /* 고르지 않은 탭이 회색 기본 버튼처럼 보이지 않게 */
   .ap-empty { padding: var(--sp-7) 0; text-align: center; color: var(--c-meta); }
   .ap-note { margin-top: var(--sp-4); font-size: var(--fs-small); color: var(--c-meta); }
   @media (max-width: 767px) { .ap-row { grid-template-columns: 1fr 1fr; } .ap-row--head { display: none; } .ap-act, .ap-state { grid-column: 1 / -1; justify-content: flex-start; justify-self: start; } }
@@ -3086,7 +3092,7 @@
     const rows = APPLY.filter(a => a.s === apF), L = { ok: '승인됨', no: '거절됨' };
     apBody.innerHTML = rows.length ? rows.map((a, i) => `<div class="ap-row" role="row"><span><b>${a.name}</b></span><span class="num">${a.id}</span><span>${a.gen}기 · ${a.team}</span><span class="num">${a.at}</span>${a.s === 'wait'
       ? `<span class="ap-act"><button class="btn btn--primary btn--s" data-ap="ok" data-id="${a.id}">승인</button><button class="btn btn--secondary btn--s" data-ap="no" data-id="${a.id}">거절</button></span>`
-      : `<span class="ap-act"><span class="ap-state">${L[a.s]}</span>${a.s === 'no' ? `<button class="btn btn--text btn--s" data-ap="ok" data-id="${a.id}"><span class="btn__label">다시 승인</span></button>` : ''}</span>`}</div>`).join('')
+      : `<span class="ap-act"><span class="ap-state ap-state--${a.s}">${L[a.s]}</span>${a.s === 'no' ? `<button class="btn btn--secondary btn--s ap-redo" data-ap="ok" data-id="${a.id}">다시 승인</button>` : ''}</span>`}</div>`).join('')
       : '<p class="ap-empty">해당하는 신청이 없습니다.</p>';
     pendingN.textContent = APPLY.filter(a => a.s === 'wait').length;
     apSeg.querySelectorAll('.segment__item').forEach(b => b.setAttribute('aria-selected', String(b.dataset.f === apF)));
