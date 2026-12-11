@@ -84,3 +84,6 @@
   .report > * { grid-column: 1 / -1 !important; }
   .report > [data-f="cohort"], .report > [data-f="visibility"] { grid-column: span 3 !important; }
 }
+
+/* Case Study 작성 · 수정: 구역 제목 사이 간격 (리포트의 sec-body와 같은 값) */
+.sectionGap { margin-top: var(--sp-4); }

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { uploadPostAttachments } from "@/lib/storage/post-attachment-client";
+import styles from "@/components/boards/PostEditor.module.css";
 
 export type CaseStudyPresenter = { team: "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH"; name: string };
 export type CaseStudyInitial = {
@@ -28,7 +28,6 @@ async function readResponse(response: Response): Promise<Record<string, unknown>
 }
 
 export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode: "create" | "edit" }) {
-  const router = useRouter();
   const [recordId, setRecordId] = useState(initial?.id ?? null);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [eventDate, setEventDate] = useState(initial?.eventDate?.slice(0, 10) ?? "");
@@ -41,6 +40,7 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    let redirecting = false;
     setPending(true);
     setMessage("");
     try {
@@ -65,25 +65,27 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
           return;
         }
       }
-      router.push(`/lounge/case-study/${savedId}`);
-      router.refresh();
+      redirecting = true;
+      window.location.assign(`/lounge/case-study/${savedId}`);
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
-      setPending(false);
+      if (!redirecting) setPending(false);
     }
   };
 
+  // 본 사이트 글쓰기 화면(리포트 업로드)과 같은 서식: 구역 제목 · 6칸 격자 · 점선 첨부 상자 · 오른쪽 아래 저장/취소
   return (
-    <form className="authCard formStack" onSubmit={save}>
-      <div className="formGroup"><label htmlFor="case-study-title">제목</label><input id="case-study-title" className="field" minLength={3} maxLength={180} required value={title} onChange={(event) => setTitle(event.target.value)} /></div>
-      <div className="formGroup"><label htmlFor="case-study-date">행사 날짜</label><input id="case-study-date" className="field" type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /><p className="muted">행사 날짜를 지정하면 일정에 자동으로 연결됩니다.</p></div>
-      <fieldset className="formGroup"><legend>발표자</legend>
-        {presenters.map((presenter) => <div className="formGroup" key={presenter.team}><label htmlFor={`presenter-${presenter.team}`}>{presenter.label} 발표자</label><input id={`presenter-${presenter.team}`} className="field" maxLength={60} required value={presenterNames[presenter.team]} onChange={(event) => setPresenterNames((current) => ({ ...current, [presenter.team]: event.target.value }))} /></div>)}
-      </fieldset>
-      <div className="formGroup"><label htmlFor="case-study-attachments">첨부파일</label><input id="case-study-attachments" className="field" type="file" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} /><p className="muted">PDF, 이미지, 문서 파일을 첨부할 수 있습니다.</p></div>
-      <div className="inlineActions"><button className="button" type="submit" disabled={pending}>{pending ? "저장 중…" : "저장"}<span className="srOnly">Case Study</span></button><Link className="button secondary" href={initial ? `/lounge/case-study/${initial.id}` : "/lounge/case-study"}>취소</Link></div>
-      {message ? <p className="formMessage" role="status">{message}</p> : null}
+    <form className={`${styles.form} ${styles.report}`} onSubmit={save}>
+      <p className={styles.sectionTitle}>행사 정보</p>
+      <div className="field" style={{ gridColumn: "span 4" }}><label className="field__label" htmlFor="case-study-title">제목</label><input id="case-study-title" className="field__control" minLength={3} maxLength={180} required value={title} onChange={(event) => setTitle(event.target.value)} /></div>
+      <div className="field" style={{ gridColumn: "span 2" }}><label className="field__label" htmlFor="case-study-date">행사 날짜</label><input id="case-study-date" className="field__control" type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /><p className="muted">지정하면 일정에 자동으로 연결됩니다.</p></div>
+      <p className={`${styles.sectionTitle} ${styles.sectionGap}`}>발표자</p>
+      {presenters.map((presenter) => <div className="field" style={{ gridColumn: "span 3" }} key={presenter.team}><label className="field__label" htmlFor={`presenter-${presenter.team}`}>{presenter.label}</label><input id={`presenter-${presenter.team}`} className="field__control" maxLength={60} required placeholder="발표자 이름" value={presenterNames[presenter.team]} onChange={(event) => setPresenterNames((current) => ({ ...current, [presenter.team]: event.target.value }))} /></div>)}
+      <p className={`${styles.sectionTitle} ${styles.sectionGap}`}>발표 자료</p>
+      <div className="field" data-f="attachments"><label className="field__label" htmlFor="case-study-attachments">첨부파일</label><input id="case-study-attachments" className="field__control" type="file" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} /><p className="muted">PDF, 이미지, 문서 파일을 첨부할 수 있습니다. 목록에서 바로 받을 수 있게 첫 번째 파일이 연결됩니다.</p></div>
+      <div className={styles.actions} data-f="actions"><button className="btn btn--primary" type="submit" disabled={pending}>{pending ? "저장 중…" : "저장"}</button><a className="btn btn--secondary" href={initial ? `/lounge/case-study/${initial.id}` : "/lounge/case-study"}>취소</a></div>
+      {message ? <p className="field__helper" role="status" aria-live="polite" data-f="message">{message}</p> : null}
     </form>
   );
 }

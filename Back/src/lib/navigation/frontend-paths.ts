@@ -30,7 +30,8 @@ export function isAuthoredEditorPath(pathname: string): boolean {
   if (path === "/reports/new" || path === "/reports/team/new") return true;
   if (/^\/reports\/[^/]+\/edit$/.test(path)) return !RESERVED.has(path.slice(0, -"/edit".length));
   return path === "/lounge/interviews/new" || /^\/lounge\/interviews\/[^/]+\/edit$/.test(path)
-    || path === "/lounge/notices/new" || /^\/lounge\/notices\/[^/]+\/edit$/.test(path);
+    || path === "/lounge/notices/new" || /^\/lounge\/notices\/[^/]+\/edit$/.test(path)
+    || path === "/lounge/case-study/new" || /^\/lounge\/case-study\/[^/]+\/edit$/.test(path);
 }
 
 export function normalizeAuthoredPath(pathname: string): string {
@@ -43,6 +44,7 @@ export function normalizeAuthoredPath(pathname: string): string {
   if (path === "/lounge/interviews/new") return "/lounge/interviews";
   if (/^\/lounge\/interviews\/[^/]+\/edit$/.test(path)) return "/lounge/interviews";
   if (path === "/lounge/notices/new" || /^\/lounge\/notices\/[^/]+\/edit$/.test(path)) return "/lounge/notices";
+  if (path === "/lounge/case-study/new" || /^\/lounge\/case-study\/[^/]+\/edit$/.test(path)) return "/lounge/case-study";
   if (/\/edit(?:\/|$)/.test(path)) return path;
   if (/^\/reports\/[^/]+$/.test(path)) return "/reports";
   if (/^\/lounge\/interviews\/[^/]+$/.test(path)) return "/lounge/interviews";
