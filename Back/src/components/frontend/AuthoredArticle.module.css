@@ -6,7 +6,6 @@
 .content { color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--lh-body); }
 .attachments { margin: var(--sp-3) 0 0; padding-left: 1.25rem; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
-.bottom { margin-top: var(--sp-3); }
 .protected :global(.interviewProtected) { user-select: none; -webkit-user-select: none; }
 .protected :global(.interviewProtected *) { user-select: none; -webkit-user-select: none; }
 .protected :global(.watermark) { margin-top: var(--sp-5); color: var(--ink-muted); font-size: var(--fs-small); }
