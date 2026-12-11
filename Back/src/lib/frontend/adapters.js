@@ -52,7 +52,10 @@ function installLiveAdapters() {
         markInternalNav();
       }
     }, true);
-    window.addEventListener('pagehide', () => {
+    // 휴대폰 · 태블릿에서는 끔: 뒤로 밀기 · 당겨서 새로고침 · 앱 전환에도 pagehide가 와서 쓰는 중에 로그아웃됐음.
+    // 대신 새 탭에서 열면 위의 sessionStorage 검사가 로그아웃시키므로 '탭을 닫으면 로그아웃'은 그대로 지켜짐
+    const touchDevice = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    if (!touchDevice) window.addEventListener('pagehide', () => {
       if (window.__hyfeInternalNav) return;
       if (navigator.sendBeacon) {
         navigator.sendBeacon('/api/auth/logout');

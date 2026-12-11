@@ -95,6 +95,9 @@ describe("member onboarding, notices, and admin creation", () => {
     const login = await import("@/app/api/auth/login/route");
     const loggedIn = await login.POST(req("/api/auth/login", "POST", { loginId: "member", password: "member-login-password" }));
     expect((await loggedIn.json())).toMatchObject({ user: { needsProfileSetup: true }, redirectTo: "/member/edit?setup=1" });
+    // 휴대폰 키보드가 첫 글자를 대문자로 바꿔도 로그인 (아이디는 대소문자 구분 없음)
+    expect((await login.POST(req("/api/auth/login", "POST", { loginId: "Member", password: "member-login-password" }))).status).toBe(200);
+    expect((await login.POST(req("/api/auth/login", "POST", { loginId: "MEMBER ", password: "member-login-password" }))).status).toBe(200);
     expect((await route.PATCH(req("/api/profile/me", "PATCH", { completeSetup: true, name: "A", department: "학과" }))).status).toBe(400);
     expect((await query("SELECT profile_completed_at FROM users WHERE id='user-member'"))[0].profile_completed_at).toBeNull();
     expect((await route.PATCH(req("/api/profile/me", "PATCH", { completeSetup: null }))).status).toBe(400);
