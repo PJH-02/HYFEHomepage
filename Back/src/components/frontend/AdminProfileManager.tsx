@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./AdminProfileManager.module.css";
 
@@ -541,9 +540,9 @@ export function AdminProfileManager({
               <button className="btn btn--secondary btn--s" type="button" disabled={pending} onClick={startNew}>
                 + 새 프로필
               </button>
-              <Link className="btn btn--secondary btn--s" href="/member">
+              <a className="btn btn--secondary btn--s" href="/member">
                 Member 목록
-              </Link>
+              </a>
             </div>
           </div>
 
@@ -962,9 +961,9 @@ export function AdminProfileManager({
                 프로필 삭제
               </button>
             ) : null}
-            <Link className="btn btn--secondary" href="/member">
+            <a className="btn btn--secondary" href="/member">
               취소
-            </Link>
+            </a>
           </div>
 
           {message ? (
