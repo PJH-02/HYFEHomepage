@@ -902,6 +902,9 @@
   .rpt-table .file-btn.is-locked { color: var(--ink-muted); }
   .rpt-table .col-scope, .rpt-table .col-gen, .rpt-table .col-term { width: 1%; white-space: nowrap; }
   .rpt-table .col-co { font-weight: var(--fw-semi); color: var(--ink); white-space: nowrap; }
+  #rptBody tr { cursor: pointer; transition: background var(--dur-fast, .15s); }
+  #rptBody tr:hover { background: var(--paper-sunk, #f5f7fa); }
+  #rptBody tr:hover .table__title { color: var(--c-accent); }
   .rpt-table .col-gen, .rpt-table .col-term, .rpt-table .col-date { color: var(--c-meta); white-space: nowrap; }
   .rpt-scope { height: 32px; padding: 0 28px 0 10px; border: var(--bw) solid var(--c-border-input); border-radius: var(--r-sm); background: var(--paper); font: inherit; font-size: var(--fs-small); color: var(--ink); }
   .rpt-empty { margin-top: var(--sp-5); }
@@ -3141,6 +3144,12 @@
   rptTabs.addEventListener('click', e => { const a = e.target.closest('[data-team]'); if (!a) return; e.preventDefault(); rptTeam = a.dataset.team; rptKind = 'all'; renderRpt(); });
   rptSeg.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { rptKind = b.dataset.kind; renderRpt(); } });
   rptQ.addEventListener('input', renderRpt);
+  // 선규 12/11: 제목만이 아니라 줄 전체를 눌러도 글로 들어가게 (PDF · 공개 범위 등 다른 버튼은 그대로)
+  rptBody.addEventListener('click', e => {
+    if (e.target.closest('a, button, select, input, label') || getSelection().toString()) return;
+    const link = e.target.closest('tr')?.querySelector('a.table__title'); if (!link) return;
+    if (e.metaKey || e.ctrlKey) window.open(link.href, '_blank'); else link.click();
+  });
   rptBody.addEventListener('change', e => { const s = e.target.closest('.rpt-scope'); if (!s) return; RPT.find(r => r.no === +s.dataset.no).scope = s.value; renderRpt(); });
   /* ===== LOUNGE 면접 후기 (v65) — 시안 자리 데이터. 실제는 Supabase 면접 후기 표(회원 전용) =====
      검색 범위: t = 제목만, b = 내용만, tb = 제목+내용(기본). 내용에서 찾으면 찾은 부분을 제목 아래 한 줄로 */
