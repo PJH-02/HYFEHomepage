@@ -37,6 +37,7 @@ export function FrontendRuntime({ bootstrap }: { bootstrap: FrontendBootstrap })
     const observer = new ResizeObserver(updateHeaderHeight);
     if (memberBar) observer.observe(memberBar);
     window.addEventListener("resize", updateHeaderHeight);
+    document.documentElement.dataset.rec = ["soon", "open", "closed"].includes(bootstrap.recruiting.status) ? bootstrap.recruiting.status : "soon";   // 리쿠르팅: 모집 예정일 때 일정 블러 · 지원 양식 잠금
     const status = ({ soon: ["모집 예정", "badge--soon"], open: ["모집 중", "badge--open"], closed: ["모집 마감", "badge--closed"] } as Record<string, string[]>)[bootstrap.recruiting.status];
     if (status) for (const id of ["recBadge", "recruitBadge"]) {
       const badge = document.getElementById(id);

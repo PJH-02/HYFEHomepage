@@ -13,6 +13,7 @@ import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 
 import { domToReact } from "html-react-parser";
 import { authoredDetailContext, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
 import { AdminMemberManagement } from "@/components/frontend/AdminMemberManagement";
+import { AdminApplications } from "@/components/frontend/AdminApplications";
 
 const REQUIRED_ROLE: Record<string, Role> = {
   "/member/edit": "MEMBER",
@@ -135,7 +136,7 @@ export async function FrontendPage({ article }: { article?: ReactNode } = {}) {
         return <span id="meGen">{cohort == null ? "" : `${cohort}기`}</span>;
       }
       if (pathname === "/admin" && element.attribs.id === "adminPage") {
-        return <div id="adminPage" className={element.attribs.class}>{domToReact(element.children ?? [])}<div className="container"><button type="button" data-admin-refresh className="btn btn--secondary">회원 목록 새로고침</button><p id="adminResult" role="status" aria-live="polite" hidden /><AdminMemberManagement actorId={bootstrap.session?.id ?? ""} /></div></div>;
+        return <div id="adminPage" className={element.attribs.class}>{domToReact(element.children ?? [])}<div className="container"><button type="button" data-admin-refresh className="btn btn--secondary">회원 목록 새로고침</button><p id="adminResult" role="status" aria-live="polite" hidden /><AdminApplications /><AdminMemberManagement actorId={bootstrap.session?.id ?? ""} /></div></div>;
       }
       return undefined;
     }, transform(node) {

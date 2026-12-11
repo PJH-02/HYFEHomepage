@@ -523,6 +523,49 @@ describe("integration feature validation and persistence", () => {
     expect((await attachmentList.GET(new Request("http://localhost/api/posts/post-public-1/attachments"), context)).status).toBe(200);
   },30_000);
 
+  it("accepts PDF applications from visitors only while recruiting is open and shows them only to admins", async () => {
+    const submit = await import("@/app/api/recruiting/applications/route");
+    const list = await import("@/app/api/admin/applications/route");
+    const fileRoute = await import("@/app/api/admin/applications/[id]/file/route");
+    const before = (await query<{ value: unknown }>("SELECT value FROM site_settings WHERE key='recruiting'"))[0]?.value;
+    const setStatus = (status: string) => query("INSERT INTO site_settings(key,value,updated_at) VALUES('recruiting',$1::jsonb,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ ...(before as object ?? {}), status, cohort: 40 }), new Date().toISOString()]);
+    const pdf = new Uint8Array([...new TextEncoder().encode("%PDF-1.4\n%test\n"), 0x25, 0x25, 0x45, 0x4f, 0x46]);
+    const form = (overrides: Record<string, string | File> = {}) => {
+      const fd = new FormData();
+      const base: Record<string, string | File> = { name: "김지원", email: "Apply@Example.org", phone: "01012345678", department: "경영학부", studentYear: "25", team: "QUANT", privacyConsent: "true", file: new File([pdf], "지원서.pdf", { type: "application/pdf" }) };
+      for (const [k, v] of Object.entries({ ...base, ...overrides })) fd.set(k, v);
+      return new Request("http://localhost/api/recruiting/applications", { method: "POST", headers: { host: "localhost", origin: "http://localhost" }, body: fd });
+    };
+    try {
+      session.token = null;
+      await setStatus("SOON");
+      expect((await submit.POST(form())).status).toBe(403);
+      await setStatus("OPEN");
+      expect((await submit.POST(form({ file: new File([new TextEncoder().encode("hello")], "a.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }) }))).status).toBe(400);
+      expect((await submit.POST(form({ file: new File([new TextEncoder().encode("not a pdf")], "fake.pdf", { type: "application/pdf" }) }))).status).toBe(400);
+      expect((await submit.POST(form())).status).toBe(201);
+      expect((await submit.POST(form({ email: "apply@example.org" }))).status).toBe(409);
+      expect((await list.GET()).status).toBe(401);
+      session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+      expect((await list.GET()).status).toBe(403);
+      session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+      const { applications } = await (await list.GET()).json();
+      expect(applications).toHaveLength(1);
+      expect(applications[0]).toMatchObject({ cohort: 40, name: "김지원", email: "apply@example.org", phone: "010-1234-5678", studentYear: 2025, team: "QUANT" });
+      const opened = await fileRoute.GET(new Request("http://localhost/api/admin/applications/x/file"), { params: Promise.resolve({ id: applications[0].id }) });
+      expect(opened.status).toBe(200);
+      expect(opened.headers.get("content-type")).toBe("application/pdf");
+      expect(new Uint8Array(await opened.arrayBuffer()).slice(0, 5)).toEqual(pdf.slice(0, 5));
+      session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+      expect((await fileRoute.GET(new Request("http://localhost/x"), { params: Promise.resolve({ id: applications[0].id }) })).status).toBe(403);
+    } finally {
+      await query("DELETE FROM recruitment_applications");
+      await query("DELETE FROM request_rate_limits");
+      if (before === undefined) await query("DELETE FROM site_settings WHERE key='recruiting'");
+      else await query("UPDATE site_settings SET value=$1::jsonb WHERE key='recruiting'", [JSON.stringify(before)]);
+    }
+  }, 30_000);
+
   it("lets only the author or an admin delete a post", async () => {
     const route = await import("@/app/api/posts/[id]/route");
     const del = (id: string) => route.DELETE(new Request(`http://localhost/api/posts/${id}`, { method: "DELETE", headers: mutationHeaders }), { params: Promise.resolve({ id }) });
