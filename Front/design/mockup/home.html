@@ -684,6 +684,11 @@
   .iv__k { font-family: var(--font-display); font-size: var(--fs-h1); font-weight: var(--fw-semi); color: var(--on-dark-soft); }
   .iv h3 { margin-top: var(--sp-3); font-size: var(--fs-h3); color: var(--on-dark); }
   .iv p { margin-top: var(--sp-2); color: var(--on-dark-soft); }
+  .iv-lead { margin: 0 0 var(--sp-5); font-size: var(--fs-lead); color: var(--on-dark-soft); }
+  .iv-lead strong { color: var(--on-dark); font-weight: var(--fw-semi); }
+  /* 두 면접이 한 자리라는 걸 보이도록 가운데 '+' 표시 (순서 숫자 대신 영어 라벨) */
+  .iv--together .iv__col + .iv__col { position: relative; }
+  .iv--together .iv__col + .iv__col::before { content: "+"; position: absolute; left: 0; top: 50%; transform: translate(-50%, -50%); width: 36px; height: 36px; display: grid; place-items: center; border: var(--bw) solid var(--on-dark-faint); border-radius: 50%; background: var(--hy-blue-deep, #0a3866); color: var(--on-dark); font: var(--fw-semi) 1.25rem/1 var(--font-display); }
   .iv-teams { margin: 0; border-top: var(--bw) solid var(--on-dark-faint); }
   .iv-teams > div { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--sp-4); padding-block: var(--sp-4); border-bottom: var(--bw) solid var(--on-dark-faint); }
   .iv-teams dt { font-weight: var(--fw-bold); color: var(--on-dark); }
@@ -716,6 +721,7 @@
     .matrix__row .mlv { display: inline-block; width: 4.5rem; font-family: var(--font-en); font-weight: var(--fw-bold); color: var(--hy-blue-deep); }
     .cur-teams, .cc, .apply-steps, .iv, .req, .faq { grid-template-columns: 1fr; }
     .cc__item + .cc__item, .iv__col + .iv__col { padding-left: 0; border-left: 0; border-top: var(--bw) solid var(--on-dark-faint); }
+    .iv--together .iv__col + .iv__col::before { left: 50%; top: 0; }
     .gantt { overflow-x: auto; }
     .gantt__axis, .gantt__row { min-width: 760px; }
   }
@@ -1957,9 +1963,11 @@
 <section class="block is-dark" id="rec-process" aria-labelledby="recIvTitle">
   <div class="container">
     <h2 class="statement statement--on-dark cur-title" id="recIvTitle"><strong>면접 절차</strong></h2>
-    <div class="iv">
-      <div class="iv__col"><span class="iv__k">1차</span><h3>인적성 면접</h3><p>지원서를 바탕으로 인적성과 팀워크를 봅니다.</p></div>
-      <div class="iv__col"><span class="iv__k">2차</span><h3>금융 지식 면접</h3><p>지망 팀 팀장이 주도해 금융에 대한 관심과 이해도를 봅니다.</p></div>
+    <!-- 선규 12/11: 면접은 1차 · 2차로 나뉘지 않고, 한 번의 대면 면접에서 인적성과 금융 지식을 함께 봄 -->
+    <p class="iv-lead">면접은 <strong>한 번</strong>입니다. 한 자리에서 인적성 면접과 금융 지식 면접을 함께 봅니다.</p>
+    <div class="iv iv--together">
+      <div class="iv__col"><span class="iv__k">Fit</span><h3>인적성 면접</h3><p>지원서를 바탕으로 인적성과 팀워크를 봅니다.</p></div>
+      <div class="iv__col"><span class="iv__k">Finance</span><h3>금융 지식 면접</h3><p>지망 팀 팀장이 주도해 금융에 대한 관심과 이해도를 봅니다.</p></div>
     </div>
     <dl class="iv-teams">
       <div><dt>파생상품 · 퀀트 · IBD</dt><dd>2인 1조 · 약 35분</dd></div>
