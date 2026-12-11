@@ -249,6 +249,7 @@ function installLiveAdapters() {
   }
   const loginError = new URLSearchParams(location.search).get('error');
   if (login && loginError) showResult('loginResult', loginError === 'credentials' ? '아이디 또는 비밀번호가 올바르지 않습니다.' : '로그인 정보를 확인해 주세요.', true);
+  const LOGIN_API = '/api/auth/login';
   if (login) login.addEventListener('submit', async (event) => {
     event.preventDefault();
     const loginId = document.getElementById('lgId').value.trim();
@@ -257,7 +258,7 @@ function installLiveAdapters() {
     fieldMessage(login, 'lgPw', password ? '' : '비밀번호를 입력하세요.');
     if (!loginId || !password) return;
     try {
-      const result = await request('/api/auth/login', json({ loginId, password, keep: document.getElementById('lgKeep').checked }));
+      const result = await request(LOGIN_API, json({ loginId, password, keep: document.getElementById('lgKeep').checked }));
       if (result.user?.role === 'PENDING_USER') {
         if (loginGate) {
           loginGate.hidden = false;
@@ -279,7 +280,7 @@ function installLiveAdapters() {
       else next = safeReturnPath(new URLSearchParams(location.search).get('next') || '/', '/');
       const navForm = document.createElement('form');
       navForm.method = 'POST';
-      navForm.action = '/api/auth/login';
+      navForm.action = LOGIN_API;
       navForm.hidden = true;
       for (const [name, value] of [['loginId', loginId], ['password', password], ['keep', keepChecked ? '1' : '0'], ['next', next]]) {
         const input = document.createElement('input');
