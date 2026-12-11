@@ -1,9 +1,10 @@
 import { query, transaction } from "@/lib/db/postgres";
 import { deleteProfilePhoto, saveProfilePhoto, validateAndReencodePhoto } from "@/lib/storage/profile-storage";
 
-export async function replaceProfilePhoto(profileId:string,actorId:string,file:File){
+// composed=true: 올릴 때 얼굴 인식으로 구도를 이미 맞춘 사진 → 화면 자동 확대를 끄도록 기본 frame(1,0.5,0.5) 저장
+export async function replaceProfilePhoto(profileId:string,actorId:string,file:File,composed=false){
  const bytes=await validateAndReencodePhoto(file);const newKey=await saveProfilePhoto(profileId,bytes);let oldKey:string|null=null;
- try{await transaction(async client=>{const found=await client.query<{photo_key:string|null}>("SELECT photo_key FROM member_profiles WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",[profileId]);if(!found.rows[0])throw new Error("profile not found");oldKey=found.rows[0].photo_key;await client.query("UPDATE member_profiles SET photo_key=$2,photo_frame=NULL,updated_by=$3,updated_at=$4 WHERE id=$1",[profileId,newKey,actorId,new Date().toISOString()]);await client.query("INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'PROFILE_PHOTO_UPDATED','profile',$2,'{}'::jsonb,$3)",[actorId,profileId,new Date().toISOString()]);});}catch(error){await deleteProfilePhoto(newKey).catch(()=>{});throw error;}
+ try{await transaction(async client=>{const found=await client.query<{photo_key:string|null}>("SELECT photo_key FROM member_profiles WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",[profileId]);if(!found.rows[0])throw new Error("profile not found");oldKey=found.rows[0].photo_key;await client.query("UPDATE member_profiles SET photo_key=$2,photo_frame=$5,updated_by=$3,updated_at=$4 WHERE id=$1",[profileId,newKey,actorId,new Date().toISOString(),composed?"1.000,0.500,0.500":null]);await client.query("INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'PROFILE_PHOTO_UPDATED','profile',$2,'{}'::jsonb,$3)",[actorId,profileId,new Date().toISOString()]);});}catch(error){await deleteProfilePhoto(newKey).catch(()=>{});throw error;}
  if(oldKey&&oldKey!==newKey)await deleteProfilePhoto(oldKey).catch(()=>console.error("Unable to remove superseded profile photo",profileId));
  return newKey;
 }
