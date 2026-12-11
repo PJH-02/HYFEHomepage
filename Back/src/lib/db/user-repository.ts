@@ -23,7 +23,8 @@ export async function getUserById(id: string): Promise<UserRecord | null> {
 }
 
 export async function getUserByLoginId(loginId: string): Promise<UserRecord | null> {
-  const rows = await query<UserRow>("SELECT * FROM users WHERE login_id = $1 AND deleted_at IS NULL LIMIT 1", [loginId]);
+  // 대소문자 구분 없이 찾기: 휴대폰 키보드가 아이디 첫 글자를 대문자로 바꿔 로그인이 안 되던 문제 (lower(login_id)는 이미 유일 인덱스)
+  const rows = await query<UserRow>("SELECT * FROM users WHERE lower(login_id) = lower($1) AND deleted_at IS NULL ORDER BY (login_id = $1) DESC LIMIT 1", [loginId.trim()]);
   return rows[0] ? rowToUser(rows[0]) : null;
 }
 
