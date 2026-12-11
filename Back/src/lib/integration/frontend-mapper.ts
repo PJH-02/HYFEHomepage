@@ -39,6 +39,11 @@ const KIND_NAMES: Record<string, string> = {
   corporate: "기업", company: "기업", industry: "산업", ipo: "IPO", "m&a": "M&A",
   macro: "매크로", product: "상품", ap: "AP", mm: "MM", fe: "FE", other: "기타",
 };
+// Reports 목록 「주제」 = 자료 분야에서 자동(주제 칸 없앰). 리서치(산업·기업)만 「○○리포트」, 다른 팀은 분야 이름 그대로. 분야가 없는 예전 글만 적어 둔 주제를 쓴다
+const SUBJECT_NAMES: Record<string, string> = {
+  corporate: "기업리포트", company: "기업리포트", industry: "산업리포트", ipo: "IPO", "m&a": "M&A",
+  macro: "매크로", product: "상품", ap: "AP", mm: "MM", fe: "FE", other: "기타",
+};
 const text = (value: unknown): string => typeof value === "string" ? value : "";
 // 관리자가 맞춘 증명사진 보정값(#fit=확대,좌우,위아래)만 넘긴다. 형식이 다르면 버림 → 화면에서 자동 맞춤.
 const photoFit = (value: unknown): string => { const m = text(value).match(/#fit=(\d(?:\.\d+)?),(0(?:\.\d+)?|1),(0(?:\.\d+)?|1)$/); return m ? m[0] : ""; };
@@ -86,7 +91,7 @@ export function mapReportRow(row: Row): FrontendReport {
     id: text(row.id), no: text(row.id),
     team: team(row.team) || BOARD_TEAMS[text(row.boardType)] || "Research",
     kind: KIND_NAMES[kind.toLowerCase()] ?? kind,
-    co: text(row.subject) || text(row.companyType), title: text(row.title),
+    co: SUBJECT_NAMES[text(row.subKind).toLowerCase()] || text(row.subject) || text(row.companyType), title: text(row.title),
     gen: knownCohort(row.cohort),
     term: date ? `${date.slice(2, 4)}-${Number(date.slice(5, 7)) >= 7 ? 2 : 1}` : "",
     at: date.replaceAll("-", "."),

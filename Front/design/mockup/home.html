@@ -17,7 +17,7 @@
      되돌리려면 아래 줄을 지우고 v93 줄을 복원: :root { --font-ko: "Times New Roman", Times, "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; --font-en: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; --font-display: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; } */
   :root { --fw-light: 400; --fw-body-light: 400; }  /* v140 (사용자 12/11): 나눔명조(v138·v139) 써 보고 한글 Pretendard로 되돌림 */
   body, button, input, select, textarea { font-family: var(--font-ko); }
-  /* ===== 홈페이지 시안 v154 (v153 + GitHub 최신 59ab899: 선규 휴대폰 로그인 수정 — 아이디·이메일 칸 자동 대문자·자동 고침 끔. 사진 자동 구도는 Back(업로드 때 원본에서 자름)이라 시안 변경 없음. 이전: v153 = v152 + GitHub 최신 1960eed: 제형 사진 전체 보이기(contain) 되돌림 → cover, 자동 맞춤 측정도 cover 기준으로. 이전: v152 = v151 + GitHub 최신 567c0bc: 선규 푸터 "한양대학교 금융공학회 HYFE(하이페)". 이전: v151 = v150 + GitHub 최신 c6a41ae: 제형 사진 전체 보이기(contain)·공개 동의 안내, 선규 검색 노출 / 자동 맞춤 측정도 contain 기준. 이전: v150 = v149 + 로그인 학회원에게 Join Us 숨김 · 학회원 카드 한 줄 7장(임원진과 같은 크기) · 자료 분야 팀마다 기타 · 증명사진 어깨선 자동 맞춤(머리 꼭대기·어깨선 측정 → 확대·이동, 관리자 #fit 수동값 우선). 이전: v149 = v148 + GitHub 최신 b379e78: 선규 리크루팅 지원서 접수·40기 모집 예정·지원서 기본사항 입력 / Reports 관리자 공개 범위 안내 문구 삭제. 이전: v148 = v147 + GitHub 최신 02ab2fe: 리크루팅 면접 1차·2차 구분 없앰 → 대면 면접 한 번(Fit + Finance)(선규)) ===== */
+  /* ===== 홈페이지 시안 v156 (v155 + GitHub 3f71df0: 선규 휴대폰 상단 띠에 내 정보 수정 버튼(인사말 글자만 숨김). 이전: v155 = v154 + GitHub 최신 fca4d89: 선규 첫 화면 제목 휴대폰 줄바꿈(단어째)·로그인 후 이동 수정. Reports 주제는 Back에서 자료 분야로 자동(리서치만 ○○리포트) — 시안 변경 없음. 이전: v154 = v153 + GitHub 최신 59ab899: 선규 휴대폰 로그인 수정 — 아이디·이메일 칸 자동 대문자·자동 고침 끔. 사진 자동 구도는 Back(업로드 때 원본에서 자름)이라 시안 변경 없음. 이전: v153 = v152 + GitHub 최신 1960eed: 제형 사진 전체 보이기(contain) 되돌림 → cover, 자동 맞춤 측정도 cover 기준으로. 이전: v152 = v151 + GitHub 최신 567c0bc: 선규 푸터 "한양대학교 금융공학회 HYFE(하이페)". 이전: v151 = v150 + GitHub 최신 c6a41ae: 제형 사진 전체 보이기(contain)·공개 동의 안내, 선규 검색 노출 / 자동 맞춤 측정도 contain 기준. 이전: v150 = v149 + 로그인 학회원에게 Join Us 숨김 · 학회원 카드 한 줄 7장(임원진과 같은 크기) · 자료 분야 팀마다 기타 · 증명사진 어깨선 자동 맞춤(머리 꼭대기·어깨선 측정 → 확대·이동, 관리자 #fit 수동값 우선). 이전: v149 = v148 + GitHub 최신 b379e78: 선규 리크루팅 지원서 접수·40기 모집 예정·지원서 기본사항 입력 / Reports 관리자 공개 범위 안내 문구 삭제. 이전: v148 = v147 + GitHub 최신 02ab2fe: 리크루팅 면접 1차·2차 구분 없앰 → 대면 면접 한 번(Fit + Finance)(선규)) ===== */
   /* 이전: 홈페이지 시안 v105 (v104 + 로고 옆 한글 두 줄을 로고 위아래 끝에 맞춤(21px, 실측), 12/09) */
   /* 이전: 홈페이지 시안 v104 (v103 + 헤더 로고 옆 "한양대학교 / 금융공학회" 두 줄 · 2007 연혁 "한양대학교 금융공학회 결성", 12/09) */
   /* 이전: 홈페이지 시안 v103 (v102 + History 옆 연도 칸 · 스크롤 따라오기 · 흐려짐 없애고 한 줄로 쭉, 12/09) */
@@ -927,17 +927,24 @@
   .me-link:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.55); }
   .me-link:active { background: rgba(255,255,255,0.26); }
   .me-link + .me-link { margin-left: 6px; }
-  /* 선규 12/11: 휴대폰에서는 인사말 칸이 통째로 숨겨져 '내 정보 수정'도 사라졌음 → 인사말 글자만 숨기고 버튼은 보이게 */
+  /* 선규 12/11: 휴대폰 상단 띠 — 첫 줄 '○○님 + 내 정보 수정', 둘째 줄 일정표 · 공지 · Case Study (예전에는 인사말 칸이 통째로 숨겨져 로그인한 줄 몰랐음) */
+  .mb-greet { white-space: nowrap; }
   @media (max-width: 767px) {
-    .member-bar__hello { display: inline-flex !important; align-items: center; flex: none; font-size: 0; }
-    .member-bar__hello #meGen, .member-bar__hello #meName { display: none; }
-    .member-bar__hello .me-link { font-size: 0.75rem; height: 26px; padding: 0 10px; margin-left: 0; }
-    .member-bar__hello .me-link + .me-link { margin-left: 6px; }
-    .member-bar__hello .non-admin-only, .member-bar__hello .admin-only { display: inline-flex; align-items: center; }
-    .member-bar__inner { gap: var(--sp-3); }
-    .member-bar__links a { padding: 0 var(--sp-2); font-size: 0.75rem; }
-    .member-bar__links .icon { display: none; }   /* 좁은 화면에서 관리자 버튼 2개 + 메뉴 3개가 한 줄에 들어가게 */
+    .member-bar__inner { flex-wrap: wrap; row-gap: 2px; column-gap: var(--sp-3); padding-block: 6px; }
+    .member-bar__hello { display: flex !important; align-items: center; width: 100%; font-size: 0.8125rem; }
+    .mb-greet__tail { display: none; }
+    .member-bar__hello .non-admin-only, .member-bar__hello .admin-only { display: inline-flex; align-items: center; margin-left: auto; }
+    body.is-admin .member-bar__hello .non-admin-only { display: none !important; }
+    .member-bar__hello .me-link { font-size: 0.75rem; height: 26px; padding: 0 10px; }
+    .member-bar__links { margin-left: 0; }
+    .member-bar__links a { padding: 0 var(--sp-2); font-size: 0.75rem; min-height: 30px; }
+    .member-bar__links .icon { display: none; }
   }
+  .menu__auth[hidden] { display: none; }   /* 로그인 상태면 Login · Join 묶음을 확실히 숨김 */
+  .menu__auth--member { grid-template-columns: 1fr 1fr; }
+  .menu__hello { grid-column: 1 / -1; margin: 0 0 var(--sp-1); color: var(--on-dark-soft); font-size: var(--fs-small); }
+  .menu__hello b { color: var(--on-dark); font-weight: var(--fw-semi); }
+  .menu__auth--member .btn { grid-column: 1 / -1; }
   .edit { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--sp-8); align-items: start; }
   .edit-setup-notice { margin-bottom: var(--sp-6); padding: var(--sp-4) var(--sp-5); border: var(--bw) solid var(--hy-blue-tint-2); border-left: 3px solid var(--c-accent); border-radius: var(--r-md); background: var(--c-accent-soft); color: var(--ink); font-size: var(--fs-small); line-height: 1.6; }
   .edit-setup-notice[hidden] { display: none; }
@@ -1574,7 +1581,7 @@
 <div class="top">
   <div class="member-bar">
     <div class="container member-bar__inner">
-      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요!<span class="non-admin-only"><a href="/member/edit" class="me-link">내 정보 수정</a></span><span class="admin-only"><a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a><a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
+      <span class="member-bar__hello"><span class="mb-greet"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님<span class="mb-greet__tail"> 어서오세요!</span></span><span class="non-admin-only"><a href="/member/edit" class="me-link">내 정보 수정</a></span><span class="admin-only"><a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a><a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
       <ul class="member-bar__links">
         <li><a href="/lounge/schedule"><svg class="icon"><use href="#i-board"/></svg>일정표</a></li>
         <li><a href="/lounge/notices"><svg class="icon"><use href="#i-board"/></svg>공지</a></li>
@@ -1623,9 +1630,16 @@
       <li><a href="/recruiting">Recruiting</a></li>
       <li data-member hidden><a href="/lounge">Lounge</a></li>
     </ul>
-    <div class="menu__auth">
+    <div class="menu__auth" data-guest>
       <a class="btn btn--on-dark btn--secondary btn--l" href="/login">Login</a>
       <a class="btn btn--on-dark btn--primary btn--l" href="/signup">Join</a>
+    </div>
+    <!-- 선규 12/11: 로그인하면 메뉴에도 '○○님'과 로그아웃 (예전에는 로그인해도 Login · Join이 그대로 보여 헷갈렸음) -->
+    <div class="menu__auth menu__auth--member" data-member hidden>
+      <p class="menu__hello"><b data-me-name>김준형</b>님, 로그인되어 있습니다</p>
+      <a class="btn btn--on-dark btn--secondary btn--l non-admin-only" href="/member/edit">내 정보 수정</a>
+      <a class="btn btn--on-dark btn--secondary btn--l admin-only" href="/admin">가입 승인</a>
+      <a class="btn btn--on-dark btn--primary btn--l" href="/logout">Logout</a>
     </div>
   </div>
 </div>
@@ -2718,6 +2732,8 @@
       } catch (err) { say(err.message, true); btn.disabled = false; }
     });
   })();
+  // 메뉴의 '○○님'은 상단 띠 이름(#meName, 실제 사이트는 로그인한 사람)과 같게
+  document.querySelectorAll('[data-me-name]').forEach(el => { el.textContent = document.getElementById('meName')?.textContent || el.textContent; });
   const heroImg = new Image(); heroImg.onload = () => document.querySelector('.hero').classList.add('has-photo'); heroImg.src = 'img/hero.jpg';
 
   /* ===== 페이지 이동 (시안 전용) =====

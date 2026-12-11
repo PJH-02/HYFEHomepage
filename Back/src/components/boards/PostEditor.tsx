@@ -195,7 +195,7 @@ export function PostEditor({
               companyType: form.get("companyType"),
               visibility: form.get("visibility"),
               ...(reportMetadata ? {
-                team: form.get("team"), subKind: form.get("subKind"), subject: form.get("subject"),
+                team: form.get("team"), subKind: form.get("subKind"),
                 cohort: form.get("cohort") === "" ? null : Number(form.get("cohort")),
               } : {}),
               ...(interviewMetadata ? {
@@ -291,7 +291,6 @@ export function PostEditor({
             <input id="subKind" className={inputClass} name="subKind" maxLength={80} defaultValue={reportMetadata.subKind ?? ""} />
           )}
         </div>
-        <div className={groupClass} data-f="subject"><label className={labelClass} htmlFor="subject">주제</label><input id="subject" className={inputClass} name="subject" maxLength={160} defaultValue={reportMetadata.subject ?? ""} /></div>
         <div className={groupClass} data-f="cohort"><label className={labelClass} htmlFor="cohort">기수</label><input id="cohort" className={inputClass} name="cohort" type="number" min={0} max={99} step={1} defaultValue={reportMetadata.cohort ?? ""} /></div>
       </> : null}
       {interviewMetadata ? <>
