@@ -19,6 +19,8 @@ describe("authored route normalization", () => {
       ["/lounge/interviews/abc-123/edit", "/lounge/interviews"],
       ["/lounge/notices/new", "/lounge/notices"],
       ["/lounge/notices/abc-123/edit", "/lounge/notices"],
+      ["/lounge/case-study/new", "/lounge/case-study"],
+      ["/lounge/case-study/abc-123/edit", "/lounge/case-study"],
     ];
     for (const [path, normalized] of editors) {
       expect(normalizeAuthoredPath(path)).toBe(normalized);
@@ -58,7 +60,7 @@ describe("authored route normalization", () => {
     for (const path of ["/lounge/case-study/new", "/lounge/notices/new", "/lounge/teams/quant/new", "/reports/new", "/reports/recruiting"]) {
       expect(authoredDetailContext(path)).toBeNull();
     }
-    expect(isFrontendPath("/lounge/case-study/new")).toBe(false);
+    expect(isFrontendPath("/lounge/case-study/new")).toBe(true);
     expect(isFrontendPath("/lounge/teams/quant/post-1")).toBe(true);
   });
 });
