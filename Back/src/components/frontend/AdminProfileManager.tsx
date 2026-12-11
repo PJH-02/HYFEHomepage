@@ -243,8 +243,8 @@ export function AdminProfileManager({
       }
     }
 
+    // 관리자 계정도 목록에 넣고 이름 옆에 '관리자'로 표시 (선규 12/11: 예전에는 관리자를 빼서, 관리자로 바꾼 사람이 목록에서 사라졌음)
     const merged: AdminMemberEntry[] = rawUsers
-      .filter((u) => u.role !== "ADMIN")
       .map((u) => {
       const uid = String(u.id);
       const p = profileByUserId.get(uid);
