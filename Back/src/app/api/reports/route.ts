@@ -77,8 +77,8 @@ export async function POST(request: Request) {
     const content=typeof body.content==="string"?body.content.trim():"";
     const team=body.team===undefined?"RESEARCH":normalizeTeam(body.team);
     const visibility=body.visibility===undefined?"PUBLIC":body.visibility;
-    const category=typeof body.category==="string"?body.category.trim():"industry";
     const subKind=normalizeReportSubKind(body.subKind);
+    const category=typeof body.category==="string"?body.category.trim():(subKind??"").toLowerCase();   // 분류 칸 없앰(12/11): 자료 분야 값을 그대로
     const subject=body.subject===undefined?null:body.subject;
     const cohort=body.cohort===undefined||body.cohort===null?null:body.cohort;
     if(title.length<1||title.length>180||content.length>100000||!team||!(["PUBLIC","PRIVATE"].includes(String(visibility)))||category.length>80||body.subKind!==undefined&&body.subKind!==null&&body.subKind!==""&&!subKind||subject!==null&&(typeof subject!=="string"||subject.length>180)||cohort!==null&&(!Number.isInteger(cohort)||Number(cohort)<0||Number(cohort)>99))return NextResponse.json({ok:false,message:"리포트 정보가 올바르지 않습니다."},{status:400});
