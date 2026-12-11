@@ -44,7 +44,9 @@ describe("original renderer data contract", () => {
   it("maps report filters, private scope and Korean calendar dates to the authored fields", () => {
     const input = fixture();
     input.reports = [{ id: "legacy-report", team: "RESEARCH", subKind: "corporate", subject: "기업", title: "제목", cohort: 39, visibility: "PRIVATE", hasPdf: true, createdAt: "2026-06-30T16:00:00.000Z" }];
-    expect(mapFrontendBootstrap(input).reports[0]).toEqual({ id: "legacy-report", no: "legacy-report", team: "Research", kind: "기업", co: "기업", title: "제목", gen: 39, term: "26-2", at: "2026.07.01", scope: "member", hasPdf: true });
+    expect(mapFrontendBootstrap(input).reports[0]).toEqual({ id: "legacy-report", no: "legacy-report", team: "Research", kind: "기업", co: "기업리포트", title: "제목", gen: 39, term: "26-2", at: "2026.07.01", scope: "member", hasPdf: true });
+    input.reports = [{ id: "old", team: "RESEARCH", subKind: null, subject: "운송", title: "제목", cohort: 39, visibility: "PUBLIC", hasPdf: false, createdAt: "2026-06-30T16:00:00.000Z" }, { id: "ipo", team: "IBD", subKind: "IPO", subject: null, title: "제목", cohort: 39, visibility: "PUBLIC", hasPdf: false, createdAt: "2026-06-30T16:00:00.000Z" }];
+    expect(mapFrontendBootstrap(input).reports.map((r) => r.co)).toEqual(["운송", "IPO"]);
     input.reports[0].hasPdf = "true";
     expect(mapFrontendBootstrap(input).reports[0].hasPdf).toBe(false);
   });
