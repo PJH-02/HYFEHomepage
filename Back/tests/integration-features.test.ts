@@ -279,6 +279,37 @@ describe("integration feature validation and persistence", () => {
     }
   }, 30_000);
 
+  it("lets admins delete one recurring session date or the whole recurring series", async () => {
+    const now = new Date().toISOString(), seriesId = randomUUID();
+    await query("INSERT INTO schedule_events(id,title,starts_at,scope,recurrence,created_at,updated_at) VALUES($1,'반복 일정','2026-12-01T10:00:00.000Z','QUANT','WEEKLY_MON_THU',$2,$2)", [seriesId, now]);
+    const { GET } = await import("@/app/api/lounge/schedule/route");
+    const admin = await import("@/app/api/admin/schedule/route");
+    const del = (body: Record<string, unknown>) => admin.DELETE(new Request("http://localhost/api/admin/schedule", { method: "DELETE", headers: mutationHeaders, body: JSON.stringify(body) }));
+    const ids = async () => ((await (await GET(new Request("http://localhost/api/lounge/schedule?month=2026-12"))).json()).events as { id: string }[]).map((e) => e.id);
+    const before = (await query<{ value: unknown }>("SELECT value FROM site_settings WHERE key='schedule_recurring'"))[0]?.value;
+    await query("INSERT INTO site_settings(key,value,updated_at) VALUES('schedule_recurring',$1::jsonb,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ enabled: true, rule: "WEEKLY_MON_THU", time: "19:00", scope: "ALL", title: "정기 세션", startDate: "2026-11-01", endDate: "2026-12-17" }), now]);
+    try {
+      session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+      expect((await del({ skip: { series: "site", date: "2026-12-07" } })).status).toBe(403);
+      session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+      expect((await del({ skip: { series: "x", date: "2026-12-03" } })).status).toBe(400);
+      expect((await del({ skip: { series: seriesId, date: "2026-12-03" } })).status).toBe(200);
+      expect((await del({ skip: { series: "site", date: "2026-12-07" } })).status).toBe(200);
+      let list = await ids();
+      expect(list).not.toContain(`recurring-${seriesId}-2026-12-03`);
+      expect(list).toContain(`recurring-${seriesId}-2026-12-07`);
+      expect(list).not.toContain("site-recurring-2026-12-07");
+      expect(list).toContain("site-recurring-2026-12-10");
+      expect((await del({ siteRecurring: true })).status).toBe(200);
+      list = await ids();
+      expect(list.some((id) => id.startsWith("site-recurring-"))).toBe(false);
+    } finally {
+      await query("DELETE FROM site_settings WHERE key='schedule_skips'");
+      if (before === undefined) await query("DELETE FROM site_settings WHERE key='schedule_recurring'");
+      else await query("UPDATE site_settings SET value=$1::jsonb WHERE key='schedule_recurring'", [JSON.stringify(before)]);
+    }
+  }, 30_000);
+
   it("normalizes allowed signup spellings and rejects unsafe IDs, credentials, cohort, and careers", () => {
     expect(normalizeTeam("Investment Banking")).toBe("IBD");
     expect(normalizeEmail(goodSignup.email)).toBe("lee@example.org");
