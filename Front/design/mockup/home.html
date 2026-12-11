@@ -727,6 +727,10 @@
   .page-hero .crumb, .rec-hero__cta { justify-content: center; }
   .page-hero .page-hero__ko { margin-inline: auto; }
   .subnav .tabs__list { justify-content: center; }
+  /* 선규 12/11: 가로로 넘기는 띠(소제목 탭 · 기수 탭 등)가 세로로 1px 스크롤되며 페이지 스크롤을 가로채던 문제.
+     밑줄(bottom:-1px)이 띠 밖으로 1px 나와 생긴 것 → 그 1px을 띠 안에 담고(아래 여백 1px · 바깥 여백 -1px) 세로 스크롤은 막음 */
+  .tabs__list, .cohort-tabs { padding-bottom: 1px; margin-bottom: -1px; overflow-y: hidden; }
+  .member-bar__inner, .ta-jump .container, .segment, .sch-filter { overflow-y: hidden; }
   @media (max-width: 639px) { .subnav .tabs__list { justify-content: flex-start; } }
 
   /* v23 합격 기관: 막대를 누르면 그 업종 줄로 */
