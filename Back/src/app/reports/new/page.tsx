@@ -3,7 +3,6 @@ import { AuthoredArticle } from "@/components/frontend/AuthoredArticle";
 import { AuthoredEditor } from "@/components/frontend/AuthoredEditor";
 import { PostEditor } from "@/components/boards/PostEditor";
 import { requireRole } from "@/lib/auth/session";
-import { REPORT_CATEGORY_OPTIONS } from "@/lib/board-policy/post-categories";
 
 export const dynamic = "force-dynamic";
 
@@ -33,8 +32,6 @@ export default async function NewReportPage() {
           <PostEditor
             appearance="authored"
             endpoint="/api/reports"
-            categoryOptions={REPORT_CATEGORY_OPTIONS}
-            initialCategory="corporate"
             reportMetadata={{}}
             subKindLabel="자료 분야"
             hideContent
