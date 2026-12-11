@@ -157,9 +157,12 @@ export function PostEditor({
     ? { value: subKind, label: SUBKIND_LABELS[subKind] ?? subKind }
     : null;
 
+  // 레포트 작성·수정(디자인 화면): 분류 칸은 2~3개씩 한 줄, 본문은 따로 묶어 보기 좋게 (선규 12/11)
+  const reportLayout = authored && Boolean(reportMetadata);
+
   return (
     <form
-      className={authored ? styles.form : "authCard formStack"}
+      className={authored ? `${styles.form}${reportLayout ? ` ${styles.report}` : ""}` : "authCard formStack"}
       onSubmit={async (event) => {
         event.preventDefault();
         if (pendingRef.current) return;
@@ -242,8 +245,9 @@ export function PostEditor({
         }
       }}
     >
+      {reportLayout ? <p className={styles.sectionTitle} data-f="sec-meta">자료 분류</p> : null}
       {reportMetadata ? <>
-        <div className={groupClass}>
+        <div className={groupClass} data-f="team">
           <label className={labelClass} htmlFor="team">팀</label>
           {authored ? (
             <select
@@ -266,7 +270,7 @@ export function PostEditor({
             </select>
           )}
         </div>
-        <div className={groupClass}>
+        <div className={groupClass} data-f="subKind">
           <label className={labelClass} htmlFor="subKind">{subKindLabel}</label>
           {authored ? (
             <select
@@ -284,8 +288,8 @@ export function PostEditor({
             <input id="subKind" className={inputClass} name="subKind" maxLength={80} defaultValue={reportMetadata.subKind ?? ""} />
           )}
         </div>
-        <div className={groupClass}><label className={labelClass} htmlFor="subject">기업 · 산업 · 주제</label><input id="subject" className={inputClass} name="subject" maxLength={160} defaultValue={reportMetadata.subject ?? ""} /></div>
-        <div className={groupClass}><label className={labelClass} htmlFor="cohort">기수</label><input id="cohort" className={inputClass} name="cohort" type="number" min={0} max={99} step={1} defaultValue={reportMetadata.cohort ?? ""} /></div>
+        <div className={groupClass} data-f="subject"><label className={labelClass} htmlFor="subject">기업 · 산업 · 주제</label><input id="subject" className={inputClass} name="subject" maxLength={160} defaultValue={reportMetadata.subject ?? ""} /></div>
+        <div className={groupClass} data-f="cohort"><label className={labelClass} htmlFor="cohort">기수</label><input id="cohort" className={inputClass} name="cohort" type="number" min={0} max={99} step={1} defaultValue={reportMetadata.cohort ?? ""} /></div>
       </> : null}
       {interviewMetadata ? <>
         <div className={groupClass}><label className={labelClass} htmlFor="subject">기업명</label><input id="subject" className={inputClass} name="subject" maxLength={160} defaultValue={interviewMetadata.subject ?? ""} /></div>
@@ -302,7 +306,7 @@ export function PostEditor({
         <div className={groupClass}><label className={labelClass} htmlFor="cohort">기수</label><input id="cohort" className={inputClass} name="cohort" type="number" min={0} max={99} step={1} defaultValue={interviewMetadata.cohort ?? ""} /></div>
       </> : null}
       {categoryOptions.length ? (
-        <div className={groupClass}>
+        <div className={groupClass} data-f="category">
           <label className={labelClass} htmlFor="category">{categoryLabel}</label>
           <select id="category" className={selectClass} name="category" defaultValue={initialCategory ?? ""}>
             {categoryOptions.map((option) => (
@@ -314,7 +318,7 @@ export function PostEditor({
         </div>
       ) : null}
       {companyTypeOptions.length ? (
-        <div className={groupClass}>
+        <div className={groupClass} data-f="companyType">
           <label className={labelClass} htmlFor="companyType">회사 유형</label>
           <select id="companyType" className={selectClass} name="companyType" defaultValue={initialCompanyType ?? ""}>
             {companyTypeOptions.map((option) => (
@@ -326,7 +330,7 @@ export function PostEditor({
         </div>
       ) : null}
       {allowVisibility ? (
-        <div className={groupClass}>
+        <div className={groupClass} data-f="visibility">
           <label className={labelClass} htmlFor="visibility">공개 범위</label>
           <select id="visibility" className={selectClass} name="visibility" defaultValue={initialVisibility}>
             {VISIBILITY_OPTIONS.map((option) => (
@@ -338,29 +342,30 @@ export function PostEditor({
           <p className="muted">비공개는 회원 전용, 공개는 공개 레포트의 시황 탭에도 표시됩니다.</p>
         </div>
       ) : null}
-      <div className={groupClass}>
+      {reportLayout ? <p className={styles.sectionTitle} data-f="sec-body">본문</p> : null}
+      <div className={groupClass} data-f="title">
         <label className={labelClass} htmlFor="title">제목</label>
         <input id="title" className={inputClass} name="title" defaultValue={initialTitle} required />
       </div>
-      <div className={groupClass}>
+      <div className={groupClass} data-f="content">
         <label className={labelClass} htmlFor="content">{contentOptional ? "내용 (선택)" : "내용"}</label>
         <textarea id="content" className={textareaClass} name="content" defaultValue={initialContent} required={!contentOptional} />
       </div>
       {allowAttachments ? (
-        <div className={groupClass}>
+        <div className={groupClass} data-f="attachments">
           <label className={labelClass} htmlFor="attachments">첨부파일</label>
           <input id="attachments" className={inputClass} name="attachments" type="file" multiple accept={attachmentAccept} />
           <p className="muted">{attachmentHint}</p>
         </div>
       ) : null}
-      <div className={authored || cancelHref ? styles.actions : undefined}>
+      <div className={authored || cancelHref ? styles.actions : undefined} data-f="actions">
         <button className={buttonClass} type="submit" disabled={pending}>
           {pending ? "저장 중..." : "저장"}
         </button>
         {cancelHref ? <a className={authored ? "btn btn--secondary" : "button secondary"} href={cancelHref}>취소</a> : null}
       </div>
       {message ? (
-        <p className={messageClass} role="status" aria-live="polite">
+        <p className={messageClass} role="status" aria-live="polite" data-f="message">
           {message}
           {savedHref ? <> <a href={savedHref}>저장된 글 보기</a></> : null}
         </p>
