@@ -4,7 +4,7 @@ import { rejectCrossOriginMutation } from "@/lib/auth/csrf";
 import { query } from "@/lib/db/postgres";
 import { consumeRateLimit } from "@/lib/integration/repository";
 import { normalizeRecruiting } from "@/lib/integration/recruiting";
-import { validateApplicationFields, validateApplicationPdf } from "@/lib/recruiting/applications";
+import { validateApplicationFields, validateApplicationPdf, validateApplicationPhoto } from "@/lib/recruiting/applications";
 import { writeObject } from "@/lib/storage/object-storage";
 
 // 비회원 지원서 제출 (로그인 없이). 모집 중(OPEN)일 때만 받는다. 열람은 관리자 API에서만.
@@ -25,16 +25,32 @@ export async function POST(request: Request) {
   const bytes = new Uint8Array(await (file as File).arrayBuffer());
   const deep = validateApplicationPdf(file, bytes);
   if (!deep.ok) return NextResponse.json({ ok: false, message: deep.message }, { status: 400 });
+  const photo = form.get("photo");
+  const photoCheck = validateApplicationPhoto(photo);
+  if (!photoCheck.ok) return NextResponse.json({ ok: false, message: photoCheck.message }, { status: 400 });
+  const photoBytes = new Uint8Array(await (photo as File).arrayBuffer());
+  const photoDeep = validateApplicationPhoto(photo, photoBytes);
+  if (!photoDeep.ok) return NextResponse.json({ ok: false, message: photoDeep.message }, { status: 400 });
+  let photoJpeg: Uint8Array;
+  try {
+    // 다시 JPEG로 저장: 이미지가 아닌 내용 · 위치 정보(EXIF)를 지움
+    const sharp = (await import("sharp")).default;
+    photoJpeg = new Uint8Array(await sharp(Buffer.from(photoBytes), { limitInputPixels: 40_000_000 }).rotate().resize(600, 800, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer());
+  } catch {
+    return NextResponse.json({ ok: false, message: "사진 파일을 읽지 못했습니다. JPG · PNG로 다시 올려 주세요." }, { status: 400 });
+  }
   const v = fields.value;
   const duplicate = await query("SELECT id FROM recruitment_applications WHERE cohort=$1 AND lower(email)=$2 AND deleted_at IS NULL", [settings.cohort, v.email]);
   if (duplicate.length) return NextResponse.json({ ok: false, message: "이 이메일로 이미 지원서를 제출했습니다. 수정이 필요하면 hanyanghyfe@naver.com으로 연락해 주세요." }, { status: 409 });
   const id = randomUUID(), now = new Date().toISOString();
   const key = `applications/${settings.cohort}/${id}.pdf`;
+  const photoKey = `applications/${settings.cohort}/${id}-photo.jpg`;
   try {
     await writeObject("private", key, bytes);
+    await writeObject("private", photoKey, photoJpeg);
     await query(
-      "INSERT INTO recruitment_applications(id,cohort,name,email,phone,department,student_year,team,file_key,file_name,file_size,privacy_consent_at,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12)",
-      [id, settings.cohort, v.name, v.email, v.phone, v.department, v.studentYear, v.team, key, (file as File).name.slice(0, 200), bytes.byteLength, now],
+      "INSERT INTO recruitment_applications(id,cohort,name,email,phone,department,student_year,team,file_key,file_name,file_size,privacy_consent_at,created_at,birth_date,gender,grade,student_no,double_major,high_school,military,career_goal,graduation_expected,photo_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)",
+      [id, settings.cohort, v.name, v.email, v.phone, v.department, v.studentYear, v.team, key, (file as File).name.slice(0, 200), bytes.byteLength, now, v.birthDate, v.gender, v.grade, v.studentNo, v.doubleMajor, v.highSchool, v.military, v.careerGoal, v.graduationExpected, photoKey],
     );
   } catch (error) {
     const unique = /unique|duplicate/i.test((error as Error).message);
