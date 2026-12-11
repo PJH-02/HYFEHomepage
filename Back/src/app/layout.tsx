@@ -10,13 +10,13 @@ import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath } from "@/
 const DESIGN_CSS_VERSION = process.env.VERCEL_GIT_COMMIT_SHA ? `?v=${process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 8)}` : "";
 
 const SITE_URL = "https://hyfe.co.kr";
-const SHARE_DESCRIPTION = "한양대학교 금융공학회 HYFE 공식 홈페이지 · 파생상품 · 퀀트 · IBD · 리서치, Since 2007";
+const SHARE_DESCRIPTION = "한양금융공학회 HYFE(하이페) 공식 홈페이지 · 한양대학교 금융 학회 · 파생상품 · 퀀트 · IBD · 리서치, Since 2007";
 // 검색엔진에 '한양금융공학회 / HYFE'가 이 사이트라는 걸 알려 주는 단체 정보 (첫 화면에만)
 const ORGANIZATION_JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "한양금융공학회",
-  alternateName: ["HYFE", "Hanyang Financial Engineering", "한양대학교 금융공학회"],
+  alternateName: ["HYFE", "하이페", "Hanyang Financial Engineering", "한양대학교 금융공학회", "한양대 금융학회"],
   url: SITE_URL,
   logo: `${SITE_URL}/design/mockup/img/logo-navy.png`,
   description: SHARE_DESCRIPTION,
