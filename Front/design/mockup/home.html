@@ -1007,9 +1007,9 @@
   .rpt-table .file-btn.is-locked { color: var(--ink-muted); }
   .rpt-table .col-scope, .rpt-table .col-gen, .rpt-table .col-term { width: 1%; white-space: nowrap; }
   .rpt-table .col-co { font-weight: var(--fw-semi); color: var(--ink); white-space: nowrap; }
-  #rptBody tr { cursor: pointer; transition: background var(--dur-fast, .15s); }
-  #rptBody tr:hover { background: var(--paper-sunk, #f5f7fa); }
-  #rptBody tr:hover .table__title { color: var(--c-accent); }
+  .rpt-table tbody tr:has(a.table__title) { cursor: pointer; transition: background var(--dur-fast, .15s); }   /* 레포트 · 공지 목록: 줄 전체 클릭 */
+  .rpt-table tbody tr:has(a.table__title):hover { background: var(--paper-sunk, #f5f7fa); }
+  .rpt-table tbody tr:has(a.table__title):hover .table__title { color: var(--c-accent); }
   .rpt-table .col-gen, .rpt-table .col-term, .rpt-table .col-date { color: var(--c-meta); white-space: nowrap; }
   .rpt-scope { height: 32px; padding: 0 28px 0 10px; border: var(--bw) solid var(--c-border-input); border-radius: var(--r-sm); background: var(--paper); font: inherit; font-size: var(--fs-small); color: var(--ink); }
   .rpt-empty { margin-top: var(--sp-5); }
@@ -3458,9 +3458,11 @@
   rptSeg.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { rptKind = b.dataset.kind; renderRpt(); } });
   rptQ.addEventListener('input', renderRpt);
   // 선규 12/11: 제목만이 아니라 줄 전체를 눌러도 글로 들어가게 (PDF · 공개 범위 등 다른 버튼은 그대로)
-  rptBody.addEventListener('click', e => {
+  // 공지 표(서버가 그리는 /lounge/notices)도 같은 표(rpt-table)라 문서 전체에서 처리
+  document.addEventListener('click', e => {
+    const row = e.target.closest('.rpt-table tbody tr'); if (!row) return;
     if (e.target.closest('a, button, select, input, label') || getSelection().toString()) return;
-    const link = e.target.closest('tr')?.querySelector('a.table__title'); if (!link) return;
+    const link = row.querySelector('a.table__title'); if (!link) return;
     if (e.metaKey || e.ctrlKey) window.open(link.href, '_blank'); else link.click();
   });
   rptBody.addEventListener('change', e => { const s = e.target.closest('.rpt-scope'); if (!s) return; RPT.find(r => r.no === +s.dataset.no).scope = s.value; renderRpt(); });
