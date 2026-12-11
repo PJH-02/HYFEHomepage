@@ -927,17 +927,24 @@
   .me-link:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.55); }
   .me-link:active { background: rgba(255,255,255,0.26); }
   .me-link + .me-link { margin-left: 6px; }
-  /* 선규 12/11: 휴대폰에서는 인사말 칸이 통째로 숨겨져 '내 정보 수정'도 사라졌음 → 인사말 글자만 숨기고 버튼은 보이게 */
+  /* 선규 12/11: 휴대폰 상단 띠 — 첫 줄 '○○님 + 내 정보 수정', 둘째 줄 일정표 · 공지 · Case Study (예전에는 인사말 칸이 통째로 숨겨져 로그인한 줄 몰랐음) */
+  .mb-greet { white-space: nowrap; }
   @media (max-width: 767px) {
-    .member-bar__hello { display: inline-flex !important; align-items: center; flex: none; font-size: 0; }
-    .member-bar__hello #meGen, .member-bar__hello #meName { display: none; }
-    .member-bar__hello .me-link { font-size: 0.75rem; height: 26px; padding: 0 10px; margin-left: 0; }
-    .member-bar__hello .me-link + .me-link { margin-left: 6px; }
-    .member-bar__hello .non-admin-only, .member-bar__hello .admin-only { display: inline-flex; align-items: center; }
-    .member-bar__inner { gap: var(--sp-3); }
-    .member-bar__links a { padding: 0 var(--sp-2); font-size: 0.75rem; }
-    .member-bar__links .icon { display: none; }   /* 좁은 화면에서 관리자 버튼 2개 + 메뉴 3개가 한 줄에 들어가게 */
+    .member-bar__inner { flex-wrap: wrap; row-gap: 2px; column-gap: var(--sp-3); padding-block: 6px; }
+    .member-bar__hello { display: flex !important; align-items: center; width: 100%; font-size: 0.8125rem; }
+    .mb-greet__tail { display: none; }
+    .member-bar__hello .non-admin-only, .member-bar__hello .admin-only { display: inline-flex; align-items: center; margin-left: auto; }
+    body.is-admin .member-bar__hello .non-admin-only { display: none !important; }
+    .member-bar__hello .me-link { font-size: 0.75rem; height: 26px; padding: 0 10px; }
+    .member-bar__links { margin-left: 0; }
+    .member-bar__links a { padding: 0 var(--sp-2); font-size: 0.75rem; min-height: 30px; }
+    .member-bar__links .icon { display: none; }
   }
+  .menu__auth[hidden] { display: none; }   /* 로그인 상태면 Login · Join 묶음을 확실히 숨김 */
+  .menu__auth--member { grid-template-columns: 1fr 1fr; }
+  .menu__hello { grid-column: 1 / -1; margin: 0 0 var(--sp-1); color: var(--on-dark-soft); font-size: var(--fs-small); }
+  .menu__hello b { color: var(--on-dark); font-weight: var(--fw-semi); }
+  .menu__auth--member .btn { grid-column: 1 / -1; }
   .edit { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--sp-8); align-items: start; }
   .edit-setup-notice { margin-bottom: var(--sp-6); padding: var(--sp-4) var(--sp-5); border: var(--bw) solid var(--hy-blue-tint-2); border-left: 3px solid var(--c-accent); border-radius: var(--r-md); background: var(--c-accent-soft); color: var(--ink); font-size: var(--fs-small); line-height: 1.6; }
   .edit-setup-notice[hidden] { display: none; }
@@ -1574,7 +1581,7 @@
 <div class="top">
   <div class="member-bar">
     <div class="container member-bar__inner">
-      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요!<span class="non-admin-only"><a href="/member/edit" class="me-link">내 정보 수정</a></span><span class="admin-only"><a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a><a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
+      <span class="member-bar__hello"><span class="mb-greet"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님<span class="mb-greet__tail"> 어서오세요!</span></span><span class="non-admin-only"><a href="/member/edit" class="me-link">내 정보 수정</a></span><span class="admin-only"><a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a><a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
       <ul class="member-bar__links">
         <li><a href="/lounge/schedule"><svg class="icon"><use href="#i-board"/></svg>일정표</a></li>
         <li><a href="/lounge/notices"><svg class="icon"><use href="#i-board"/></svg>공지</a></li>
@@ -1623,9 +1630,16 @@
       <li><a href="/recruiting">Recruiting</a></li>
       <li data-member hidden><a href="/lounge">Lounge</a></li>
     </ul>
-    <div class="menu__auth">
+    <div class="menu__auth" data-guest>
       <a class="btn btn--on-dark btn--secondary btn--l" href="/login">Login</a>
       <a class="btn btn--on-dark btn--primary btn--l" href="/signup">Join</a>
+    </div>
+    <!-- 선규 12/11: 로그인하면 메뉴에도 '○○님'과 로그아웃 (예전에는 로그인해도 Login · Join이 그대로 보여 헷갈렸음) -->
+    <div class="menu__auth menu__auth--member" data-member hidden>
+      <p class="menu__hello"><b data-me-name>김준형</b>님, 로그인되어 있습니다</p>
+      <a class="btn btn--on-dark btn--secondary btn--l non-admin-only" href="/member/edit">내 정보 수정</a>
+      <a class="btn btn--on-dark btn--secondary btn--l admin-only" href="/admin">가입 승인</a>
+      <a class="btn btn--on-dark btn--primary btn--l" href="/logout">Logout</a>
     </div>
   </div>
 </div>
@@ -2718,6 +2732,8 @@
       } catch (err) { say(err.message, true); btn.disabled = false; }
     });
   })();
+  // 메뉴의 '○○님'은 상단 띠 이름(#meName, 실제 사이트는 로그인한 사람)과 같게
+  document.querySelectorAll('[data-me-name]').forEach(el => { el.textContent = document.getElementById('meName')?.textContent || el.textContent; });
   const heroImg = new Image(); heroImg.onload = () => document.querySelector('.hero').classList.add('has-photo'); heroImg.src = 'img/hero.jpg';
 
   /* ===== 페이지 이동 (시안 전용) =====
