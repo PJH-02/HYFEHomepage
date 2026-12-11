@@ -120,6 +120,18 @@ describe("integration feature validation and persistence", () => {
     expect((await read()).cohort).toBe(37);
   });
 
+  it("promotes an account linked to an executive profile to ADMIN", async () => {
+    const list = await import("@/app/api/admin/profiles/route");
+    const roleOf = async () => (await query<{ role: string }>("SELECT role FROM users WHERE id='user-member'"))[0].role;
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect(await roleOf()).toBe("MEMBER");
+    const res = await list.POST(new Request("http://localhost/api/admin/profiles", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ userId: "user-member", name: "일반 회원", cohort: 38, team: "QUANT", isExecutive: true, roleTitle: "39기 퀀트팀장" }) }));
+    expect(res.status).toBe(201);
+    expect(await roleOf()).toBe("ADMIN");
+    await query("UPDATE users SET role='MEMBER' WHERE id='user-member'");
+    await query("UPDATE member_profiles SET is_executive=FALSE,role_title=NULL WHERE user_id='user-member'");
+  });
+
   it("accepts Case Study without category while body search returns no list excerpts or category filtering", async () => {
     const cases = await import("@/app/api/lounge/case-study/route");
     session.token = createSessionToken("user-member", Date.now() + 60_000, 0);

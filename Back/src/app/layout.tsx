@@ -9,6 +9,9 @@ import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath } from "@/
 // 배포마다 디자인 CSS 주소를 바꿔, 브라우저가 예전 CSS(stale-while-revalidate 최대 1일)를 쓰지 않게 함
 const DESIGN_CSS_VERSION = process.env.VERCEL_GIT_COMMIT_SHA ? `?v=${process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 8)}` : "";
 
+const SITE_URL = "https://hyfe.co.kr";
+const SHARE_DESCRIPTION = "한양대학교 금융공학회 HYFE 공식 홈페이지 · 파생상품 · 퀀트 · IBD · 리서치, Since 2007";
+
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
   const rawPathname = requestHeaders.get("x-hyfe-pathname") ?? "/";
@@ -22,9 +25,18 @@ export async function generateMetadata(): Promise<Metadata> {
     "/member/edit": "My Profile", "/lounge": "Schedule", "/lounge/schedule": "Schedule",
     "/lounge/interviews": "Interviews", "/lounge/case-study": "Case Study", "/lounge/notices": "공지", "/admin": "Admin", "/admin/profiles": "Member Profiles",
   };
+  const title = (detailContext?.label === "공지" ? "공지" : titles[pathname] ?? "HYFE 한양금융공학회") + (pathname === "/" ? "" : " | HYFE 한양금융공학회");
   return {
-    title: (detailContext?.label === "공지" ? "공지" : titles[pathname] ?? "HYFE 한양금융공학회") + (pathname === "/" ? "" : " | HYFE 한양금융공학회"),
-    description: "한양대학교 금융공학회 HYFE 공식 홈페이지입니다.",
+    title,
+    description: SHARE_DESCRIPTION,
+    // 카카오톡 · 메신저 공유 미리보기 (1200×630)
+    metadataBase: new URL(SITE_URL),
+    openGraph: {
+      type: "website", locale: "ko_KR", siteName: "HYFE 한양금융공학회", url: pathname,
+      title, description: SHARE_DESCRIPTION,
+      images: [{ url: "/design/mockup/img/og.jpg", width: 1200, height: 630, alt: "HYFE 한양대학교 금융공학회" }],
+    },
+    twitter: { card: "summary_large_image", title, description: SHARE_DESCRIPTION, images: ["/design/mockup/img/og.jpg"] },
     ...(pathname === "/lounge/notices" || detailContext?.label === "공지" ? { robots: { index: false, follow: false } } : {}),
   };
 }
