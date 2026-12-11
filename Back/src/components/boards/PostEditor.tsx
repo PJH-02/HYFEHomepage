@@ -67,7 +67,7 @@ function editEndpointFor(createEndpoint: string, id: string): string {
 
 function detailHrefFor(endpoint: string, id: string): string | null {
   if (endpoint.startsWith("/api/lounge/interviews")) return `/lounge/interviews/${id}`;
-  if (endpoint === "/api/reports") return `/reports/${id}`;
+  if (endpoint === "/api/reports" || endpoint === "/api/reports/team") return `/reports/${id}`;
   return null;
 }
 
@@ -108,6 +108,10 @@ export function PostEditor({
   appearance = "legacy",
   successHref,
   cancelHref,
+  subKindLabel = "세부 분류",
+  attachmentAccept,
+  attachmentHint = "PDF, 이미지, 문서 파일을 업로드할 수 있습니다.",
+  contentOptional = false,
 }: {
   endpoint: string;
   initialTitle?: string;
@@ -125,6 +129,10 @@ export function PostEditor({
   appearance?: "legacy" | "authored";
   successHref?: string;
   cancelHref?: string;
+  subKindLabel?: string;
+  attachmentAccept?: string;
+  attachmentHint?: string;
+  contentOptional?: boolean;
 }) {
   const authored = appearance === "authored";
   const [message, setMessage] = useState("");
@@ -259,7 +267,7 @@ export function PostEditor({
           )}
         </div>
         <div className={groupClass}>
-          <label className={labelClass} htmlFor="subKind">세부 분류</label>
+          <label className={labelClass} htmlFor="subKind">{subKindLabel}</label>
           {authored ? (
             <select
               id="subKind"
@@ -335,14 +343,14 @@ export function PostEditor({
         <input id="title" className={inputClass} name="title" defaultValue={initialTitle} required />
       </div>
       <div className={groupClass}>
-        <label className={labelClass} htmlFor="content">내용</label>
-        <textarea id="content" className={textareaClass} name="content" defaultValue={initialContent} required />
+        <label className={labelClass} htmlFor="content">{contentOptional ? "내용 (선택)" : "내용"}</label>
+        <textarea id="content" className={textareaClass} name="content" defaultValue={initialContent} required={!contentOptional} />
       </div>
       {allowAttachments ? (
         <div className={groupClass}>
           <label className={labelClass} htmlFor="attachments">첨부파일</label>
-          <input id="attachments" className={inputClass} name="attachments" type="file" multiple />
-          <p className="muted">PDF, 이미지, 문서 파일을 업로드할 수 있습니다.</p>
+          <input id="attachments" className={inputClass} name="attachments" type="file" multiple accept={attachmentAccept} />
+          <p className="muted">{attachmentHint}</p>
         </div>
       ) : null}
       <div className={authored || cancelHref ? styles.actions : undefined}>

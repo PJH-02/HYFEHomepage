@@ -13,6 +13,7 @@ describe("authored route normalization", () => {
     const editors: Array<[string, string]> = [
       ["/reports/new", "/reports"],
       ["/reports/new/", "/reports"],
+      ["/reports/team/new", "/reports"],
       ["/reports/abc-123/edit", "/reports"],
       ["/lounge/interviews/new", "/lounge/interviews"],
       ["/lounge/interviews/abc-123/edit", "/lounge/interviews"],

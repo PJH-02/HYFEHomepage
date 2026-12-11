@@ -209,6 +209,28 @@ describe("integration feature validation and persistence", () => {
     expect(literal.total).toBe(0);
   }, 30_000);
 
+  it("lets approved members upload team materials into the chosen team board with report metadata", async () => {
+    const team = await import("@/app/api/reports/team/route");
+    const reports = await import("@/app/api/reports/route");
+    const body = { title: "반도체 산업 분석", content: "PDF 첨부 자료", team: "RESEARCH", subKind: "industry", subject: "반도체", cohort: 39, visibility: "PUBLIC" };
+    const post = (payload: unknown) => team.POST(new Request("http://localhost/api/reports/team", { method: "POST", headers: mutationHeaders, body: JSON.stringify(payload) }));
+    expect((await post(body)).status).toBe(401);
+    session.token = createSessionToken("user-pending", Date.now() + 60_000, 0);
+    expect((await post(body)).status).toBe(403);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await post({ ...body, team: "UNKNOWN" })).status).toBe(400);
+    expect((await post({ ...body, title: "" })).status).toBe(400);
+    expect((await post({ ...body, title: "PDF만 올린 자료", content: "", subKind: "", subject: "", cohort: null })).status).toBe(200);
+    const created = await post(body);
+    expect(created.status).toBe(200);
+    const { post: saved } = await created.json();
+    const rows = await query<{ board_type: string; team: string; sub_kind: string; subject: string; cohort: number; author_id: string }>("SELECT board_type,team,sub_kind,subject,cohort,author_id FROM posts WHERE id=$1", [saved.id]);
+    expect(rows[0]).toEqual({ board_type: "TEAM_RESEARCH_OUTPUT", team: "RESEARCH", sub_kind: "industry", subject: "반도체", cohort: 39, author_id: "user-member" });
+    session.token = null;
+    const visitor = await (await reports.GET(new Request("http://localhost/api/reports?team=RESEARCH"))).json();
+    expect(visitor.posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: saved.id, team: "RESEARCH", boardType: "TEAM_RESEARCH_OUTPUT" })]));
+  }, 30_000);
+
   it("rejects malformed login values before password hashing", async () => {
     const { POST } = await import("@/app/api/auth/login/route");
     const malformed = new Request("http://localhost/api/auth/login", { method: "POST", headers: mutationHeaders, body: "{" });
