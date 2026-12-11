@@ -168,6 +168,31 @@ describe("integration feature validation and persistence", () => {
     expect((await admin.POST(request(), { params: Promise.resolve({ id }) })).status).toBe(200);
   });
 
+  it("stores an admin photo frame, exposes it as #fit on the photo URL, and clears it when the photo is replaced", async () => {
+    const sharp = (await import("sharp")).default;
+    const bytes = await sharp({ create: { width: 3, height: 4, channels: 3, background: "white" } }).png().toBuffer();
+    const upload = () => { const form = new FormData(); form.set("photo", new File([new Uint8Array(bytes)], "photo.png", { type: "image/png" })); return new Request("http://localhost/api/profile/me/photo", { method: "POST", headers: { host: "localhost", origin: "http://localhost" }, body: form }); };
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const owner = await import("@/app/api/profile/me/photo/route");
+    const id = (await (await owner.POST(upload())).json()).photoUrl.split("/")[3];
+    const route = await import("@/app/api/admin/profiles/[id]/photo/route");
+    const patch = (frame: unknown) => route.PATCH(new Request("http://localhost/api/admin/profiles/id/photo", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify({ frame }) }), { params: Promise.resolve({ id }) });
+    expect((await patch("1.1,0.5,0.3")).status).toBe(403);
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await patch("0.9,0.5,0.3")).status).toBe(400);
+    expect((await patch("1.2,2,0")).status).toBe(400);
+    const saved = await patch("1.1,0.5,0.3");
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).photoUrl).toBe(`/api/profiles/${id}/photo#fit=1.100,0.500,0.300`);
+    const { GET } = await import("@/app/api/profile/me/route");
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await (await GET()).json()).profile.photoUrl).toBe(`/api/profiles/${id}/photo#fit=1.100,0.500,0.300`);
+    await owner.POST(upload());
+    expect((await query<{ photo_frame: string | null }>("SELECT photo_frame FROM member_profiles WHERE id=$1", [id]))[0].photo_frame).toBeNull();
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await patch(null)).status).toBe(200);
+  });
+
   it("returns the owner's photo endpoint and role title without exposing the storage key", async () => {
     await query("INSERT INTO member_profiles(id,user_id,name,role_title,photo_key,created_at,updated_at) VALUES('owner-profile','user-member','일반회원','팀장','profiles/private-photo.jpg',$1,$1)", [new Date().toISOString()]);
     session.token = createSessionToken("user-member", Date.now() + 60_000, 0);

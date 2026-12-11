@@ -36,9 +36,11 @@ const TEAM_LABELS: Record<string, string> = { DERIVATIVES: "파생", QUANT: "퀀
 const BOARD_TEAMS: Record<string, string> = { TEAM_DERIVATIVES_OUTPUT: "Derivatives", TEAM_QUANT_OUTPUT: "Quant", TEAM_IB_OUTPUT: "IBD", TEAM_RESEARCH_OUTPUT: "Research" };
 const KIND_NAMES: Record<string, string> = {
   corporate: "기업", company: "기업", industry: "산업", ipo: "IPO", "m&a": "M&A",
-  macro: "매크로", product: "상품", ap: "AP", mm: "MM", fe: "FE",
+  macro: "매크로", product: "상품", ap: "AP", mm: "MM", fe: "FE", other: "기타",
 };
 const text = (value: unknown): string => typeof value === "string" ? value : "";
+// 관리자가 맞춘 증명사진 보정값(#fit=확대,좌우,위아래)만 넘긴다. 형식이 다르면 버림 → 화면에서 자동 맞춤.
+const photoFit = (value: unknown): string => { const m = text(value).match(/#fit=(\d(?:\.\d+)?),(0(?:\.\d+)?|1),(0(?:\.\d+)?|1)$/); return m ? m[0] : ""; };
 const record = (value: unknown): Row => value && typeof value === "object" && !Array.isArray(value) ? value as Row : {};
 const cohort = (value: unknown, fallback = 0): number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 99 ? value : fallback;
 const knownCohort = (value: unknown): number | null => value == null ? null : cohort(value);
@@ -102,7 +104,7 @@ export function mapFrontendBootstrap(data: IntegrationBootstrap, accessDenied?: 
     const person: FrontendPerson = {
       id: text(row.id), userId: text(row.userId) || null, name: text(row.name), gen,
       team: team(row.team), role: text(row.roleTitle), dept: text(row.department), studentYear: row.studentYear == null ? null : Number(row.studentYear),
-      photo: row.photoUrl ? `/api/profiles/${encodeURIComponent(text(row.id))}/photo` : null,
+      photo: row.photoUrl ? `/api/profiles/${encodeURIComponent(text(row.id))}/photo${photoFit(row.photoUrl)}` : null,
       careers: careers(row.careers),
     };
     // The authored membersOf() renderer also includes executives. Keeping IDs here
@@ -146,7 +148,7 @@ export function mapFrontendBootstrap(data: IntegrationBootstrap, accessDenied?: 
       cohort: row.cohort == null ? null : cohort(row.cohort), team: text(row.team) || null,
       department: text(row.department), studentYear: row.studentYear == null ? null : Number(row.studentYear), careers: careers(row.careers), roleTitle: text(row.roleTitle),
       isExecutive: row.isExecutive === true, executiveCohort: row.executiveCohort == null ? null : cohort(row.executiveCohort), sortOrder: Number(row.sortOrder) || 0,
-      publicConsentAt: text(row.publicConsentAt) || null, photoUrl: row.photoUrl ? `/api/profiles/${encodeURIComponent(text(row.id))}/photo` : null,
+      publicConsentAt: text(row.publicConsentAt) || null, photoUrl: row.photoUrl ? `/api/profiles/${encodeURIComponent(text(row.id))}/photo${photoFit(row.photoUrl)}` : null,
     })),
     alumni: data.alumni.map((row) => ({ org: text(row.company) || "비공개", dept: text(row.roleTitle), sector: text(row.industry) || "기타", type: row.employmentType === "intern" || row.employmentType === "full" ? row.employmentType : null })),
     history: [...history].map(([y, items]) => ({ y, items })),

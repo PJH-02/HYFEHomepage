@@ -750,7 +750,7 @@ function installLiveReportSearch() {
   const teams = { RESEARCH: 'Research', DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD' };
   const initialTeam = teams[(initial.get('team') || '').toUpperCase()];
   if (initialTeam) rptTeam = initialTeam;
-  const SUBKIND_LABELS = { corporate: '기업', company: '기업', '기업': '기업', industry: '산업', '산업': '산업', ipo: 'IPO', 'm&a': 'M&A', macro: '매크로', '매크로': '매크로', product: '상품', '상품': '상품', ap: 'AP', mm: 'MM', fe: 'FE' };
+  const SUBKIND_LABELS = { corporate: '기업', company: '기업', '기업': '기업', industry: '산업', '산업': '산업', ipo: 'IPO', 'm&a': 'M&A', macro: '매크로', '매크로': '매크로', product: '상품', '상품': '상품', ap: 'AP', mm: 'MM', fe: 'FE', other: '기타', '기타': '기타' };
   const initialKind = initial.get('subKind');
   if (initialKind) rptKind = SUBKIND_LABELS[initialKind.trim().toLowerCase()] || initialKind;
   if (initial.has('q')) input.value = initial.get('q');
