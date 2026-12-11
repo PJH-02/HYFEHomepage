@@ -176,11 +176,14 @@ function setupSignup() {
   suId.field.append(suIdCheck);
   const suAgree = new DomElement("input", "suAgree");
   suAgree.type = "checkbox";
+  const suPublicConsent = new DomElement("input", "suPublicConsent");
+  suPublicConsent.type = "checkbox";
   const suAgreeErr = new DomElement("p", "suAgreeErr");
   const suResult = new DomElement("div", "suResult");
   const authSubmit = new DomElement("button");
   authSubmit.classList.add("auth-submit");
   signup.append(suAgree);
+  signup.append(suPublicConsent);
   signup.append(suAgreeErr);
   signup.append(authSubmit);
   signup.append(suResult);
@@ -203,7 +206,7 @@ function setupSignup() {
   registerTree(signup);
   registerTree(login);
   (env.sandbox as { installLiveAdapters: () => void }).installLiveAdapters();
-  return { ...env, signup, suName, suGen, suTeam, suId, suPw, suPw2, suMail, suIdCheck, suAgree, suAgreeErr, suResult, suPwToggle, suPw2Toggle, lgId, lgPw, lgPwToggle, lgKeep, loginResult };
+  return { ...env, signup, suName, suGen, suTeam, suId, suPw, suPw2, suMail, suIdCheck, suAgree, suPublicConsent, suAgreeErr, suResult, suPwToggle, suPw2Toggle, lgId, lgPw, lgPwToggle, lgKeep, loginResult };
 }
 
 function fillValid(account: ReturnType<typeof setupSignup>) {
@@ -240,6 +243,22 @@ describe("signup browser adapters", () => {
     expect(account.suId.field.classList.contains("is-ok")).toBe(false);
     expect(account.suId.helper.hidden).toBe(false);
     expect(account.suId.helper.textContent).toContain("영문 · 숫자 4~16자");
+  });
+
+  it("sends optional public-profile consent as a boolean and defaults unchecked to false", async () => {
+    for (const selected of [false, true]) {
+      const account = setupSignup();
+      fillValid(account);
+      account.suPublicConsent.checked = selected;
+      account.state.fetchImpl = async (url) => {
+        if (url.includes("/api/auth/check-login-id")) return response({ ok: true, available: true });
+        return response({ ok: true, application: { id: "application-id", loginId: "newbie39", status: "PENDING" } });
+      };
+      await account.suIdCheck.dispatch("click");
+      await account.signup.dispatch("submit");
+      const signupCall = account.state.calls.find((call) => call.url.includes("/api/auth/signup"));
+      expect(JSON.parse(String((signupCall?.options as { body?: unknown } | undefined)?.body)).publicConsent).toBe(selected);
+    }
   });
 
   it("ignores stale in-flight ID checks after an edit", async () => {
