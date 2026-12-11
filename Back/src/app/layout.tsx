@@ -11,6 +11,20 @@ const DESIGN_CSS_VERSION = process.env.VERCEL_GIT_COMMIT_SHA ? `?v=${process.env
 
 const SITE_URL = "https://hyfe.co.kr";
 const SHARE_DESCRIPTION = "한양대학교 금융공학회 HYFE 공식 홈페이지 · 파생상품 · 퀀트 · IBD · 리서치, Since 2007";
+// 검색엔진에 '한양금융공학회 / HYFE'가 이 사이트라는 걸 알려 주는 단체 정보 (첫 화면에만)
+const ORGANIZATION_JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "한양금융공학회",
+  alternateName: ["HYFE", "Hanyang Financial Engineering", "한양대학교 금융공학회"],
+  url: SITE_URL,
+  logo: `${SITE_URL}/design/mockup/img/logo-navy.png`,
+  description: SHARE_DESCRIPTION,
+  foundingDate: "2007",
+  email: "hanyanghyfe@naver.com",
+  parentOrganization: { "@type": "CollegeOrUniversity", name: "한양대학교" },
+  sameAs: ["https://www.instagram.com/hanyang_hyfe/", "https://cafe.naver.com/hanyangfe"],
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
@@ -31,6 +45,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description: SHARE_DESCRIPTION,
     // 카카오톡 · 메신저 공유 미리보기 (1200×630)
     metadataBase: new URL(SITE_URL),
+    alternates: { canonical: rawPathname.split("?")[0] || "/" },   // 대표 주소 표시 (검색엔진용)
+    applicationName: "HYFE 한양금융공학회",
     openGraph: {
       type: "website", locale: "ko_KR", siteName: "HYFE 한양금융공학회", url: pathname,
       title, description: SHARE_DESCRIPTION,
@@ -54,6 +70,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="ko">
       <head>
+        {pathname === "/" ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORGANIZATION_JSON_LD }} /> : null}
         {user ? (
           <script
             dangerouslySetInnerHTML={{
