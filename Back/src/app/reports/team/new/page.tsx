@@ -36,7 +36,7 @@ export default async function NewTeamReportPage() {
             allowVisibility
             initialVisibility="PRIVATE"
             subKindLabel="자료 분야"
-            contentOptional
+            hideContent
             attachmentAccept="application/pdf,.pdf"
             attachmentHint="리포트·발표 자료 PDF를 올려 주세요. 여러 개를 함께 올릴 수 있습니다."
             successHref="/reports"

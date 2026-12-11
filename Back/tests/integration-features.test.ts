@@ -231,6 +231,26 @@ describe("integration feature validation and persistence", () => {
     expect(visitor.posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: saved.id, team: "RESEARCH", boardType: "TEAM_RESEARCH_OUTPUT" })]));
   }, 30_000);
 
+  it("lets the uploader and admins edit team materials, moving the post when the team changes", async () => {
+    const team = await import("@/app/api/reports/team/route");
+    const item = await import("@/app/api/posts/[id]/route");
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const created = await team.POST(new Request("http://localhost/api/reports/team", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ title: "운송 산업 리포트", team: "RESEARCH", subKind: "industry", subject: "운송", cohort: 39, visibility: "PUBLIC" }) }));
+    expect(created.status).toBe(200);
+    const { post } = await created.json();
+    const context = { params: Promise.resolve({ id: post.id }) };
+    const patch = (body: unknown) => item.PATCH(new Request("http://localhost/api/posts/" + post.id, { method: "PATCH", headers: mutationHeaders, body: JSON.stringify(body) }), context);
+    session.token = createSessionToken("user-interview", Date.now() + 60_000, 0);
+    expect((await patch({ title: "남의 글 수정" })).status).toBe(403);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await patch({ title: "" })).status).toBe(400);
+    expect((await patch({ title: "IPO 딜 분석", team: "IBD", subKind: "IPO", subject: "상장 예정사", cohort: 38, visibility: "PRIVATE" })).status).toBe(200);
+    const [row] = await query<{ title: string; board_type: string; team: string; sub_kind: string; subject: string; cohort: number; visibility: string; content: string }>("SELECT title,board_type,team,sub_kind,subject,cohort,visibility,content FROM posts WHERE id=$1", [post.id]);
+    expect(row).toEqual({ title: "IPO 딜 분석", board_type: "TEAM_IB_OUTPUT", team: "IBD", sub_kind: "IPO", subject: "상장 예정사", cohort: 38, visibility: "PRIVATE", content: "" });
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await patch({ subject: "관리자 수정" })).status).toBe(200);
+  }, 30_000);
+
   it("rejects malformed login values before password hashing", async () => {
     const { POST } = await import("@/app/api/auth/login/route");
     const malformed = new Request("http://localhost/api/auth/login", { method: "POST", headers: mutationHeaders, body: "{" });
@@ -401,6 +421,16 @@ describe("integration feature validation and persistence", () => {
     await query("INSERT INTO password_reset_tokens(id,user_id,token_hash,expires_at,created_at) VALUES($1,$2,$3,$4,$5)", [randomUUID(), "user-member", createHash("sha256").update(expired).digest("hex"), "2000-01-01T00:00:00.000Z", new Date().toISOString()]);
     expect(await completePasswordReset(expired, "thirdPass123")).toBe(false);
   });
+
+  it("links a new account to the admin-made profile of the same name and cohort instead of creating a duplicate", async () => {
+    const now = new Date().toISOString();
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,careers,created_at,updated_at) VALUES('admin-made-38',NULL,'정아연',38,'IBD','[{\"org\":\"대신증권\",\"type\":\"intern\"}]'::jsonb,$1,$1)", [now]);
+    await createApplicant({ name: "정아연", loginId: "ayeon38", passwordHash: hashPassword("secure1234"), email: "ayeon@example.org", cohort: 38, team: "IBD" });
+    const applicant = (await query<{ id: string }>("SELECT id FROM users WHERE login_id='ayeon38'"))[0];
+    await approveApplicant("user-admin", applicant.id);
+    const rows = await query<{ id: string; user_id: string | null }>("SELECT id,user_id FROM member_profiles WHERE cohort=38 AND name='정아연' AND deleted_at IS NULL");
+    expect(rows).toEqual([{ id: "admin-made-38", user_id: applicant.id }]);
+  }, 30_000);
 
   it("stores signup fields, enforces duplicate IDs, and atomically approves/reapproves applicants", async () => {
     const first = { ...goodSignup, loginId: "Fresh39" };
