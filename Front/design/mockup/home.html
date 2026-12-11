@@ -427,7 +427,7 @@
   .logo img { display: block; object-fit: contain; }
   .logos .marquee__pause { position: absolute; right: var(--gutter); bottom: var(--sp-3); top: auto; transform: none; background: var(--paper); color: var(--ink); border-color: var(--rule-strong); }
   .logos .marquee__pause:focus-visible { outline-color: var(--c-accent); }
-  @media (max-width: 639px) { .logo { height: 64px; padding: 0 18px; } .logo img { transform: scale(0.75); } .logos__row { grid-template-columns: 4rem minmax(0, 1fr); } }
+  @media (max-width: 639px) { .logo { height: 56px; padding: 0 14px; } .logo img { transform: scale(0.75); } .logos__row { grid-template-columns: 4rem minmax(0, 1fr); } .logos__row--plain { grid-template-columns: minmax(0, 1fr); } }   /* 선규 12/11: 이름표 없는 띠까지 4rem 칸에 갇혀 휴대폰에서 로고가 잘려 보였음 */
   .marquee { position: relative; display: flex; align-items: center; border-top: var(--bw) solid var(--on-dark-faint); }
   .marquee::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 160px; background: linear-gradient(90deg, rgba(6,31,58,0), var(--hy-blue-night) 60%); pointer-events: none; }
   .marquee__pause { z-index: 1; }
