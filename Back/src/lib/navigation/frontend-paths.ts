@@ -27,7 +27,7 @@ const RESERVED = new Set(["/reports/industry", "/reports/session", "/reports/rec
 export function isAuthoredEditorPath(pathname: string): boolean {
   const path = pathname.replace(/\/$/, "") || "/";
   if (RESERVED.has(path)) return false;
-  if (path === "/reports/new") return true;
+  if (path === "/reports/new" || path === "/reports/team/new") return true;
   if (/^\/reports\/[^/]+\/edit$/.test(path)) return !RESERVED.has(path.slice(0, -"/edit".length));
   return path === "/lounge/interviews/new" || /^\/lounge\/interviews\/[^/]+\/edit$/.test(path)
     || path === "/lounge/notices/new" || /^\/lounge\/notices\/[^/]+\/edit$/.test(path);
@@ -38,7 +38,7 @@ export function normalizeAuthoredPath(pathname: string): string {
   if (RESERVED.has(path)) return path;
   const detail = authoredDetailContext(path);
   if (detail) return detail.basePath;
-  if (path === "/reports/new") return "/reports";
+  if (path === "/reports/new" || path === "/reports/team/new") return "/reports";
   if (/^\/reports\/[^/]+\/edit$/.test(path) && !RESERVED.has(path.slice(0, -"/edit".length))) return "/reports";
   if (path === "/lounge/interviews/new") return "/lounge/interviews";
   if (/^\/lounge\/interviews\/[^/]+\/edit$/.test(path)) return "/lounge/interviews";
