@@ -64,12 +64,8 @@ export async function currentCohort(): Promise<number> {
 export async function createApplicant(input: { name: string; loginId: string; passwordHash: string; email: string; cohort: number; team: TeamKey; publicConsent?: boolean }): Promise<{ id: string }> {
   const id = randomUUID(); const now = new Date().toISOString(); const name = input.name.trim();
   await transaction(async (client) => {
-    const result = await client.query<{ id: string }>("INSERT INTO users(id,login_id,password_hash,name,role,email,cohort,team,privacy_consent_at,created_at,updated_at) VALUES($1,$2,$3,$4,'PENDING_USER',$5,$6,$7,$8,$8,$8) RETURNING id", [id,input.loginId,input.passwordHash,name,input.email,input.cohort,input.team,now]);
+    const result = await client.query<{ id: string }>("INSERT INTO users(id,login_id,password_hash,name,role,email,cohort,team,privacy_consent_at,signup_public_consent_at,created_at,updated_at) VALUES($1,$2,$3,$4,'PENDING_USER',$5,$6,$7,$8,$9,$8,$8) RETURNING id", [id,input.loginId,input.passwordHash,name,input.email,input.cohort,input.team,now,input.publicConsent === true ? now : null]);
     if (result.rows[0]?.id !== id) throw new Error("signup persistence was not confirmed");
-    if (input.publicConsent === true) {
-      const profile = await client.query<{ id: string }>("INSERT INTO member_profiles(id,user_id,name,cohort,team,public_consent_at,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$6,$6) RETURNING id", [randomUUID(), id, name, input.cohort, input.team, now]);
-      if (!profile.rows[0]?.id) throw new Error("signup public profile persistence was not confirmed");
-    }
   });
   return { id };
 }

@@ -102,17 +102,21 @@ describe("signup route feedback and safe failures", () => {
     expect(rows[0]).toMatchObject({ role: "PENDING_USER", cohort: 39, team: "IBD" });
   });
 
-  it("creates a consented profile at signup but exposes it only after approval; false and omitted consent stay private", async () => {
+  it("stores signup consent privately, applies it on approval, and never renews it after withdrawal", async () => {
     const { POST } = await import("@/app/api/auth/signup/route");
     const consentedId = `consent${randomUUID().slice(0, 7)}`;
-    const response = await POST(post(JSON.stringify({ ...goodSignup, loginId: consentedId, publicConsent: true }), "10.0.0.61"));
+    const email = `${consentedId}@example.org`;
+    const response = await POST(post(JSON.stringify({ ...goodSignup, loginId: consentedId, email, publicConsent: true }), "10.0.0.61"));
     expect(response.status).toBe(200);
-    const user = (await query<{ id: string }>("SELECT id FROM users WHERE login_id=$1", [consentedId]))[0];
-    const profile = (await query<{ public_consent_at: string | null; cohort: number }>("SELECT public_consent_at,cohort FROM member_profiles WHERE user_id=$1", [user.id]))[0];
-    expect(profile.public_consent_at).toBeTruthy();
+    const user = (await query<{ id: string; signup_public_consent_at: string | null }>("SELECT id,signup_public_consent_at FROM users WHERE login_id=$1", [consentedId]))[0];
+    expect(user.signup_public_consent_at).toBeTruthy();
+    expect(await query("SELECT id FROM member_profiles WHERE user_id=$1", [user.id])).toHaveLength(0);
     expect((await getIntegrationBootstrap("/member", {}, null)).profiles.some((p) => p.userId === user.id)).toBe(false);
     const { approveApplicant } = await import("@/lib/integration/operations");
     await approveApplicant("user-admin", user.id);
+    const created = (await query<{ id: string; public_consent_at: string | null }>("SELECT id,public_consent_at FROM member_profiles WHERE user_id=$1", [user.id]))[0];
+    expect(created.public_consent_at).toBeTruthy();
+    expect((await query<{ signup_public_consent_at: string | null }>("SELECT signup_public_consent_at FROM users WHERE id=$1", [user.id]))[0].signup_public_consent_at).toBeNull();
     expect((await getIntegrationBootstrap("/member", {}, null)).profiles.some((p) => p.userId === user.id)).toBe(true);
     await query("UPDATE member_profiles SET public_consent_at=NULL WHERE user_id=$1", [user.id]);
     await approveApplicant("user-admin", user.id);
@@ -124,9 +128,39 @@ describe("signup route feedback and safe failures", () => {
       const body = { ...goodSignup, loginId, email: `${loginId}@example.org`, ...(consent === undefined ? {} : { publicConsent: consent }) };
       expect((await POST(post(JSON.stringify(body), `10.0.0.${suffix === "false" ? 62 : 63}`))).status).toBe(200);
       const privateUser = (await query<{ id: string }>("SELECT id FROM users WHERE login_id=$1", [loginId]))[0];
+      expect((await query<{ signup_public_consent_at: string | null }>("SELECT signup_public_consent_at FROM users WHERE id=$1", [privateUser.id]))[0].signup_public_consent_at).toBeNull();
       expect(await query("SELECT id FROM member_profiles WHERE user_id=$1", [privateUser.id])).toHaveLength(0);
     }
     expect((await POST(post(JSON.stringify({ ...goodSignup, loginId: `bad${randomUUID().slice(0, 8)}`, publicConsent: "yes" }), "10.0.0.64"))).status).toBe(400);
+  });
+
+  it("claims the single matching legacy profile and preserves its identity and data", async () => {
+    const loginId = `claim${randomUUID().slice(0, 8)}`;
+    const name = "Claimed Legacy";
+    const response = await (await import("@/app/api/auth/signup/route")).POST(post(JSON.stringify({ ...goodSignup, name, loginId, email: `${loginId}@example.org`, publicConsent: true }), "10.0.0.65"));
+    expect(response.status).toBe(200);
+    const user = (await query<{ id: string }>("SELECT id FROM users WHERE login_id=$1", [loginId]))[0];
+    const profileId = randomUUID(), now = new Date().toISOString();
+    const photoKey = `profiles/${profileId}/${randomUUID()}.jpg`;
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,department,student_year,careers,role_title,is_executive,executive_cohort,sort_order,photo_key,created_at,updated_at) VALUES($1,NULL,$2,39,'IBD','Finance',2025,$3::jsonb,'VP',TRUE,39,7,$4,$5,$5)", [profileId, name, JSON.stringify([{ org: "Legacy Firm", type: "full" }]), photoKey, now]);
+    await (await import("@/lib/integration/operations")).approveApplicant("user-admin", user.id);
+    const claimed = (await query<{ id: string; user_id: string; public_consent_at: string | null; department: string; student_year: number; careers: unknown; role_title: string; is_executive: boolean; executive_cohort: number; sort_order: number; photo_key: string }>("SELECT id,user_id,public_consent_at,department,student_year,careers,role_title,is_executive,executive_cohort,sort_order,photo_key FROM member_profiles WHERE user_id=$1", [user.id]))[0];
+    expect(claimed).toMatchObject({ id: profileId, user_id: user.id, public_consent_at: expect.any(String), department: "Finance", student_year: 2025, careers: [{ org: "Legacy Firm", type: "full" }], role_title: "VP", is_executive: true, executive_cohort: 39, sort_order: 7 });
+    expect(claimed.photo_key).toBe(photoKey);
+    expect(await query("SELECT id FROM member_profiles WHERE user_id=$1", [user.id])).toHaveLength(1);
+  });
+
+  it.each([false, true])("does not apply signup intent over an already-owned %s profile", async (deleted) => {
+    const loginId = `owned${randomUUID().slice(0, 8)}`;
+    const response = await (await import("@/app/api/auth/signup/route")).POST(post(JSON.stringify({ ...goodSignup, loginId, email: `${loginId}@example.org`, publicConsent: true }), `10.0.0.${deleted ? 67 : 66}`));
+    expect(response.status).toBe(200);
+    const user = (await query<{ id: string }>("SELECT id FROM users WHERE login_id=$1", [loginId]))[0];
+    const profileId = randomUUID(), now = new Date().toISOString();
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,public_consent_at,deleted_at,created_at,updated_at) VALUES($1,$2,$3,39,'IBD',NULL,$4,$5,$5)", [profileId, user.id, goodSignup.name, deleted ? now : null, now]);
+    await (await import("@/lib/integration/operations")).approveApplicant("user-admin", user.id);
+    const result = (await query<{ id: string; public_consent_at: string | null; deleted_at: string | null }>("SELECT id,public_consent_at,deleted_at FROM member_profiles WHERE user_id=$1", [user.id]))[0];
+    expect(result).toEqual({ id: profileId, public_consent_at: null, deleted_at: deleted ? now : null });
+    expect((await query<{ signup_public_consent_at: string | null }>("SELECT signup_public_consent_at FROM users WHERE id=$1", [user.id]))[0].signup_public_consent_at).toBeNull();
   });
 
   it.each([
