@@ -7,8 +7,8 @@ export function authoredWriteAction(pathname: string, role: Role | null | undefi
   const approvedMember = hasRoleAtLeast(role, "MEMBER");
 
   if (pathname === "/reports") {
-    if (role === "ADMIN") return { href: "/reports/new", label: "공개 레포트 작성" };
-    return approvedMember ? { href: "/reports/team/new", label: "팀 자료 작성" } : null;
+    if (role === "ADMIN") return { href: "/reports/new", label: "자료 업로드" };
+    return approvedMember ? { href: "/reports/team/new", label: "자료 업로드" } : null;
   }
 
   if (pathname === "/lounge/interviews") {

@@ -7,7 +7,7 @@ import { transaction } from "@/lib/db/postgres";
 import { normalizeTeam, normalizeReportSubKind } from "@/lib/integration/repository";
 import { assertNoForbiddenPostFields } from "@/lib/board-policy/validation";
 
-// 회원이 Reports 화면의 「팀 자료 작성」에서 올리는 팀 자료.
+// 회원이 Reports 화면의 「자료 업로드」에서 올리는 팀 자료.
 // 선택한 팀의 팀 게시판(TEAM_*_OUTPUT)에 저장하고, 팀·세부 분류·주제·기수를 함께 기록해 Reports 목록 필터에 바로 잡히게 한다.
 const TEAM_BOARD: Record<string, string> = {
   DERIVATIVES: "TEAM_DERIVATIVES_OUTPUT",

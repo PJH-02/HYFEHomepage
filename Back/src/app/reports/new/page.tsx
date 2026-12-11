@@ -3,7 +3,6 @@ import { AuthoredArticle } from "@/components/frontend/AuthoredArticle";
 import { AuthoredEditor } from "@/components/frontend/AuthoredEditor";
 import { PostEditor } from "@/components/boards/PostEditor";
 import { requireRole } from "@/lib/auth/session";
-import { REPORT_CATEGORY_OPTIONS } from "@/lib/board-policy/post-categories";
 
 export const dynamic = "force-dynamic";
 
@@ -27,15 +26,15 @@ export default async function NewReportPage() {
       article={
         <AuthoredEditor
           eyebrow="Reports"
-          title="공개 레포트 작성"
+          title="자료 업로드"
           lead="관리자 계정으로만 공개 게시판 자료를 등록할 수 있습니다."
         >
           <PostEditor
             appearance="authored"
             endpoint="/api/reports"
-            categoryOptions={REPORT_CATEGORY_OPTIONS}
-            initialCategory="corporate"
             reportMetadata={{}}
+            subKindLabel="자료 분야"
+            hideContent
             allowVisibility
             initialVisibility="PUBLIC"
             successHref="/reports"

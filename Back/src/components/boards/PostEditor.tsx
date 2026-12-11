@@ -112,6 +112,7 @@ export function PostEditor({
   attachmentAccept,
   attachmentHint = "PDF, 이미지, 문서 파일을 업로드할 수 있습니다.",
   contentOptional = false,
+  hideContent = false,
 }: {
   endpoint: string;
   initialTitle?: string;
@@ -133,6 +134,7 @@ export function PostEditor({
   attachmentAccept?: string;
   attachmentHint?: string;
   contentOptional?: boolean;
+  hideContent?: boolean;
 }) {
   const authored = appearance === "authored";
   const [message, setMessage] = useState("");
@@ -187,8 +189,8 @@ export function PostEditor({
             method,
             body: JSON.stringify({
               title: form.get("title"),
-              content: form.get("content"),
-              category: form.get("category"),
+              ...(hideContent ? {} : { content: form.get("content") }),
+              ...(categoryOptions.length ? { category: form.get("category") } : {}),
               companyType: form.get("companyType"),
               visibility: form.get("visibility"),
               ...(reportMetadata ? {
@@ -288,7 +290,7 @@ export function PostEditor({
             <input id="subKind" className={inputClass} name="subKind" maxLength={80} defaultValue={reportMetadata.subKind ?? ""} />
           )}
         </div>
-        <div className={groupClass} data-f="subject"><label className={labelClass} htmlFor="subject">기업 · 산업 · 주제</label><input id="subject" className={inputClass} name="subject" maxLength={160} defaultValue={reportMetadata.subject ?? ""} /></div>
+        <div className={groupClass} data-f="subject"><label className={labelClass} htmlFor="subject">주제</label><input id="subject" className={inputClass} name="subject" maxLength={160} defaultValue={reportMetadata.subject ?? ""} /></div>
         <div className={groupClass} data-f="cohort"><label className={labelClass} htmlFor="cohort">기수</label><input id="cohort" className={inputClass} name="cohort" type="number" min={0} max={99} step={1} defaultValue={reportMetadata.cohort ?? ""} /></div>
       </> : null}
       {interviewMetadata ? <>
@@ -339,18 +341,18 @@ export function PostEditor({
               </option>
             ))}
           </select>
-          <p className="muted">비공개는 회원 전용, 공개는 공개 레포트의 시황 탭에도 표시됩니다.</p>
+          <p className="muted">비공개는 로그인한 학회원에게만, 공개는 누구에게나 목록에 보입니다.</p>
         </div>
       ) : null}
-      {reportLayout ? <p className={styles.sectionTitle} data-f="sec-body">본문</p> : null}
+      {reportLayout ? <p className={styles.sectionTitle} data-f="sec-body">{hideContent ? "제목 · 파일" : "본문"}</p> : null}
       <div className={groupClass} data-f="title">
         <label className={labelClass} htmlFor="title">제목</label>
         <input id="title" className={inputClass} name="title" defaultValue={initialTitle} required />
       </div>
-      <div className={groupClass} data-f="content">
+      {hideContent ? null : <div className={groupClass} data-f="content">
         <label className={labelClass} htmlFor="content">{contentOptional ? "내용 (선택)" : "내용"}</label>
         <textarea id="content" className={textareaClass} name="content" defaultValue={initialContent} required={!contentOptional} />
-      </div>
+      </div>}
       {allowAttachments ? (
         <div className={groupClass} data-f="attachments">
           <label className={labelClass} htmlFor="attachments">첨부파일</label>

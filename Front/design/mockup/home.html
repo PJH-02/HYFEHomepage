@@ -17,7 +17,7 @@
      되돌리려면 아래 줄을 지우고 v93 줄을 복원: :root { --font-ko: "Times New Roman", Times, "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; --font-en: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; --font-display: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; } */
   :root { --fw-light: 400; --fw-body-light: 400; }  /* v140 (사용자 12/11): 나눔명조(v138·v139) 써 보고 한글 Pretendard로 되돌림 */
   body, button, input, select, textarea { font-family: var(--font-ko); }
-  /* ===== 홈페이지 시안 v141 (v140 + GitHub 최신 e3936bb: 탭 띠 세로 1px 스크롤 수정(선규)) ===== */
+  /* ===== 홈페이지 시안 v149 (v148 + GitHub 최신 b379e78: 선규 리크루팅 지원서 접수·40기 모집 예정·지원서 기본사항 입력 / Reports 관리자 공개 범위 안내 문구 삭제. 이전: v148 = v147 + GitHub 최신 02ab2fe: 리크루팅 면접 1차·2차 구분 없앰 → 대면 면접 한 번(Fit + Finance)(선규)) ===== */
   /* 이전: 홈페이지 시안 v105 (v104 + 로고 옆 한글 두 줄을 로고 위아래 끝에 맞춤(21px, 실측), 12/09) */
   /* 이전: 홈페이지 시안 v104 (v103 + 헤더 로고 옆 "한양대학교 / 금융공학회" 두 줄 · 2007 연혁 "한양대학교 금융공학회 결성", 12/09) */
   /* 이전: 홈페이지 시안 v103 (v102 + History 옆 연도 칸 · 스크롤 따라오기 · 흐려짐 없애고 한 줄로 쭉, 12/09) */
@@ -670,6 +670,67 @@
   .gantt__bar--dot { justify-self: center; width: 14px; height: 14px; min-width: 0; padding: 0; border-radius: 50%; background: var(--hy-orange); }
   .gantt__bar--soft { background: var(--hy-blue-tint-2); color: var(--hy-blue-deep); }
   .gantt__note { margin-top: var(--sp-4); font-size: var(--fs-small); color: var(--c-meta); }
+  /* 선규 12/11: 모집 예정일 때 — 기본은 '예정'으로 두고(첫 화면 깜빡임 방지) 관리자 설정이 open/closed일 때만 풀림 */
+  .rec-when-soon, .rec-when-closed { display: none; }
+  html:not([data-rec="open"]):not([data-rec="closed"]) .rec-when-soon { display: block; }
+  html[data-rec="closed"] .rec-when-closed { display: block; }
+  .rec-hero .badge { font-size: 0.9375rem; padding: 0.45em 1.1em; letter-spacing: 0.04em; }
+  .rec-hero .badge--soon { background: #fff; color: var(--hy-blue-deep); font-weight: var(--fw-bold); box-shadow: 0 6px 18px rgba(0,0,0,0.25); }   /* 주황은 '모집 중' 전용이라 예정은 흰 바탕 남색 글자 */
+  .rec-soon-note { margin: var(--sp-5) auto 0; max-width: 34rem; padding: var(--sp-3) var(--sp-5); border: 1px solid rgba(255,255,255,0.28); border-radius: var(--r-md); background: rgba(6,31,58,0.45); color: var(--on-dark); font-size: var(--fs-small); line-height: 1.6; text-align: center; }
+  .rec-soon-note b { display: block; font-size: 1.0625rem; margin-bottom: 2px; }
+  .rec-soon-note span { color: var(--on-dark-soft); }
+  #recSchedule .container { position: relative; }
+  html:not([data-rec="open"]):not([data-rec="closed"]) #gantt, html:not([data-rec="open"]):not([data-rec="closed"]) .gantt__note { filter: blur(7px) grayscale(0.4); opacity: 0.55; pointer-events: none; user-select: none; }
+  .rec-veil { position: absolute; z-index: 2; left: 50%; top: 58%; transform: translate(-50%, -50%); width: min(92%, 34rem); padding: var(--sp-5) var(--sp-6); border-radius: var(--r-md); background: var(--paper); box-shadow: 0 18px 48px rgba(6,31,58,0.16); text-align: center; }
+  .rec-veil .badge { margin-bottom: var(--sp-3); }
+  .rec-veil p { font-size: var(--fs-small); color: var(--c-text); line-height: 1.65; }
+  .rec-veil b { display: block; margin-bottom: 4px; font-size: 1.0625rem; color: var(--ink); }
+  .rec-veil .badge--soon, .apply-closed .badge--soon { background: var(--hy-blue-deep); color: #fff; }
+  /* 온라인 지원 */
+  .apply-box { max-width: 880px; }
+  .apply-box__lead { margin-top: var(--sp-3); font-size: var(--fs-small); color: var(--c-meta); }
+  .apply-closed { margin-top: var(--sp-6); padding: var(--sp-6); border: 1px dashed var(--c-border); border-radius: var(--r-md); background: var(--paper-sunk, #f5f7fa); text-align: center; }
+  .apply-closed .badge { margin-bottom: var(--sp-3); }
+  .apply-closed p { color: var(--c-text); line-height: 1.7; }
+  .apply-closed b { display: block; color: var(--ink); font-size: 1.0625rem; }
+  .apply-form { margin-top: var(--sp-6); }
+  .apply-form fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: var(--sp-5); min-width: 0; }
+  html:not([data-rec="open"]) .apply-form { filter: blur(3px); opacity: 0.45; pointer-events: none; user-select: none; }
+  .apply-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-5); }
+  .apply-form__wide { grid-column: 1 / -1; }
+  .apply-form__sec { margin: 0; padding-bottom: var(--sp-2); border-bottom: var(--bw) solid var(--rule); color: var(--hy-blue); font-size: 0.8125rem; font-weight: var(--fw-semi); letter-spacing: 0.06em; }
+  .apply-basic { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+  .apply-photo__box { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1.5px dashed var(--c-border); border-radius: var(--r-md); background: var(--paper-sunk, #f5f7fa); overflow: hidden; cursor: pointer; text-align: center; color: var(--c-meta); font-size: var(--fs-small); }
+  .apply-photo__box:hover { border-color: var(--hy-blue); }
+  .apply-photo__box input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .apply-photo__box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .apply-photo__box span { display: grid; gap: 4px; justify-items: center; }
+  .apply-photo__box .icon { width: 22px; height: 22px; color: var(--hy-blue); }
+  .apply-photo__box small { font-size: 0.75rem; }
+  .apply-pair { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--sp-2); }
+  .apply-form .field__label small { margin-left: 4px; font-weight: 400; color: var(--c-meta); font-size: 0.75rem; }
+  .apply-teams { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
+  .apply-teams label { position: relative; cursor: pointer; }
+  .apply-teams input { position: absolute; opacity: 0; inset: 0; }
+  .apply-teams span { display: grid; gap: 2px; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--paper); font-family: var(--font-en); font-weight: var(--fw-semi); color: var(--ink); text-align: center; transition: border-color var(--dur-fast), background var(--dur-fast); }
+  .apply-teams small { font-family: var(--font-ko); font-weight: 400; font-size: 0.75rem; color: var(--c-meta); }
+  .apply-teams input:checked + span { border-color: var(--hy-blue); background: var(--hy-blue-tint, #eaf1fa); box-shadow: inset 0 0 0 1px var(--hy-blue); }
+  .apply-teams input:focus-visible + span { outline: 2px solid var(--hy-blue); outline-offset: 2px; }
+  .apply-file { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-5); border: 1.5px dashed var(--c-border); border-radius: var(--r-md); background: var(--paper-sunk, #f5f7fa); cursor: pointer; color: var(--c-text); }
+  .apply-file:hover { border-color: var(--hy-blue); }
+  .apply-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .apply-file .icon { width: 22px; height: 22px; color: var(--hy-blue); flex: none; }
+  .apply-file.has-file { border-style: solid; border-color: var(--hy-blue); background: var(--hy-blue-tint, #eaf1fa); color: var(--ink); font-weight: var(--fw-semi); }
+  .apply-form__consent { align-items: flex-start; font-size: var(--fs-small); line-height: 1.6; }
+  .apply-form__consent small { display: block; color: var(--c-meta); }
+  .apply-form__foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); padding-top: var(--sp-5); border-top: var(--bw) solid var(--rule); }
+  .apply-form__msg { margin-right: auto; font-size: var(--fs-small); color: var(--c-meta); }
+  .apply-form__msg.is-error { color: #b42318; }
+  .apply-done { margin-top: var(--sp-6); padding: var(--sp-7) var(--sp-6); border-radius: var(--r-md); background: var(--hy-blue-tint, #eaf1fa); text-align: center; }
+  .apply-done .icon { width: 40px; height: 40px; color: var(--hy-blue); }
+  .apply-done h3 { margin-top: var(--sp-3); font-size: var(--fs-h3); color: var(--ink); }
+  .apply-done p { margin-top: var(--sp-2); color: var(--c-text); }
+  @media (max-width: 639px) { .apply-basic { grid-template-columns: 1fr; } .apply-photo { width: 140px; } .apply-form__grid, .apply-teams { grid-template-columns: 1fr 1fr; } .apply-form__grid > * { grid-column: 1 / -1; } .rec-veil { position: relative; left: auto; top: auto; transform: none; width: auto; margin-bottom: var(--sp-4); } }
   #recApply { background: var(--paper-alt); }
   .apply-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); }
   .apply-steps li { padding-top: var(--sp-5); border-top: var(--bw-strong) solid var(--ink); display: grid; gap: var(--sp-3); align-content: start; }
@@ -684,6 +745,11 @@
   .iv__k { font-family: var(--font-display); font-size: var(--fs-h1); font-weight: var(--fw-semi); color: var(--on-dark-soft); }
   .iv h3 { margin-top: var(--sp-3); font-size: var(--fs-h3); color: var(--on-dark); }
   .iv p { margin-top: var(--sp-2); color: var(--on-dark-soft); }
+  .iv-lead { margin: 0 0 var(--sp-5); font-size: var(--fs-lead); color: var(--on-dark-soft); }
+  .iv-lead strong { color: var(--on-dark); font-weight: var(--fw-semi); }
+  /* 두 면접이 한 자리라는 걸 보이도록 가운데 '+' 표시 (순서 숫자 대신 영어 라벨) */
+  .iv--together .iv__col + .iv__col { position: relative; }
+  .iv--together .iv__col + .iv__col::before { content: "+"; position: absolute; left: 0; top: 50%; transform: translate(-50%, -50%); width: 36px; height: 36px; display: grid; place-items: center; border: var(--bw) solid var(--on-dark-faint); border-radius: 50%; background: var(--hy-blue-deep, #0a3866); color: var(--on-dark); font: var(--fw-semi) 1.25rem/1 var(--font-display); }
   .iv-teams { margin: 0; border-top: var(--bw) solid var(--on-dark-faint); }
   .iv-teams > div { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--sp-4); padding-block: var(--sp-4); border-bottom: var(--bw) solid var(--on-dark-faint); }
   .iv-teams dt { font-weight: var(--fw-bold); color: var(--on-dark); }
@@ -716,6 +782,7 @@
     .matrix__row .mlv { display: inline-block; width: 4.5rem; font-family: var(--font-en); font-weight: var(--fw-bold); color: var(--hy-blue-deep); }
     .cur-teams, .cc, .apply-steps, .iv, .req, .faq { grid-template-columns: 1fr; }
     .cc__item + .cc__item, .iv__col + .iv__col { padding-left: 0; border-left: 0; border-top: var(--bw) solid var(--on-dark-faint); }
+    .iv--together .iv__col + .iv__col::before { left: 50%; top: 0; }
     .gantt { overflow-x: auto; }
     .gantt__axis, .gantt__row { min-width: 760px; }
   }
@@ -892,8 +959,6 @@
   .rpt-sub { margin-top: var(--sp-4); }
   .rpt-sub .segment__item { border: 0; cursor: pointer; background: none; font: inherit; font-size: var(--fs-small); }
   .rpt-sub .segment__item[aria-pressed="true"] { background: var(--paper); color: var(--c-accent); font-weight: var(--fw-semi); box-shadow: var(--sh-1); }
-  .rpt-admin-note { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-4) 0 0; font-size: var(--fs-small); color: var(--c-meta); }
-  .rpt-admin-note .icon { width: 16px; height: 16px; }
   .rpt .table-wrap { margin-top: var(--sp-5); }
   .rpt-kind { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--c-meta); white-space: nowrap; }
   .rpt-lock { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--sp-2); padding: 2px 8px; border-radius: 999px; background: var(--paper-sunk); color: var(--ink-soft); font-size: 0.75rem; font-weight: var(--fw-semi); vertical-align: 2px; white-space: nowrap; }
@@ -902,6 +967,9 @@
   .rpt-table .file-btn.is-locked { color: var(--ink-muted); }
   .rpt-table .col-scope, .rpt-table .col-gen, .rpt-table .col-term { width: 1%; white-space: nowrap; }
   .rpt-table .col-co { font-weight: var(--fw-semi); color: var(--ink); white-space: nowrap; }
+  #rptBody tr { cursor: pointer; transition: background var(--dur-fast, .15s); }
+  #rptBody tr:hover { background: var(--paper-sunk, #f5f7fa); }
+  #rptBody tr:hover .table__title { color: var(--c-accent); }
   .rpt-table .col-gen, .rpt-table .col-term, .rpt-table .col-date { color: var(--c-meta); white-space: nowrap; }
   .rpt-scope { height: 32px; padding: 0 28px 0 10px; border: var(--bw) solid var(--c-border-input); border-radius: var(--r-sm); background: var(--paper); font: inherit; font-size: var(--fs-small); color: var(--ink); }
   .rpt-empty { margin-top: var(--sp-5); }
@@ -1596,7 +1664,7 @@
       <div>
         <p class="label">Our Teams</p>
         <h2 class="statement" id="teamsTitle">4개 팀으로<br><strong>금융 전반</strong>을 다룹니다</h2>
-        <p class="statement-lead">하나의 학회에서 시작해 파생상품&nbsp;·&nbsp;퀀트&nbsp;·&nbsp;IBD&nbsp;·&nbsp;리서치 4개&nbsp;팀으로 나뉘었습니다. 각 팀은 맡은 분야를 깊이 공부하고, 연합 스터디에서 서로의 시각을 나눕니다.</p>
+        <p class="statement-lead">HYFE는 파생상품&nbsp;·&nbsp;퀀트&nbsp;·&nbsp;IBD&nbsp;·&nbsp;리서치 4개&nbsp;팀으로 운영됩니다. 각 팀은 맡은 분야를 깊이 공부하고, 연합 스터디에서 서로의 시각을 나눕니다.</p>
         <ul class="team-list">
           <li><span class="team-list__en">Derivatives</span><span class="team-list__ko">파생상품팀</span><p>파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로&nbsp;리포트를 작성합니다.</p></li>
           <li><span class="team-list__en">Quant</span><span class="team-list__ko">퀀트팀</span><p>알파/마켓메이킹 모델을 만들고 검증합니다.</p></li>
@@ -1921,11 +1989,13 @@
     <ol class="crumb" aria-label="현재 위치"><li><a href="/">Home</a></li><li aria-current="page">Recruiting</li></ol>
     <span class="badge badge--soon" id="recBadge">모집 예정</span>
     <h1 class="page-hero__title" id="recPageTitle" tabindex="-1">40th Recruiting</h1>
-    <p class="page-hero__ko rec-sub"><span>Autumn 2026</span><span class="rec-sub__sep"> · </span><span>Derivatives · Quant · IBD · Research</span></p>
+    <p class="page-hero__ko rec-sub"><span>Spring 2027</span><span class="rec-sub__sep"> · </span><span>Derivatives · Quant · IBD · Research</span></p>
     <div class="rec-hero__cta">
-      <a class="btn btn--on-dark btn--primary btn--l" href="/api/recruiting/application/download" download="2026_Autumn_HYFE_지원서.docx" data-docx aria-label="지원서 받기 (Word 파일)">Application</a>
+      <a class="btn btn--on-dark btn--primary btn--l" href="#recForm">Application</a>
       <a class="btn btn--on-dark btn--secondary btn--l" href="#recSchedule">Schedule</a>
     </div>
+    <!-- 선규 12/11: 40기는 2027년 1~2월 모집. 모집 중이 아닐 때 이 안내가 크게 보임 (html[data-rec] = soon / open / closed, 실제 사이트는 관리자 설정값) -->
+    <p class="rec-soon-note rec-when-soon"><b>40기 모집은 2027년 1~2월에 진행합니다.</b><span>지금은 지원을 받지 않습니다. 일정이 확정되면 이 페이지와 인스타그램 @hanyang_hyfe에 공지합니다.</span></p>
   </div>
 </section>
 
@@ -1933,6 +2003,7 @@
 <section class="block" id="recSchedule" aria-labelledby="recSchTitle">
   <div class="container">
     <h2 class="statement cur-title" id="recSchTitle"><strong>모집 일정</strong></h2>
+    <div class="rec-veil rec-when-soon" role="note"><span class="badge badge--soon">모집 예정</span><p><b>40기 모집 일정은 아직 정해지지 않았습니다.</b> 2027년 1~2월 모집 공고와 함께 공개합니다. 아래는 지난 39기 일정입니다.</p></div>
     <div class="gantt" id="gantt" role="img" aria-label="모집 일정: 서류 접수 7월 13일부터 26일 자정, 모집 설명회 7월 24일 오후 7시 줌, 서류 발표 7월 27일부터 28일, 리서치팀 스탁피치 제출 7월 30일 자정, 대면 면접 7월 31일부터 8월 2일, 최종 발표 8월 3일"></div>
     <p class="gantt__note">일정은 매 학기 관리자가 수정합니다. (26-2 기준)</p>
   </div>
@@ -1943,10 +2014,67 @@
   <div class="container rec-apply">
     <h2 class="statement cur-title" id="recApplyTitle"><strong>지원 방법</strong></h2>
     <ol class="apply-steps">
-      <li><span class="apply-steps__n">01</span><h3>지원서 받기</h3><p>버튼을 누르면 지원서 파일이 바로 내려받아집니다. 인스타그램 @hanyang_hyfe 링크에도 있습니다.</p><a class="btn btn--secondary btn--s" href="/api/recruiting/application/download" download="2026_Autumn_HYFE_지원서.docx" data-docx>지원서 받기</a></li>
-      <li><span class="apply-steps__n">02</span><h3>작성하기</h3><p>파일명은 <b>2026_Autumn_HYFE_학과_이름</b>으로 저장합니다.</p></li>
-      <li><span class="apply-steps__n">03</span><h3>PDF로 메일 제출</h3><p>지원서는 <b class="apply-must">반드시 PDF</b>로 변환해 <b>hanyanghyfe@naver.com</b>으로, 메일 제목도 파일명과 같게. 7월 26일(일) 23:59까지.</p><button type="button" class="btn btn--secondary btn--s copy-mail" data-copy="hanyanghyfe@naver.com"><svg class="icon btn__icon" aria-hidden="true"><use href="#i-copy"/></svg><span class="btn__label">메일 주소 복사</span></button><span class="copy-done" role="status" aria-live="polite"></span></li>
+      <li><span class="apply-steps__n">01</span><h3>지원서 양식 받기</h3><p>버튼을 누르면 지원서 양식(Word)이 바로 내려받아집니다.</p><a class="btn btn--secondary btn--s" href="/design/mockup/img/forms/2027-spring-hyfe-application.docx" download="2027_Spring_HYFE_지원서.docx">양식 받기</a><!-- 선규 12/11: 지원서 양식을 사이트 파일로 직접 (관리자 업로드 파일이 깨져 있어 교체) --></li>
+      <li><span class="apply-steps__n">02</span><h3>작성 후 PDF로 저장</h3><p>작성한 지원서를 <b class="apply-must">반드시 PDF</b>로 저장합니다. 4MB 이하만 올릴 수 있습니다.</p></li>
+      <li><span class="apply-steps__n">03</span><h3>홈페이지에서 제출</h3><p>메일이 아니라 <b>아래 지원 양식</b>에 정보를 적고 PDF를 올려 제출합니다. 로그인하지 않아도 됩니다.</p><a class="btn btn--secondary btn--s" href="#recForm">지원 양식으로</a></li>
     </ol>
+  </div>
+</section>
+
+<!-- 2-1. 온라인 지원 (선규 12/11): 비회원이 홈페이지로 지원서 PDF 제출, 관리자 화면에서만 열람. 모집 중(open)일 때만 열림 -->
+<section class="block" id="recForm" aria-labelledby="recFormTitle">
+  <div class="container apply-box">
+    <div class="apply-box__head">
+      <h2 class="statement cur-title" id="recFormTitle"><strong>온라인 지원</strong></h2>
+      <p class="apply-box__lead">제출한 지원서는 운영진(관리자)만 볼 수 있습니다.</p>
+    </div>
+    <div class="apply-closed rec-when-soon" role="status"><span class="badge badge--soon">모집 예정</span><p><b>지금은 지원 기간이 아닙니다.</b> 40기 모집은 2027년 1~2월에 진행합니다. 모집이 시작되면 이곳에서 바로 지원할 수 있습니다.</p></div>
+    <div class="apply-closed rec-when-closed" role="status"><span class="badge badge--closed">모집 마감</span><p><b>이번 모집은 마감되었습니다.</b> 다음 모집 일정은 인스타그램 @hanyang_hyfe에 공지합니다.</p></div>
+    <form class="apply-form" id="applyForm" novalidate>
+      <fieldset id="applyFieldset">
+        <legend class="sr-only">지원서 제출</legend>
+        <p class="apply-form__sec">기본사항</p>
+        <div class="apply-basic">
+          <div class="apply-photo">
+            <label class="apply-photo__box" for="apPhoto"><input id="apPhoto" type="file" accept="image/jpeg,image/png,image/webp" required><img id="apPhotoImg" alt="" hidden><span id="apPhotoHint"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>사진 올리기<small>증명사진 · JPG · PNG</small></span></label>
+          </div>
+          <div class="apply-form__grid">
+            <div class="field"><label class="field__label" for="apName">이름</label><div class="field__wrap"><input class="field__control" id="apName" name="name" autocomplete="name" maxlength="40" required></div></div>
+            <div class="field"><label class="field__label" for="apBirth">생년월일</label><div class="field__wrap"><input class="field__control" id="apBirth" name="birthDate" type="date" min="1960-01-01" max="2015-12-31" required></div></div>
+            <div class="field"><label class="field__label" for="apGender">성별</label><div class="field__wrap"><select class="field__control" id="apGender" name="gender" required><option value="">선택</option><option value="M">남</option><option value="F">여</option></select></div></div>
+            <div class="field"><label class="field__label" for="apPhone">연락처</label><div class="field__wrap"><input class="field__control" id="apPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" required></div></div>
+            <div class="field"><label class="field__label" for="apEmail">이메일</label><div class="field__wrap"><input class="field__control" id="apEmail" name="email" type="email" autocomplete="email" maxlength="120" placeholder="결과 안내를 받을 주소" required></div></div>
+            <div class="field"><span class="field__label" id="apGradeLabel">학년 / 학번</span><div class="apply-pair"><div class="field__wrap"><select class="field__control" id="apGrade" name="grade" aria-label="학년" required><option value="">학년</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="4">4학년</option><option value="5">5학년 이상</option></select></div><div class="field__wrap"><input class="field__control" id="apStudentNo" name="studentNo" inputmode="numeric" maxlength="10" placeholder="2024XXXXXX" aria-label="학번" required></div></div></div>
+            <div class="field"><label class="field__label" for="apDept">주 전공</label><div class="field__wrap"><input class="field__control" id="apDept" name="department" maxlength="60" placeholder="예: 경영학부" required></div></div>
+            <div class="field"><label class="field__label" for="apDouble">부(복수)전공 <small>있는 경우</small></label><div class="field__wrap"><input class="field__control" id="apDouble" name="doubleMajor" maxlength="60"></div></div>
+            <div class="field"><label class="field__label" for="apHigh">졸업 고등학교</label><div class="field__wrap"><input class="field__control" id="apHigh" name="highSchool" maxlength="60" required></div></div>
+            <div class="field"><label class="field__label" for="apMil">군필 여부</label><div class="field__wrap"><select class="field__control" id="apMil" name="military" required><option value="">선택</option><option value="DONE">군필</option><option value="NOT_DONE">미필</option><option value="NA">해당 없음</option></select></div></div>
+            <div class="field"><label class="field__label" for="apGoal">향후 희망 직군</label><div class="field__wrap"><input class="field__control" id="apGoal" name="careerGoal" maxlength="80" placeholder="예: 증권사 리서치" required></div></div>
+            <div class="field"><label class="field__label" for="apGrad">졸업 예정</label><div class="field__wrap"><input class="field__control" id="apGrad" name="graduationExpected" type="month" required></div></div>
+          </div>
+        </div>
+        <div class="field apply-form__team" role="radiogroup" aria-labelledby="apTeamLabel">
+          <span class="field__label" id="apTeamLabel">희망 지원 팀</span>
+          <div class="apply-teams">
+            <label><input type="radio" name="team" value="DERIVATIVES" required><span>Derivatives<small>파생상품</small></span></label>
+            <label><input type="radio" name="team" value="QUANT"><span>Quant<small>퀀트</small></span></label>
+            <label><input type="radio" name="team" value="IBD"><span>IBD<small>투자은행</small></span></label>
+            <label><input type="radio" name="team" value="RESEARCH"><span>Research<small>리서치</small></span></label>
+          </div>
+        </div>
+        <div class="field">
+          <p class="apply-form__sec">지원서</p>
+          <label class="field__label" for="apFile">지원서 PDF <small>양식 전체를 PDF로</small></label>
+          <label class="apply-file" for="apFile"><input id="apFile" name="file" type="file" accept=".pdf,application/pdf" required><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span class="apply-file__name" id="apFileName">PDF 파일을 선택하세요 · 4MB 이하</span></label>
+        </div>
+        <label class="check apply-form__consent"><input type="checkbox" name="privacyConsent" value="true" required><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span><span>개인정보 수집 · 이용에 동의합니다. <small>수집 항목: 사진 · 이름 · 생년월일 · 성별 · 연락처 · 이메일 · 학년 · 학번 · 전공 · 졸업 고등학교 · 군필 여부 · 희망 직군 · 졸업 예정 · 지원서 / 목적: 신입 학회원 선발과 결과 안내 / 보유 기간: 선발이 끝난 뒤 지체 없이 파기</small></span></label>
+        <div class="apply-form__foot">
+          <p class="apply-form__msg" id="applyMsg" role="status" aria-live="polite"></p>
+          <button class="btn btn--primary btn--l" type="submit" id="applySubmit">지원서 제출</button>
+        </div>
+      </fieldset>
+    </form>
+    <div class="apply-done" id="applyDone" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><h3>지원서를 제출했습니다</h3><p>운영진이 확인한 뒤 입력한 연락처로 결과를 안내합니다. 수정이 필요하면 hanyanghyfe@naver.com으로 연락해 주세요.</p></div>
   </div>
 </section>
 
@@ -1954,13 +2082,15 @@
 <section class="block is-dark" id="rec-process" aria-labelledby="recIvTitle">
   <div class="container">
     <h2 class="statement statement--on-dark cur-title" id="recIvTitle"><strong>면접 절차</strong></h2>
-    <div class="iv">
-      <div class="iv__col"><span class="iv__k">1차</span><h3>인적성 면접</h3><p>지원서를 바탕으로 인적성과 팀워크를 봅니다.</p></div>
-      <div class="iv__col"><span class="iv__k">2차</span><h3>금융 지식 면접</h3><p>지망 팀 팀장이 주도해 금융에 대한 관심과 이해도를 봅니다.</p></div>
+    <!-- 선규 12/11: 면접은 1차 · 2차로 나뉘지 않고, 한 번의 대면 면접에서 인적성과 금융 지식을 함께 봄 -->
+    <p class="iv-lead"><strong>서류 합격자에 한해</strong> 대면 면접을 봅니다. 면접에서는 인적성과 금융 지식을 함께 봅니다.</p>
+    <div class="iv iv--together">
+      <div class="iv__col"><span class="iv__k">Fit</span><h3>인적성 면접</h3><p>지원서를 바탕으로 인적성과 팀워크를 봅니다.</p></div>
+      <div class="iv__col"><span class="iv__k">Finance</span><h3>금융 지식 면접</h3><p>지망 팀 팀장이 주도해 금융에 대한 관심과 이해도를 봅니다.</p></div>
     </div>
     <dl class="iv-teams">
       <div><dt>파생상품 · 퀀트 · IBD</dt><dd>2인 1조 · 약 35분</dd></div>
-      <div><dt>리서치</dt><dd>개인 스탁피치 기반 · 1 대 多 · 약 30분 <small>(스탁피치 자료는 7월 30일 자정까지 제출)</small></dd></div>
+      <div><dt>리서치</dt><dd>개인 스탁피치 기반 · 1 대 多 · 약 30분 <small>(스탁피치 제출 기한은 모집 일정에서 안내)</small></dd></div>
     </dl>
   </div>
 </section>
@@ -1999,8 +2129,8 @@
       <details class="accordion__item"><summary class="accordion__q"><span class="accordion__q-mark">Q</span><span class="accordion__q-text">전공이나 학년 제한이 있나요?</span><svg class="icon accordion__chev"><use href="#i-chev"/></svg></summary><div class="accordion__a">없습니다. 금융권에 관심 있는 한양대학교 학생이면 전공 · 학년 · 학번과 상관없이 지원할 수 있습니다.</div></details>
       <details class="accordion__item"><summary class="accordion__q"><span class="accordion__q-mark">Q</span><span class="accordion__q-text">얼마나 활동해야 하나요?</span><svg class="icon accordion__chev"><use href="#i-chev"/></svg></summary><div class="accordion__a">두 학기 이상, 휴회 없이 같은 팀에서 활동할 수 있어야 합니다. 정규 세션은 매주 월 · 목 19:00 ~ 22:00입니다.</div></details>
       <details class="accordion__item"><summary class="accordion__q"><span class="accordion__q-mark">Q</span><span class="accordion__q-text">인턴과 같이 할 수 있나요?</span><svg class="icon accordion__chev"><use href="#i-chev"/></svg></summary><div class="accordion__a">첫 학기에는 학회 활동에 전념할 수 있는 분을 찾습니다. 인턴 근무로 인한 지각은 2학기 이상 활동한 회원에 한해 팀장 재량으로 허용됩니다.</div></details>
-      <details class="accordion__item"><summary class="accordion__q"><span class="accordion__q-mark">Q</span><span class="accordion__q-text">리서치팀 면접은 다른가요?</span><svg class="icon accordion__chev"><use href="#i-chev"/></svg></summary><div class="accordion__a">리서치팀은 개인이 준비한 스탁피치로 면접을 봅니다. 스탁피치 자료는 7월 30일(목) 자정까지 제출하며, 면접은 1 대 多 형식으로 약 30분입니다.</div></details>
-      <details class="accordion__item"><summary class="accordion__q"><span class="accordion__q-mark">Q</span><span class="accordion__q-text">모집 설명회는 어떻게 참여하나요?</span><svg class="icon accordion__chev"><use href="#i-chev"/></svg></summary><div class="accordion__a">7월 24일(금) 오후 7시 Zoom으로 열립니다. 당일 오후 6시 50분에 네이버 카페와 인스타그램에 설명회 자료와 참가 링크가 올라옵니다.</div></details>
+      <details class="accordion__item"><summary class="accordion__q"><span class="accordion__q-mark">Q</span><span class="accordion__q-text">리서치팀 면접은 다른가요?</span><svg class="icon accordion__chev"><use href="#i-chev"/></svg></summary><div class="accordion__a">리서치팀은 개인이 준비한 스탁피치로 면접을 봅니다. 스탁피치 자료는 모집 일정에 안내된 기한까지 제출하며, 면접은 1 대 多 형식으로 약 30분입니다.</div></details>
+      <details class="accordion__item"><summary class="accordion__q"><span class="accordion__q-mark">Q</span><span class="accordion__q-text">모집 설명회는 어떻게 참여하나요?</span><svg class="icon accordion__chev"><use href="#i-chev"/></svg></summary><div class="accordion__a">모집 기간 중 Zoom으로 열립니다(날짜는 모집 일정에서 안내). 시작 10분 전에 네이버 카페와 인스타그램에 설명회 자료와 참가 링크가 올라옵니다.</div></details>
     </div>
   </div>
 </section>
@@ -2096,10 +2226,9 @@
       <div class="field rpt-search"><label class="field__label sr-only" for="rptQ">리포트 검색</label><div class="field__wrap field__wrap--icon"><svg class="icon field__lead-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="field__control" id="rptQ" type="search" placeholder="검색"></div></div>
     </div>
     <div class="rpt-sub" id="rptSub" hidden><nav class="segment" aria-label="세부 분류" id="rptSeg"></nav></div>
-    <p class="rpt-admin-note admin-only"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>관리자: 리포트마다 <b>공개 범위</b>를 바꿀 수 있습니다. 학회원 공개로 두면 로그인한 학회원에게만 목록에 보입니다.</span></p>
     <div class="table-wrap">
       <table class="table rpt-table">
-        <thead><tr><th scope="col">팀</th><th scope="col">기업 · 딜</th><th scope="col">제목</th><th class="col-gen" scope="col">기수</th><th scope="col">발행일</th><th class="col-file" scope="col">PDF</th><th class="col-scope admin-only" scope="col">공개 범위</th></tr></thead>
+        <thead><tr><th scope="col">팀</th><th scope="col">주제</th><th scope="col">제목</th><th class="col-gen" scope="col">기수</th><th scope="col">발행일</th><th class="col-file" scope="col">PDF</th><th class="col-scope admin-only" scope="col">공개 범위</th></tr></thead>
         <tbody id="rptBody"></tbody>
       </table>
     </div>
@@ -2485,6 +2614,53 @@
       .catch(() => { if (proto) render(SAMPLE, Date.now()); });
     load(); setInterval(load, 5 * 60 * 1000);
   })();
+  // 선규 12/11: 온라인 지원서 제출 (비회원). 실제 사이트는 /api/recruiting/applications, 모집 중일 때만 서버가 받음
+  (() => {
+    const form = document.getElementById('applyForm'); if (!form) return;
+    const file = document.getElementById('apFile'), fileName = document.getElementById('apFileName'), msg = document.getElementById('applyMsg'), btn = document.getElementById('applySubmit'), done = document.getElementById('applyDone');
+    const say = (t, err) => { msg.textContent = t; msg.classList.toggle('is-error', !!err); };
+    // 사진: 미리보기 + 브라우저에서 600×800 JPEG로 줄여 보냄 (요청 크기 4.5MB 한도 안에)
+    const photo = document.getElementById('apPhoto'), photoImg = document.getElementById('apPhotoImg'), photoHint = document.getElementById('apPhotoHint');
+    let photoBlob = null;
+    photo.addEventListener('change', async () => {
+      const f = photo.files[0]; photoBlob = null;
+      if (!f) { photoImg.hidden = true; photoHint.hidden = false; return; }
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { say('사진은 JPG · PNG 파일만 올릴 수 있습니다.', true); photo.value = ''; return; }
+      try {
+        const bmp = await createImageBitmap(f);
+        const k = Math.min(1, 600 / bmp.width, 800 / bmp.height), c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        photoBlob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+        photoImg.src = URL.createObjectURL(photoBlob); photoImg.hidden = false; photoHint.hidden = true; say('');
+      } catch { say('사진을 읽지 못했습니다. 다른 파일로 올려 주세요.', true); photo.value = ''; }
+    });
+    file.addEventListener('change', () => {
+      const f = file.files[0];
+      file.closest('.apply-file').classList.toggle('has-file', !!f);
+      fileName.textContent = f ? `${f.name} · ${(f.size / 1048576).toFixed(1)}MB` : 'PDF 파일을 선택하세요 · 4MB 이하';
+      if (f && !/\.pdf$/i.test(f.name)) say('지원서는 PDF 파일만 올릴 수 있습니다.', true);
+      else if (f && f.size > 4 * 1048576) say('PDF 파일은 4MB 이하만 올릴 수 있습니다.', true);
+      else say('');
+    });
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (document.documentElement.dataset.rec !== 'open') return say('지금은 지원 기간이 아닙니다.', true);
+      const f = file.files[0], fd = new FormData(form);
+      if (!photoBlob) return say('사진을 올려 주세요.', true);
+      fd.set('photo', photoBlob, 'photo.jpg');
+      if (!form.checkValidity()) { form.reportValidity(); return say('빈 칸을 모두 채워 주세요.', true); }
+      if (!f || !/\.pdf$/i.test(f.name)) return say('지원서는 PDF 파일만 올릴 수 있습니다.', true);
+      if (f.size > 4 * 1048576) return say('PDF 파일은 4MB 이하만 올릴 수 있습니다.', true);
+      btn.disabled = true; say('제출하는 중…');
+      try {
+        const res = await fetch('/api/recruiting/applications', { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) throw new Error(data.message || (res.status === 413 ? 'PDF 파일이 너무 큽니다. 4MB 이하로 줄여 주세요.' : '지원서를 제출하지 못했습니다.'));
+        form.hidden = true; done.hidden = false; done.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch (err) { say(err.message, true); btn.disabled = false; }
+    });
+  })();
   const heroImg = new Image(); heroImg.onload = () => document.querySelector('.hero').classList.add('has-photo'); heroImg.src = 'img/hero.jpg';
 
   /* ===== 페이지 이동 (시안 전용) =====
@@ -2705,13 +2881,14 @@
     document.body.classList.toggle('is-admin', pAdmin.checked && pMember.checked);
     // v140 시안 전용: 실제 사이트는 서버(authored-actions.ts)가 Reports 검색줄 옆에 글쓰기 버튼을 붙임. 시안에서도 같은 자리에 보이게(이 블록은 배포 때 빠짐)
     document.getElementById('rptWriteProto')?.remove();
-    if (pMember.checked) { const bar = document.querySelector('.rpt-bar'); if (bar) bar.insertAdjacentHTML('beforeend', pAdmin.checked ? '<a id="rptWriteProto" class="btn btn--primary" style="flex:none" href="/reports/new">공개 레포트 작성</a>' : '<a id="rptWriteProto" class="btn btn--primary" style="flex:none" href="/reports/team/new">팀 자료 작성</a>'); }
+    if (pMember.checked) { const bar = document.querySelector('.rpt-bar'); if (bar) bar.insertAdjacentHTML('beforeend', pAdmin.checked ? '<a id="rptWriteProto" class="btn btn--primary" style="flex:none" href="/reports/new">자료 업로드</a>' : '<a id="rptWriteProto" class="btn btn--primary" style="flex:none" href="/reports/team/new">자료 업로드</a>'); }
     document.getElementById('rptWriteProto')?.addEventListener('click', e => { if (location.protocol === 'file:') { e.preventDefault(); alert('시안 파일에서는 작성 화면이 열리지 않습니다. 실제 사이트에서는 이 버튼을 누르면 팀 → 자료 분야 → 제목 → PDF 첨부 화면이 열립니다.'); } });
     if (window.__edReady) { renderCohort(+(cohortTabs.querySelector('[aria-selected="true"]')?.dataset.n ?? LATEST)); fillEdit(); renderRpt(); }
     document.querySelectorAll('[data-guest]').forEach(el => el.hidden = pMember.checked);
     document.querySelectorAll('[data-member]').forEach(el => el.hidden = !pMember.checked);
     document.body.classList.toggle('has-reports', pReports.checked);
     const r = recruitData[pRecruit.value];
+    document.documentElement.dataset.rec = pRecruit.value;
     recBadge.className = 'badge ' + r.cls; recBadge.innerHTML = (pRecruit.value === 'open' ? '<span class="badge__dot"></span>' : '') + r.label;
     recruitBadge.className = 'badge ' + r.cls; recruitBadge.innerHTML = (pRecruit.value === 'open' ? '<span class="badge__dot"></span>' : '') + r.label;
     history.replaceState(null, '', '?' + new URLSearchParams({ member: +pMember.checked, reports: pReports.checked ? pCount.value : 0, recruit: pRecruit.value }) + location.hash);
@@ -2811,9 +2988,13 @@
   }
   // v52 (사용자): 역할(리서치팀 팀장 등)은 그 학기 임원진에서만. 입회 기수 탭에서는 역할 없이 학회원으로
   const TEAM_OF_ROLE = r => /파생/.test(r) ? 'Derivatives' : /퀀트/.test(r) ? 'Quant' : /IBD/.test(r) ? 'IBD' : /리서치/.test(r) ? 'Research' : '';
+  // v147 (사용자 12/11): 같은 사람 프로필이 두 개면(관리자 프로필 + 본인 가입 프로필) 한 번만 — 같은 기수·같은 팀·이름(공백 무시)이면 경력·직책·사진이 더 많은 쪽을 남김
+  const personKey = (p, n) => `${String(p.name || '').replace(/\s+/g, '')}|${p.gen || n}|${p.team || ''}`;
+  const personScore = p => (p.careers ? p.careers.length : 0) * 2 + (p.role ? 1 : 0) + (p.photo ? 1 : 0);
   function membersOf(n) {
-    const out = [...(PEOPLE[n] || [])];
-    Object.values(EXEC).flat().filter(p => (p.gen || 0) === n && !out.some(o => o.name === p.name))
+    const out = [];
+    (PEOPLE[n] || []).forEach(p => { const i = out.findIndex(o => personKey(o, n) === personKey(p, n)); if (i < 0) out.push(p); else if (personScore(p) > personScore(out[i])) out[i] = p; });
+    Object.values(EXEC).flat().filter(p => (p.gen || 0) === n && !out.some(o => String(o.name || '').replace(/\s+/g, '') === String(p.name || '').replace(/\s+/g, '')))
       .forEach(p => out.push({ name: p.name, gen: p.gen, team: p.team || TEAM_OF_ROLE(p.role || ''), dept: p.dept, photo: p.photo, careers: p.careers }));
     return out.sort((x, y) => x.name.localeCompare(y.name, 'ko'));
   }
@@ -3142,6 +3323,12 @@
   rptTabs.addEventListener('click', e => { const a = e.target.closest('[data-team]'); if (!a) return; e.preventDefault(); rptTeam = a.dataset.team; rptKind = 'all'; renderRpt(); });
   rptSeg.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { rptKind = b.dataset.kind; renderRpt(); } });
   rptQ.addEventListener('input', renderRpt);
+  // 선규 12/11: 제목만이 아니라 줄 전체를 눌러도 글로 들어가게 (PDF · 공개 범위 등 다른 버튼은 그대로)
+  rptBody.addEventListener('click', e => {
+    if (e.target.closest('a, button, select, input, label') || getSelection().toString()) return;
+    const link = e.target.closest('tr')?.querySelector('a.table__title'); if (!link) return;
+    if (e.metaKey || e.ctrlKey) window.open(link.href, '_blank'); else link.click();
+  });
   rptBody.addEventListener('change', e => { const s = e.target.closest('.rpt-scope'); if (!s) return; RPT.find(r => r.no === +s.dataset.no).scope = s.value; renderRpt(); });
   /* ===== LOUNGE 면접 후기 (v65) — 시안 자리 데이터. 실제는 Supabase 면접 후기 표(회원 전용) =====
      검색 범위: t = 제목만, b = 내용만, tb = 제목+내용(기본). 내용에서 찾으면 찾은 부분을 제목 아래 한 줄로 */

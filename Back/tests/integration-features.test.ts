@@ -232,6 +232,26 @@ describe("integration feature validation and persistence", () => {
     expect(visitor.posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: saved.id, team: "RESEARCH", boardType: "TEAM_RESEARCH_OUTPUT" })]));
   }, 30_000);
 
+  it("lets the uploader and admins edit team materials, moving the post when the team changes", async () => {
+    const team = await import("@/app/api/reports/team/route");
+    const item = await import("@/app/api/posts/[id]/route");
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    const created = await team.POST(new Request("http://localhost/api/reports/team", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ title: "운송 산업 리포트", team: "RESEARCH", subKind: "industry", subject: "운송", cohort: 39, visibility: "PUBLIC" }) }));
+    expect(created.status).toBe(200);
+    const { post } = await created.json();
+    const context = { params: Promise.resolve({ id: post.id }) };
+    const patch = (body: unknown) => item.PATCH(new Request("http://localhost/api/posts/" + post.id, { method: "PATCH", headers: mutationHeaders, body: JSON.stringify(body) }), context);
+    session.token = createSessionToken("user-interview", Date.now() + 60_000, 0);
+    expect((await patch({ title: "남의 글 수정" })).status).toBe(403);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await patch({ title: "" })).status).toBe(400);
+    expect((await patch({ title: "IPO 딜 분석", team: "IBD", subKind: "IPO", subject: "상장 예정사", cohort: 38, visibility: "PRIVATE" })).status).toBe(200);
+    const [row] = await query<{ title: string; board_type: string; team: string; sub_kind: string; subject: string; cohort: number; visibility: string; content: string }>("SELECT title,board_type,team,sub_kind,subject,cohort,visibility,content FROM posts WHERE id=$1", [post.id]);
+    expect(row).toEqual({ title: "IPO 딜 분석", board_type: "TEAM_IB_OUTPUT", team: "IBD", sub_kind: "IPO", subject: "상장 예정사", cohort: 38, visibility: "PRIVATE", content: "" });
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await patch({ subject: "관리자 수정" })).status).toBe(200);
+  }, 30_000);
+
   it("rejects malformed login values before password hashing", async () => {
     const { POST } = await import("@/app/api/auth/login/route");
     const malformed = new Request("http://localhost/api/auth/login", { method: "POST", headers: mutationHeaders, body: "{" });
@@ -447,6 +467,16 @@ describe("integration feature validation and persistence", () => {
     expect(await completePasswordReset(expired, "thirdPass123")).toBe(false);
   });
 
+  it("links a new account to the admin-made profile of the same name and cohort instead of creating a duplicate", async () => {
+    const now = new Date().toISOString();
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,careers,created_at,updated_at) VALUES('admin-made-38',NULL,'정아연',38,'IBD','[{\"org\":\"대신증권\",\"type\":\"intern\"}]'::jsonb,$1,$1)", [now]);
+    await createApplicant({ name: "정아연", loginId: "ayeon38", passwordHash: hashPassword("secure1234"), email: "ayeon@example.org", cohort: 38, team: "IBD" });
+    const applicant = (await query<{ id: string }>("SELECT id FROM users WHERE login_id='ayeon38'"))[0];
+    await approveApplicant("user-admin", applicant.id);
+    const rows = await query<{ id: string; user_id: string | null }>("SELECT id,user_id FROM member_profiles WHERE cohort=38 AND name='정아연' AND deleted_at IS NULL");
+    expect(rows).toEqual([{ id: "admin-made-38", user_id: applicant.id }]);
+  }, 30_000);
+
   it("stores signup fields, enforces duplicate IDs, and atomically approves/reapproves applicants", async () => {
     const first = { ...goodSignup, loginId: "Fresh39" };
     await createApplicant({ name: first.name, loginId: first.loginId, passwordHash: hashPassword(first.password), email: normalizeEmail(first.email)!, cohort: first.cohort, team: normalizeTeam(first.team)! });
@@ -537,6 +567,76 @@ describe("integration feature validation and persistence", () => {
     expect((await detail.GET(new Request("http://localhost/api/posts/post-public-1"), context)).status).toBe(200);
     expect((await attachmentList.GET(new Request("http://localhost/api/posts/post-public-1/attachments"), context)).status).toBe(200);
   },30_000);
+
+  it("accepts PDF applications from visitors only while recruiting is open and shows them only to admins", async () => {
+    const submit = await import("@/app/api/recruiting/applications/route");
+    const list = await import("@/app/api/admin/applications/route");
+    const fileRoute = await import("@/app/api/admin/applications/[id]/file/route");
+    const before = (await query<{ value: unknown }>("SELECT value FROM site_settings WHERE key='recruiting'"))[0]?.value;
+    const setStatus = (status: string) => query("INSERT INTO site_settings(key,value,updated_at) VALUES('recruiting',$1::jsonb,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ ...(before as object ?? {}), status, cohort: 40 }), new Date().toISOString()]);
+    const pdf = new Uint8Array([...new TextEncoder().encode("%PDF-1.4\n%test\n"), 0x25, 0x25, 0x45, 0x4f, 0x46]);
+    const sharp = (await import("sharp")).default;
+    const png = new Uint8Array(await sharp({ create: { width: 30, height: 40, channels: 3, background: "white" } }).png().toBuffer());
+    const form = (overrides: Record<string, string | File> = {}) => {
+      const fd = new FormData();
+      const base: Record<string, string | File> = { name: "김지원", email: "Apply@Example.org", phone: "01012345678", department: "경영학부", studentNo: "2025012345", grade: "1", birthDate: "2006-03-02", gender: "F", highSchool: "한양고등학교", military: "NA", careerGoal: "증권사 리서치", graduationExpected: "2030-02", team: "QUANT", privacyConsent: "true", photo: new File([png], "photo.png", { type: "image/png" }), file: new File([pdf], "지원서.pdf", { type: "application/pdf" }) };
+      for (const [k, v] of Object.entries({ ...base, ...overrides })) fd.set(k, v);
+      return new Request("http://localhost/api/recruiting/applications", { method: "POST", headers: { host: "localhost", origin: "http://localhost" }, body: fd });
+    };
+    try {
+      session.token = null;
+      await setStatus("SOON");
+      expect((await submit.POST(form())).status).toBe(403);
+      await setStatus("OPEN");
+      expect((await submit.POST(form({ file: new File([new TextEncoder().encode("hello")], "a.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }) }))).status).toBe(400);
+      expect((await submit.POST(form({ file: new File([new TextEncoder().encode("not a pdf")], "fake.pdf", { type: "application/pdf" }) }))).status).toBe(400);
+      expect((await submit.POST(form({ military: "MAYBE" }))).status).toBe(400);
+      expect((await submit.POST(form({ photo: new File([new TextEncoder().encode("<svg/>")], "x.png", { type: "image/png" }) }))).status).toBe(400);
+      await query("DELETE FROM request_rate_limits");   // 위 실패 요청도 IP당 10분 5회 제한에 포함됨
+      expect((await submit.POST(form())).status).toBe(201);
+      expect((await submit.POST(form({ email: "apply@example.org" }))).status).toBe(409);
+      expect((await list.GET()).status).toBe(401);
+      session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+      expect((await list.GET()).status).toBe(403);
+      session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+      const { applications } = await (await list.GET()).json();
+      expect(applications).toHaveLength(1);
+      expect(applications[0]).toMatchObject({ cohort: 40, name: "김지원", email: "apply@example.org", phone: "010-1234-5678", studentYear: 2025, studentNo: "2025012345", grade: 1, gender: "F", military: "NA", graduationExpected: "2030-02", doubleMajor: null, team: "QUANT", hasPhoto: true });
+      const photoRoute = await import("@/app/api/admin/applications/[id]/photo/route");
+      const pic = await photoRoute.GET(new Request("http://localhost/x"), { params: Promise.resolve({ id: applications[0].id }) });
+      expect(pic.status).toBe(200);
+      expect(pic.headers.get("content-type")).toBe("image/jpeg");
+      const opened = await fileRoute.GET(new Request("http://localhost/api/admin/applications/x/file"), { params: Promise.resolve({ id: applications[0].id }) });
+      expect(opened.status).toBe(200);
+      expect(opened.headers.get("content-type")).toBe("application/pdf");
+      expect(new Uint8Array(await opened.arrayBuffer()).slice(0, 5)).toEqual(pdf.slice(0, 5));
+      session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+      expect((await fileRoute.GET(new Request("http://localhost/x"), { params: Promise.resolve({ id: applications[0].id }) })).status).toBe(403);
+    } finally {
+      await query("DELETE FROM recruitment_applications");
+      await query("DELETE FROM request_rate_limits");
+      if (before === undefined) await query("DELETE FROM site_settings WHERE key='recruiting'");
+      else await query("UPDATE site_settings SET value=$1::jsonb WHERE key='recruiting'", [JSON.stringify(before)]);
+    }
+  }, 30_000);
+
+  it("lets only the author or an admin delete a post", async () => {
+    const route = await import("@/app/api/posts/[id]/route");
+    const del = (id: string) => route.DELETE(new Request(`http://localhost/api/posts/${id}`, { method: "DELETE", headers: mutationHeaders }), { params: Promise.resolve({ id }) });
+    const alive = async (id: string) => (await query("SELECT id FROM posts WHERE id=$1 AND deleted_at IS NULL", [id])).length === 1;
+    session.token = null;
+    expect((await del("post-team-research-1")).status).toBe(401);
+    session.token = createSessionToken("user-interview", Date.now() + 60_000, 0);
+    expect((await del("post-team-research-1")).status).toBe(403);
+    expect(await alive("post-team-research-1")).toBe(true);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await del("post-public-1")).status).toBe(403);
+    expect((await del("post-team-research-1")).status).toBe(200);
+    expect(await alive("post-team-research-1")).toBe(false);
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await del("post-public-1")).status).toBe(200);
+    expect(await alive("post-public-1")).toBe(false);
+  });
 
   it("creates, updates, and deletes Case Study schedule links transactionally", async () => {
     const cases = await import("@/app/api/lounge/case-study/route");
