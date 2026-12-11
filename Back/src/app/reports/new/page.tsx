@@ -27,7 +27,7 @@ export default async function NewReportPage() {
       article={
         <AuthoredEditor
           eyebrow="Reports"
-          title="공개 레포트 작성"
+          title="자료 업로드"
           lead="관리자 계정으로만 공개 게시판 자료를 등록할 수 있습니다."
         >
           <PostEditor

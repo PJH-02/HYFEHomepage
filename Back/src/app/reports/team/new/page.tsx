@@ -26,7 +26,7 @@ export default async function NewTeamReportPage() {
       article={
         <AuthoredEditor
           eyebrow="Reports"
-          title="팀 자료 작성"
+          title="자료 업로드"
           lead="팀과 자료 분야(IPO · M&A · 산업 · 기업 등)를 고르고 PDF를 첨부하면 Reports 목록에 올라갑니다."
         >
           <PostEditor

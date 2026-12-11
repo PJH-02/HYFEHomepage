@@ -82,9 +82,9 @@ describe("report subKind aliases", () => {
 
 describe("authored writing actions", () => {
   it("allows only admins to create public reports", () => {
-    expect(authoredWriteAction("/reports", "ADMIN")).toEqual({ href: "/reports/new", label: "공개 레포트 작성" });
-    expect(authoredWriteAction("/reports", "INTERVIEW_REVIEWER")).toEqual({ href: "/reports/team/new", label: "팀 자료 작성" });
-    expect(authoredWriteAction("/reports", "MEMBER")).toEqual({ href: "/reports/team/new", label: "팀 자료 작성" });
+    expect(authoredWriteAction("/reports", "ADMIN")).toEqual({ href: "/reports/new", label: "자료 업로드" });
+    expect(authoredWriteAction("/reports", "INTERVIEW_REVIEWER")).toEqual({ href: "/reports/team/new", label: "자료 업로드" });
+    expect(authoredWriteAction("/reports", "MEMBER")).toEqual({ href: "/reports/team/new", label: "자료 업로드" });
     expect(authoredWriteAction("/reports", "PENDING_USER")).toBeNull();
     expect(authoredWriteAction("/reports", null)).toBeNull();
   });
