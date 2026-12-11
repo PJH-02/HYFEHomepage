@@ -191,6 +191,19 @@ export function AdminProfileManager({
     [members, selectedKey],
   );
 
+  // 사진을 고르면 adapters.js의 자동 구도(얼굴 기준 3:4 자르기)를 거친 결과로 바꿔 미리보기·업로드한다
+  const pickPhoto = async (file: File | null) => {
+    setPhoto(file);
+    const compose = (window as unknown as { __hyfeComposePhoto?: (input: File) => Promise<File> }).__hyfeComposePhoto;
+    if (!file || typeof compose !== "function") return;
+    try {
+      const composed = await compose(file);
+      setPhoto((current) => (current === file ? composed : current));
+    } catch {
+      // 맞추기에 실패하면 원본을 그대로 올린다(서버가 위쪽 기준으로 자름)
+    }
+  };
+
   useEffect(() => {
     if (!photo) {
       setPhotoPreviewUrl("");
@@ -414,6 +427,7 @@ export function AdminProfileManager({
       if (photo) {
         const form = new FormData();
         form.append("photo", photo);
+        if ((photo as File & { composed?: boolean }).composed) form.append("composed", "1");
         try {
           await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(savedId)}/photo`, { method: "POST", body: form }));
         } catch (error) {
@@ -795,7 +809,7 @@ export function AdminProfileManager({
                   type="file"
                   id="apPhoto"
                   accept="image/jpeg,image/png,image/webp"
-                  onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
+                  onChange={(event) => void pickPhoto(event.target.files?.[0] ?? null)}
                 />
               </div>
               {selectedMember?.profileId && existingPhotoUrl ? (
