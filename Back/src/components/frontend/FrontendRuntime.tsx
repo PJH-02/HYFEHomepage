@@ -30,8 +30,13 @@ export function FrontendRuntime({ bootstrap }: { bootstrap: FrontendBootstrap })
   useEffect(() => {
     window.__HYFE_BOOTSTRAP = bootstrap;
     const memberBar = document.querySelector<HTMLElement>(".member-bar");
+    // 소제목 바가 붙는 위치(--top-h): 값이 바뀔 때만 다시 씀. 휴대폰은 스크롤 중 주소창 때문에 resize가 계속 와서, 매번 쓰면 바가 떨렸음
+    let lastTopH = "";
     const updateHeaderHeight = () => {
-      document.documentElement.style.setProperty("--top-h", `calc(var(--header-h) + ${memberBar?.offsetHeight ?? 0}px)`);
+      const next = `calc(var(--header-h) + ${Math.round(memberBar?.getBoundingClientRect().height ?? 0)}px)`;
+      if (next === lastTopH) return;
+      lastTopH = next;
+      document.documentElement.style.setProperty("--top-h", next);
     };
     updateHeaderHeight();
     const observer = new ResizeObserver(updateHeaderHeight);
