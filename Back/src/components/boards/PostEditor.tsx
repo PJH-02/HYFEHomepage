@@ -190,7 +190,7 @@ export function PostEditor({
             body: JSON.stringify({
               title: form.get("title"),
               ...(hideContent ? {} : { content: form.get("content") }),
-              category: form.get("category"),
+              ...(categoryOptions.length ? { category: form.get("category") } : {}),
               companyType: form.get("companyType"),
               visibility: form.get("visibility"),
               ...(reportMetadata ? {
