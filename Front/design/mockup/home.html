@@ -927,6 +927,17 @@
   .me-link:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.55); }
   .me-link:active { background: rgba(255,255,255,0.26); }
   .me-link + .me-link { margin-left: 6px; }
+  /* 선규 12/11: 휴대폰에서는 인사말 칸이 통째로 숨겨져 '내 정보 수정'도 사라졌음 → 인사말 글자만 숨기고 버튼은 보이게 */
+  @media (max-width: 767px) {
+    .member-bar__hello { display: inline-flex !important; align-items: center; flex: none; font-size: 0; }
+    .member-bar__hello #meGen, .member-bar__hello #meName { display: none; }
+    .member-bar__hello .me-link { font-size: 0.75rem; height: 26px; padding: 0 10px; margin-left: 0; }
+    .member-bar__hello .me-link + .me-link { margin-left: 6px; }
+    .member-bar__hello .non-admin-only, .member-bar__hello .admin-only { display: inline-flex; align-items: center; }
+    .member-bar__inner { gap: var(--sp-3); }
+    .member-bar__links a { padding: 0 var(--sp-2); font-size: 0.75rem; }
+    .member-bar__links .icon { display: none; }   /* 좁은 화면에서 관리자 버튼 2개 + 메뉴 3개가 한 줄에 들어가게 */
+  }
   .edit { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--sp-8); align-items: start; }
   .edit-setup-notice { margin-bottom: var(--sp-6); padding: var(--sp-4) var(--sp-5); border: var(--bw) solid var(--hy-blue-tint-2); border-left: 3px solid var(--c-accent); border-radius: var(--r-md); background: var(--c-accent-soft); color: var(--ink); font-size: var(--fs-small); line-height: 1.6; }
   .edit-setup-notice[hidden] { display: none; }
