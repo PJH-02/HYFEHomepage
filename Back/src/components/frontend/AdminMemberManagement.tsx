@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import styles from "./AdminMemberManagement.module.css";
 
@@ -58,9 +57,10 @@ export function AdminMemberManagement({ actorId: _actorId }: { actorId: string }
       <div className={styles.createForm} style={{ marginBottom: "1.25rem" }}>
         <h3>학회원 검색 · 프로필 · 권한 관리</h3>
         <p>가입된 전체 인원의 기수/팀 필터, 사진·직무·기수·팀 수정 및 권한 변경은 학회원 정보 수정 메뉴에서 할 수 있습니다.</p>
-        <Link className="btn btn--primary btn--s" href="/admin/profiles" style={{ textDecoration: "none", justifySelf: "start" }}>
+        {/* Next Link(화면 안 이동)로는 body의 페이지 표시가 /admin 그대로 남아 가입 승인 화면이 다시 보임 → 일반 링크로 페이지를 새로 엶 (상단 띠의 '학회원 정보 수정'과 같은 방식) */}
+        <a className="btn btn--primary btn--s" href="/admin/profiles" style={{ textDecoration: "none", justifySelf: "start" }}>
           학회원 정보 수정 열기
-        </Link>
+        </a>
       </div>
 
       <form className={styles.createForm} aria-label="관리자 계정 생성" onSubmit={createAdmin}>
