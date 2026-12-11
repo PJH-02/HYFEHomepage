@@ -38,7 +38,6 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   ]);
   const isMarket = post.boardType.startsWith("TEAM_");
   const label = isMarket ? "시황" : categoryLabel(post.category, "자료");
-  const teamSlug = ({ TEAM_DERIVATIVES_OUTPUT: "derivatives", TEAM_QUANT_OUTPUT: "quant", TEAM_IB_OUTPUT: "ib", TEAM_RESEARCH_OUTPUT: "research" } as const)[post.boardType as "TEAM_DERIVATIVES_OUTPUT" | "TEAM_QUANT_OUTPUT" | "TEAM_IB_OUTPUT" | "TEAM_RESEARCH_OUTPUT"];
-  const editHref = !editable ? undefined : teamSlug ? `/lounge/teams/${teamSlug}/${id}/edit` : `/reports/${id}/edit`;
+  const editHref = !editable ? undefined : `/reports/${id}/edit`;   // 팀 자료도 새 디자인 수정 화면(올린 사람 · 관리자)
   return <FrontendPage article={<AuthoredArticle eyebrow={label} title={post.title} backHref={safeReturn} metadata={<><span>작성일 {post.createdAt.slice(0, 10)}</span><span>첨부파일 {attachments.length}개</span></>} editHref={editHref} actions={editable ? <PostDeleteButton id={id} redirectHref={safeReturn} label="자료" /> : undefined}><p>{post.content}</p><ArticleAttachments attachments={attachments} /></AuthoredArticle>} />;
 }

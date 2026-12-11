@@ -81,7 +81,7 @@ export async function POST(request: Request) {
     const subKind=normalizeReportSubKind(body.subKind);
     const subject=body.subject===undefined?null:body.subject;
     const cohort=body.cohort===undefined||body.cohort===null?null:body.cohort;
-    if(title.length<1||title.length>180||content.length<1||content.length>100000||!team||!(["PUBLIC","PRIVATE"].includes(String(visibility)))||category.length>80||body.subKind!==undefined&&body.subKind!==null&&body.subKind!==""&&!subKind||subject!==null&&(typeof subject!=="string"||subject.length>180)||cohort!==null&&(!Number.isInteger(cohort)||Number(cohort)<0||Number(cohort)>99))return NextResponse.json({ok:false,message:"리포트 정보가 올바르지 않습니다."},{status:400});
+    if(title.length<1||title.length>180||content.length>100000||!team||!(["PUBLIC","PRIVATE"].includes(String(visibility)))||category.length>80||body.subKind!==undefined&&body.subKind!==null&&body.subKind!==""&&!subKind||subject!==null&&(typeof subject!=="string"||subject.length>180)||cohort!==null&&(!Number.isInteger(cohort)||Number(cohort)<0||Number(cohort)>99))return NextResponse.json({ok:false,message:"리포트 정보가 올바르지 않습니다."},{status:400});
     if(visibility==="PRIVATE"&&shouldUseBlobStorage()&&blobAccess()!=="private")return NextResponse.json({ok:false,message:"Private reports require private Blob storage."},{status:409});
     const id=randomUUID(),now=new Date().toISOString();
     await transaction(async client=>{

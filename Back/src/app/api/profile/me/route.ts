@@ -1,3 +1,4 @@
+import { claimUnlinkedProfile } from "@/lib/integration/profile-claim";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { rejectCrossOriginMutation } from "@/lib/auth/csrf";
@@ -52,6 +53,7 @@ export async function PATCH(request:Request) {
         accountCohort=actor.rows[0].cohort;
         accountTeam=actor.rows[0].team;
       }
+      await claimUnlinkedProfile((sql,values)=>client.query(sql,values).then(r=>r.rows as Array<Record<string,unknown>>),user.id);   // 관리자가 만든 같은 이름·기수 프로필이 있으면 거기에 연결(중복 생성 방지)
       const existingRows=await client.query<{id:string;deleted_at:string|null}>("SELECT id,deleted_at FROM member_profiles WHERE user_id=$1 FOR UPDATE",[user.id]);
       const existing=existingRows.rows[0];
       const timestamp=new Date().toISOString();

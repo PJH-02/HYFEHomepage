@@ -117,6 +117,36 @@ describe("ordered SQL migrations", () => {
     }
   });
 
+  it("merges a self-created profile into the admin-made profile of the same person", async () => {
+    const db = await openDatabase();
+    try {
+      const { transaction } = createHarness(db);
+      const version = "0011_merge_duplicate_profiles";
+      await runMigrations(transaction, loadMigrations().filter((item) => item.version !== version), { advisoryLock: false });
+      const user = (id: string, name: string, cohort: number) => db.query("INSERT INTO users(id,login_id,password_hash,name,role,cohort,created_at,updated_at) VALUES($1,$1,'x',$2,'MEMBER',$3,'now','now')", [id, name, cohort]);
+      const profile = (id: string, userId: string | null, name: string, cohort: number, careers: string, photo: string | null) => db.query("INSERT INTO member_profiles(id,user_id,name,cohort,team,careers,photo_key,is_executive,created_at,updated_at) VALUES($1,$2,$3,$4,'IBD',$5::jsonb,$6,$7,'now','now')", [id, userId, name, cohort, careers, photo, userId === null]);
+      await user("u-ayeon", "정아연", 38);
+      await profile("admin-ayeon", null, "정아연", 38, '[{"org":"대신증권","type":"intern"}]', "admin-photo");
+      await profile("self-ayeon", "u-ayeon", "정 아연", 38, "[]", "self-photo");
+      await user("u-twin", "김동명", 37);
+      await profile("admin-twin-1", null, "김동명", 37, "[]", null);
+      await profile("admin-twin-2", null, "김동명", 37, "[]", null);
+      await profile("self-twin", "u-twin", "김동명", 37, "[]", null);
+      const migration = loadMigrations().find((item) => item.version === version);
+      expect(migration).toBeDefined();
+      await db.exec("BEGIN;" + migration!.sql + "COMMIT;");
+      const rows = await db.query<{ id: string; user_id: string | null; deleted: boolean; photo_key: string | null; careers: unknown }>("SELECT id,user_id,deleted_at IS NOT NULL AS deleted,photo_key,careers FROM member_profiles ORDER BY id");
+      const byId = Object.fromEntries(rows.rows.map((row) => [row.id, row]));
+      expect(byId["admin-ayeon"]).toMatchObject({ user_id: "u-ayeon", deleted: false, photo_key: "admin-photo", careers: [{ org: "대신증권", type: "intern" }] });
+      expect(byId["self-ayeon"]).toMatchObject({ user_id: null, deleted: true });
+      // 동명이인 후보가 둘이면 건드리지 않는다
+      expect(byId["self-twin"]).toMatchObject({ user_id: "u-twin", deleted: false });
+      expect(byId["admin-twin-1"].user_id).toBeNull();
+    } finally {
+      await db.close();
+    }
+  });
+
   it("replaces the history timeline with the mockup v135 list", async () => {
     const db = await openDatabase();
     try {
