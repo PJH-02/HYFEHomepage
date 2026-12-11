@@ -493,6 +493,24 @@ describe("integration feature validation and persistence", () => {
     expect((await attachmentList.GET(new Request("http://localhost/api/posts/post-public-1/attachments"), context)).status).toBe(200);
   },30_000);
 
+  it("lets only the author or an admin delete a post", async () => {
+    const route = await import("@/app/api/posts/[id]/route");
+    const del = (id: string) => route.DELETE(new Request(`http://localhost/api/posts/${id}`, { method: "DELETE", headers: mutationHeaders }), { params: Promise.resolve({ id }) });
+    const alive = async (id: string) => (await query("SELECT id FROM posts WHERE id=$1 AND deleted_at IS NULL", [id])).length === 1;
+    session.token = null;
+    expect((await del("post-team-research-1")).status).toBe(401);
+    session.token = createSessionToken("user-interview", Date.now() + 60_000, 0);
+    expect((await del("post-team-research-1")).status).toBe(403);
+    expect(await alive("post-team-research-1")).toBe(true);
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await del("post-public-1")).status).toBe(403);
+    expect((await del("post-team-research-1")).status).toBe(200);
+    expect(await alive("post-team-research-1")).toBe(false);
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await del("post-public-1")).status).toBe(200);
+    expect(await alive("post-public-1")).toBe(false);
+  });
+
   it("creates, updates, and deletes Case Study schedule links transactionally", async () => {
     const cases = await import("@/app/api/lounge/case-study/route");
     const item = await import("@/app/api/lounge/case-study/[id]/route");
