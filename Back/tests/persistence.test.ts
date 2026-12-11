@@ -147,6 +147,21 @@ describe("ordered SQL migrations", () => {
     }
   });
 
+  it("fixes the HAFSCA spelling in history entries", async () => {
+    const db = await openDatabase();
+    try {
+      const { transaction } = createHarness(db);
+      await runMigrations(transaction, loadMigrations(), { advisoryLock: false });
+      const rows = await db.query<{ content: string }>("SELECT content FROM history_events WHERE content LIKE '%HA%SCA%' ORDER BY sort_order");
+      expect(rows.rows.map((row) => row.content)).toEqual([
+        "HAFSCA 연합세션 (리서치팀) · 상반기",
+        "HAFSCA 연합세션 (리서치팀) · 하반기",
+      ]);
+    } finally {
+      await db.close();
+    }
+  });
+
   it("replaces the history timeline with the mockup v135 list", async () => {
     const db = await openDatabase();
     try {
