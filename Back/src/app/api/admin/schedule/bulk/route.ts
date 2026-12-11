@@ -89,8 +89,9 @@ export async function POST(request: Request) {
         );
       }
       await client.query(
-        "INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'SCHEDULE_BULK_CREATED','schedule',$2,$3::jsonb,$4)",
-        [actor.id, ids[0], JSON.stringify({ count: ids.length }), now],
+        "INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'SCHEDULE_CREATED','schedule',$2,$3::jsonb,$4)",
+        // audit_logs_action_check에 'SCHEDULE_BULK_CREATED'가 없어 매번 롤백되던 문제 → 허용된 SCHEDULE_CREATED + bulk 표시
+        [actor.id, ids[0], JSON.stringify({ bulk: true, count: ids.length }), now],
       );
     });
     return NextResponse.json({ ok: true, count: ids.length, ids }, { status: 201 });
