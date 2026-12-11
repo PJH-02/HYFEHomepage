@@ -64,7 +64,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "관리자",
 };
 
-const EXECUTIVE_ROLES = ["회장", "부회장", "파생팀장", "퀀트팀장", "IB팀장", "리서치팀장"] as const;
+const EXECUTIVE_ROLES = ["회장", "부회장", "여자부회장", "파생팀장", "퀀트팀장", "IB팀장", "리서치팀장"] as const;
 
 const koreanCurrentYear = Number(
   new Intl.DateTimeFormat("en", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()),
