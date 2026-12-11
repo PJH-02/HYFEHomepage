@@ -256,7 +256,7 @@ export function AdminProfileManager({
         rejectedAt: typeof u.rejectedAt === "string" ? u.rejectedAt : null,
         profileId: p ? String(p.id) : null,
         name: String(p?.name ?? u.name ?? ""),
-        cohort: typeof p?.cohort === "number" ? p.cohort : typeof u.cohort === "number" ? u.cohort : null,
+        cohort: p ? (typeof p.cohort === "number" ? p.cohort : null) : typeof u.cohort === "number" ? u.cohort : null,
         team: ((p?.team ?? u.team) as Team | null) ?? null,
         department: typeof p?.department === "string" ? p.department : null,
         studentYear: typeof p?.studentYear === "number" ? p.studentYear : null,
@@ -463,6 +463,15 @@ export function AdminProfileManager({
     .join(" · ");
   const roleSummary = formatExecutiveEntries(draft.executiveEntries);
   const roleLabel = roleSummary || (draft.team ? TEAM_SHORT[draft.team] : "");
+  const visibilityStatus = !selectedMember?.profileId
+    ? "프로필 없음 — 공개 프로필을 저장해야 합니다"
+    : selectedMember.rejectedAt || selectedMember.role === "PENDING_USER"
+      ? "승인 대기/거절 — 계정 승인 필요"
+      : selectedMember.cohort == null
+        ? "기수 없음 — 공개 명단에 표시되지 않습니다"
+        : !selectedMember.publicConsentAt
+          ? "공개 동의 없음 — 동의 기록 후 표시됩니다"
+          : "공개 명단에 표시 중";
   const activeExecCohort = Number(execCohortInput);
   const hasValidExecCohort = Number.isInteger(activeExecCohort) && activeExecCohort >= 0 && activeExecCohort <= 99;
   const toggleExecutiveEntry = (roleName: string) => {
@@ -640,6 +649,9 @@ export function AdminProfileManager({
               </div>
             </li>
           </ul>
+          {selectedMember ? (
+            <div className={styles.accountBox}><strong>홈페이지 공개 상태</strong><span>{visibilityStatus}</span></div>
+          ) : null}
           {selectedMember?.loginId ? (
             <div className={styles.accountBox}>
               <strong>계정 @{selectedMember.loginId}</strong>
@@ -647,7 +659,7 @@ export function AdminProfileManager({
                 현재 권한: {selectedMember.role ? ROLE_LABELS[selectedMember.role] : "—"}
                 {selectedMember.rejectedAt ? " (거절됨)" : ""}
               </span>
-              {!selectedMember.profileId ? <span>아직 공개 프로필이 없어 저장 시 새로 생성됩니다.</span> : null}
+              {!selectedMember.profileId ? <span>아직 프로필이 없어 저장 시 생성됩니다. 계정 승인과 홈페이지 공개는 별도이며, 공개 동의와 기수가 있어야 명단에 표시됩니다.</span> : null}
             </div>
           ) : null}
           <p className="edit__note">관리자 계정: 모든 학회원의 사진 · 직무 · 기수 · 팀 · 권한을 수정할 수 있습니다.</p>
@@ -706,6 +718,7 @@ export function AdminProfileManager({
                   onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
                 />
               </div>
+              <p className="field__helper">사진 전체를 3:4 틀 안에 표시하며, 비율이 다르면 여백이 생깁니다.</p>
               {selectedMember?.profileId && existingPhotoUrl ? (
                 <div className={styles.photoActions}>
                   <button className="btn btn--secondary btn--s" type="button" disabled={pending} onClick={() => void removePhoto()}>
@@ -945,6 +958,7 @@ export function AdminProfileManager({
               </span>
               이름 · 사진 · 경력을 홈페이지에 공개하는 데 동의합니다
             </label>
+            <p className="field__helper">계정 승인과 홈페이지 공개는 별도입니다. 공개 동의를 기록하고 프로필 기수를 입력해야 Member 명단에 표시됩니다. 기존 회원은 ‘내 정보 수정’에서 직접 공개 동의를 선택할 수 있습니다.</p>
           </div>
 
           <div className="edit__actions">

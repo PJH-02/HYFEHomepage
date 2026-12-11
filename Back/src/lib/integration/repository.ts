@@ -45,6 +45,7 @@ export function signupFieldErrors(input: Record<string, unknown>, currentCohort:
   if (!Number.isInteger(input.cohort) || Number(input.cohort) < 0 || Number(input.cohort) > currentCohort) errors.cohort = "입회 기수를 선택하세요.";
   if (!normalizeEmail(input.email)) errors.email = "이메일 주소를 확인하세요.";
   if (input.privacyConsent !== true) errors.privacyConsent = "개인정보 수집 · 이용에 동의해야 합니다.";
+  if (input.publicConsent !== undefined && typeof input.publicConsent !== "boolean") errors.publicConsent = "공개 프로필 동의 값이 올바르지 않습니다.";
   return errors;
 }
 export function validateIntegrationSignup(input: Record<string, unknown>, currentCohort: number): string[] {
@@ -60,11 +61,15 @@ export async function currentCohort(): Promise<number> {
   const rows = await query<{ value: { cohort?: number } }>("SELECT value FROM site_settings WHERE key='recruiting'");
   return Number(rows[0]?.value?.cohort ?? 39);
 }
-export async function createApplicant(input: { name: string; loginId: string; passwordHash: string; email: string; cohort: number; team: TeamKey }): Promise<{ id: string }> {
-  const id = randomUUID(); const now = new Date().toISOString();
+export async function createApplicant(input: { name: string; loginId: string; passwordHash: string; email: string; cohort: number; team: TeamKey; publicConsent?: boolean }): Promise<{ id: string }> {
+  const id = randomUUID(); const now = new Date().toISOString(); const name = input.name.trim();
   await transaction(async (client) => {
-    const result = await client.query<{ id: string }>("INSERT INTO users(id,login_id,password_hash,name,role,email,cohort,team,privacy_consent_at,created_at,updated_at) VALUES($1,$2,$3,$4,'PENDING_USER',$5,$6,$7,$8,$8,$8) RETURNING id", [id,input.loginId,input.passwordHash,input.name.trim(),input.email,input.cohort,input.team,now]);
+    const result = await client.query<{ id: string }>("INSERT INTO users(id,login_id,password_hash,name,role,email,cohort,team,privacy_consent_at,created_at,updated_at) VALUES($1,$2,$3,$4,'PENDING_USER',$5,$6,$7,$8,$8,$8) RETURNING id", [id,input.loginId,input.passwordHash,name,input.email,input.cohort,input.team,now]);
     if (result.rows[0]?.id !== id) throw new Error("signup persistence was not confirmed");
+    if (input.publicConsent === true) {
+      const profile = await client.query<{ id: string }>("INSERT INTO member_profiles(id,user_id,name,cohort,team,public_consent_at,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$6,$6) RETURNING id", [randomUUID(), id, name, input.cohort, input.team, now]);
+      if (!profile.rows[0]?.id) throw new Error("signup public profile persistence was not confirmed");
+    }
   });
   return { id };
 }

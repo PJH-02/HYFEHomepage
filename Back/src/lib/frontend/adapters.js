@@ -343,6 +343,7 @@ function installLiveAdapters() {
       ];
       checks.forEach(([key, message]) => fieldStatus(signup, key, message));
       const privacyConsent = document.getElementById('suAgree').checked;
+      const publicConsent = document.getElementById('suPublicConsent')?.checked === true;
       const consentError = document.getElementById('suAgreeErr');
       if (consentError) {
         consentError.hidden = privacyConsent;
@@ -353,7 +354,7 @@ function installLiveAdapters() {
       const submitButton = signup.querySelector('.auth-submit');
       if (submitButton) submitButton.disabled = true;
       try {
-        const result = await request('/api/auth/signup', json({ name, cohort, team, loginId, password, passwordConfirm, email, privacyConsent }));
+        const result = await request('/api/auth/signup', json({ name, cohort, team, loginId, password, passwordConfirm, email, privacyConsent, publicConsent }));
         if (result.ok !== true || !result.application || typeof result.application.id !== 'string' || !result.application.id.trim() || result.application.loginId !== loginId || result.application.status !== 'PENDING') {
           signupResult('가입 신청 저장을 확인하지 못했습니다. 관리자에게 아이디로 신청 여부를 확인해 주세요.', true);
           if (submitButton) submitButton.disabled = false;
