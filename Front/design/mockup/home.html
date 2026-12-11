@@ -84,6 +84,7 @@
   .has-intro .hero__sub { animation-delay: 2000ms !important; }   /* v100: HYFE → 풀네임 인트로(약 2초) 뒤 */
   .has-intro .hero__cta { animation-delay: 2100ms !important; }
   .hero__title b, .hero__title .rest { display: inline-block; }
+  .hero__title .word { white-space: nowrap; }   /* 선규 12/11: 휴대폰에서 'E'와 'ngineering'이 갈라지지 않게 단어째 줄바꿈 */
   .js .hero__title .line:nth-child(1) { animation-delay: 120ms; }
   .js .hero__title .line:nth-child(2) { animation-delay: calc(120ms + var(--stagger)); }
   .js .hero__title .line:nth-child(3) { animation-delay: calc(120ms + var(--stagger) * 2); }
@@ -1633,8 +1634,8 @@
   <section class="hero" id="home" data-dark aria-labelledby="heroTitle">
     <div class="container hero__inner">
       <h1 class="hero__title" id="heroTitle" aria-label="HanYang Financial Engineering">
-        <span class="line" aria-hidden="true"><b>H</b><span class="rest">an</span><b>Y</b><span class="rest">ang</span></span>
-        <span class="line" aria-hidden="true"><b>F</b><span class="rest">inancial</span> <b>E</b><span class="rest">ngineering</span></span>
+        <span class="line" aria-hidden="true"><span class="word"><b>H</b><span class="rest">an</span><b>Y</b><span class="rest">ang</span></span></span>
+        <span class="line" aria-hidden="true"><span class="word"><b>F</b><span class="rest">inancial</span></span> <span class="word"><b>E</b><span class="rest">ngineering</span></span></span>
       </h1>
       <div class="hero__cta">
         <a class="btn btn--on-dark btn--primary btn--l" href="/curriculum">Curriculum <svg class="icon btn__icon btn__icon--trailing"><use href="#i-arrow"/></svg></a>
