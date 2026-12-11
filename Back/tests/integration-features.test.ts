@@ -530,9 +530,11 @@ describe("integration feature validation and persistence", () => {
     const before = (await query<{ value: unknown }>("SELECT value FROM site_settings WHERE key='recruiting'"))[0]?.value;
     const setStatus = (status: string) => query("INSERT INTO site_settings(key,value,updated_at) VALUES('recruiting',$1::jsonb,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ ...(before as object ?? {}), status, cohort: 40 }), new Date().toISOString()]);
     const pdf = new Uint8Array([...new TextEncoder().encode("%PDF-1.4\n%test\n"), 0x25, 0x25, 0x45, 0x4f, 0x46]);
+    const sharp = (await import("sharp")).default;
+    const png = new Uint8Array(await sharp({ create: { width: 30, height: 40, channels: 3, background: "white" } }).png().toBuffer());
     const form = (overrides: Record<string, string | File> = {}) => {
       const fd = new FormData();
-      const base: Record<string, string | File> = { name: "김지원", email: "Apply@Example.org", phone: "01012345678", department: "경영학부", studentYear: "25", team: "QUANT", privacyConsent: "true", file: new File([pdf], "지원서.pdf", { type: "application/pdf" }) };
+      const base: Record<string, string | File> = { name: "김지원", email: "Apply@Example.org", phone: "01012345678", department: "경영학부", studentNo: "2025012345", grade: "1", birthDate: "2006-03-02", gender: "F", highSchool: "한양고등학교", military: "NA", careerGoal: "증권사 리서치", graduationExpected: "2030-02", team: "QUANT", privacyConsent: "true", photo: new File([png], "photo.png", { type: "image/png" }), file: new File([pdf], "지원서.pdf", { type: "application/pdf" }) };
       for (const [k, v] of Object.entries({ ...base, ...overrides })) fd.set(k, v);
       return new Request("http://localhost/api/recruiting/applications", { method: "POST", headers: { host: "localhost", origin: "http://localhost" }, body: fd });
     };
@@ -543,6 +545,9 @@ describe("integration feature validation and persistence", () => {
       await setStatus("OPEN");
       expect((await submit.POST(form({ file: new File([new TextEncoder().encode("hello")], "a.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }) }))).status).toBe(400);
       expect((await submit.POST(form({ file: new File([new TextEncoder().encode("not a pdf")], "fake.pdf", { type: "application/pdf" }) }))).status).toBe(400);
+      expect((await submit.POST(form({ military: "MAYBE" }))).status).toBe(400);
+      expect((await submit.POST(form({ photo: new File([new TextEncoder().encode("<svg/>")], "x.png", { type: "image/png" }) }))).status).toBe(400);
+      await query("DELETE FROM request_rate_limits");   // 위 실패 요청도 IP당 10분 5회 제한에 포함됨
       expect((await submit.POST(form())).status).toBe(201);
       expect((await submit.POST(form({ email: "apply@example.org" }))).status).toBe(409);
       expect((await list.GET()).status).toBe(401);
@@ -551,7 +556,11 @@ describe("integration feature validation and persistence", () => {
       session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
       const { applications } = await (await list.GET()).json();
       expect(applications).toHaveLength(1);
-      expect(applications[0]).toMatchObject({ cohort: 40, name: "김지원", email: "apply@example.org", phone: "010-1234-5678", studentYear: 2025, team: "QUANT" });
+      expect(applications[0]).toMatchObject({ cohort: 40, name: "김지원", email: "apply@example.org", phone: "010-1234-5678", studentYear: 2025, studentNo: "2025012345", grade: 1, gender: "F", military: "NA", graduationExpected: "2030-02", doubleMajor: null, team: "QUANT", hasPhoto: true });
+      const photoRoute = await import("@/app/api/admin/applications/[id]/photo/route");
+      const pic = await photoRoute.GET(new Request("http://localhost/x"), { params: Promise.resolve({ id: applications[0].id }) });
+      expect(pic.status).toBe(200);
+      expect(pic.headers.get("content-type")).toBe("image/jpeg");
       const opened = await fileRoute.GET(new Request("http://localhost/api/admin/applications/x/file"), { params: Promise.resolve({ id: applications[0].id }) });
       expect(opened.status).toBe(200);
       expect(opened.headers.get("content-type")).toBe("application/pdf");

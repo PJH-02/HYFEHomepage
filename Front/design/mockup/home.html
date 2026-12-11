@@ -698,6 +698,17 @@
   html:not([data-rec="open"]) .apply-form { filter: blur(3px); opacity: 0.45; pointer-events: none; user-select: none; }
   .apply-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-5); }
   .apply-form__wide { grid-column: 1 / -1; }
+  .apply-form__sec { margin: 0; padding-bottom: var(--sp-2); border-bottom: var(--bw) solid var(--rule); color: var(--hy-blue); font-size: 0.8125rem; font-weight: var(--fw-semi); letter-spacing: 0.06em; }
+  .apply-basic { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+  .apply-photo__box { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1.5px dashed var(--c-border); border-radius: var(--r-md); background: var(--paper-sunk, #f5f7fa); overflow: hidden; cursor: pointer; text-align: center; color: var(--c-meta); font-size: var(--fs-small); }
+  .apply-photo__box:hover { border-color: var(--hy-blue); }
+  .apply-photo__box input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .apply-photo__box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .apply-photo__box span { display: grid; gap: 4px; justify-items: center; }
+  .apply-photo__box .icon { width: 22px; height: 22px; color: var(--hy-blue); }
+  .apply-photo__box small { font-size: 0.75rem; }
+  .apply-pair { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--sp-2); }
+  .apply-form .field__label small { margin-left: 4px; font-weight: 400; color: var(--c-meta); font-size: 0.75rem; }
   .apply-teams { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
   .apply-teams label { position: relative; cursor: pointer; }
   .apply-teams input { position: absolute; opacity: 0; inset: 0; }
@@ -719,7 +730,7 @@
   .apply-done .icon { width: 40px; height: 40px; color: var(--hy-blue); }
   .apply-done h3 { margin-top: var(--sp-3); font-size: var(--fs-h3); color: var(--ink); }
   .apply-done p { margin-top: var(--sp-2); color: var(--c-text); }
-  @media (max-width: 639px) { .apply-form__grid, .apply-teams { grid-template-columns: 1fr 1fr; } .apply-form__grid > * { grid-column: 1 / -1; } .rec-veil { position: relative; left: auto; top: auto; transform: none; width: auto; margin-bottom: var(--sp-4); } }
+  @media (max-width: 639px) { .apply-basic { grid-template-columns: 1fr; } .apply-photo { width: 140px; } .apply-form__grid, .apply-teams { grid-template-columns: 1fr 1fr; } .apply-form__grid > * { grid-column: 1 / -1; } .rec-veil { position: relative; left: auto; top: auto; transform: none; width: auto; margin-bottom: var(--sp-4); } }
   #recApply { background: var(--paper-alt); }
   .apply-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); }
   .apply-steps li { padding-top: var(--sp-5); border-top: var(--bw-strong) solid var(--ink); display: grid; gap: var(--sp-3); align-content: start; }
@@ -2024,15 +2035,28 @@
     <form class="apply-form" id="applyForm" novalidate>
       <fieldset id="applyFieldset">
         <legend class="sr-only">지원서 제출</legend>
-        <div class="apply-form__grid">
-          <div class="field"><label class="field__label" for="apName">이름</label><div class="field__wrap"><input class="field__control" id="apName" name="name" autocomplete="name" maxlength="40" required></div></div>
-          <div class="field"><label class="field__label" for="apPhone">휴대폰</label><div class="field__wrap"><input class="field__control" id="apPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" required></div></div>
-          <div class="field apply-form__wide"><label class="field__label" for="apEmail">이메일</label><div class="field__wrap"><input class="field__control" id="apEmail" name="email" type="email" autocomplete="email" maxlength="120" placeholder="결과 안내를 받을 주소" required></div></div>
-          <div class="field"><label class="field__label" for="apDept">학과</label><div class="field__wrap"><input class="field__control" id="apDept" name="department" maxlength="60" placeholder="예: 경영학부" required></div></div>
-          <div class="field"><label class="field__label" for="apYear">학번</label><div class="field__wrap"><input class="field__control" id="apYear" name="studentYear" inputmode="numeric" maxlength="4" placeholder="예: 25" required></div></div>
+        <p class="apply-form__sec">기본사항</p>
+        <div class="apply-basic">
+          <div class="apply-photo">
+            <label class="apply-photo__box" for="apPhoto"><input id="apPhoto" type="file" accept="image/jpeg,image/png,image/webp" required><img id="apPhotoImg" alt="" hidden><span id="apPhotoHint"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>사진 올리기<small>증명사진 · JPG · PNG</small></span></label>
+          </div>
+          <div class="apply-form__grid">
+            <div class="field"><label class="field__label" for="apName">이름</label><div class="field__wrap"><input class="field__control" id="apName" name="name" autocomplete="name" maxlength="40" required></div></div>
+            <div class="field"><label class="field__label" for="apBirth">생년월일</label><div class="field__wrap"><input class="field__control" id="apBirth" name="birthDate" type="date" min="1960-01-01" max="2015-12-31" required></div></div>
+            <div class="field"><label class="field__label" for="apGender">성별</label><div class="field__wrap"><select class="field__control" id="apGender" name="gender" required><option value="">선택</option><option value="M">남</option><option value="F">여</option></select></div></div>
+            <div class="field"><label class="field__label" for="apPhone">연락처</label><div class="field__wrap"><input class="field__control" id="apPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" required></div></div>
+            <div class="field"><label class="field__label" for="apEmail">이메일</label><div class="field__wrap"><input class="field__control" id="apEmail" name="email" type="email" autocomplete="email" maxlength="120" placeholder="결과 안내를 받을 주소" required></div></div>
+            <div class="field"><span class="field__label" id="apGradeLabel">학년 / 학번</span><div class="apply-pair"><div class="field__wrap"><select class="field__control" id="apGrade" name="grade" aria-label="학년" required><option value="">학년</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="4">4학년</option><option value="5">5학년 이상</option></select></div><div class="field__wrap"><input class="field__control" id="apStudentNo" name="studentNo" inputmode="numeric" maxlength="10" placeholder="2024XXXXXX" aria-label="학번" required></div></div></div>
+            <div class="field"><label class="field__label" for="apDept">주 전공</label><div class="field__wrap"><input class="field__control" id="apDept" name="department" maxlength="60" placeholder="예: 경영학부" required></div></div>
+            <div class="field"><label class="field__label" for="apDouble">부(복수)전공 <small>있는 경우</small></label><div class="field__wrap"><input class="field__control" id="apDouble" name="doubleMajor" maxlength="60"></div></div>
+            <div class="field"><label class="field__label" for="apHigh">졸업 고등학교</label><div class="field__wrap"><input class="field__control" id="apHigh" name="highSchool" maxlength="60" required></div></div>
+            <div class="field"><label class="field__label" for="apMil">군필 여부</label><div class="field__wrap"><select class="field__control" id="apMil" name="military" required><option value="">선택</option><option value="DONE">군필</option><option value="NOT_DONE">미필</option><option value="NA">해당 없음</option></select></div></div>
+            <div class="field"><label class="field__label" for="apGoal">향후 희망 직군</label><div class="field__wrap"><input class="field__control" id="apGoal" name="careerGoal" maxlength="80" placeholder="예: 증권사 리서치" required></div></div>
+            <div class="field"><label class="field__label" for="apGrad">졸업 예정</label><div class="field__wrap"><input class="field__control" id="apGrad" name="graduationExpected" type="month" required></div></div>
+          </div>
         </div>
         <div class="field apply-form__team" role="radiogroup" aria-labelledby="apTeamLabel">
-          <span class="field__label" id="apTeamLabel">지원 팀</span>
+          <span class="field__label" id="apTeamLabel">희망 지원 팀</span>
           <div class="apply-teams">
             <label><input type="radio" name="team" value="DERIVATIVES" required><span>Derivatives<small>파생상품</small></span></label>
             <label><input type="radio" name="team" value="QUANT"><span>Quant<small>퀀트</small></span></label>
@@ -2041,10 +2065,11 @@
           </div>
         </div>
         <div class="field">
-          <label class="field__label" for="apFile">지원서 PDF</label>
+          <p class="apply-form__sec">지원서</p>
+          <label class="field__label" for="apFile">지원서 PDF <small>양식 전체를 PDF로</small></label>
           <label class="apply-file" for="apFile"><input id="apFile" name="file" type="file" accept=".pdf,application/pdf" required><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span class="apply-file__name" id="apFileName">PDF 파일을 선택하세요 · 4MB 이하</span></label>
         </div>
-        <label class="check apply-form__consent"><input type="checkbox" name="privacyConsent" value="true" required><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span><span>개인정보 수집 · 이용에 동의합니다. <small>수집 항목: 이름 · 휴대폰 · 이메일 · 학과 · 학번 · 지원서 / 목적: 신입 학회원 선발과 결과 안내 / 보유 기간: 선발이 끝난 뒤 지체 없이 파기</small></span></label>
+        <label class="check apply-form__consent"><input type="checkbox" name="privacyConsent" value="true" required><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span><span>개인정보 수집 · 이용에 동의합니다. <small>수집 항목: 사진 · 이름 · 생년월일 · 성별 · 연락처 · 이메일 · 학년 · 학번 · 전공 · 졸업 고등학교 · 군필 여부 · 희망 직군 · 졸업 예정 · 지원서 / 목적: 신입 학회원 선발과 결과 안내 / 보유 기간: 선발이 끝난 뒤 지체 없이 파기</small></span></label>
         <div class="apply-form__foot">
           <p class="apply-form__msg" id="applyMsg" role="status" aria-live="polite"></p>
           <button class="btn btn--primary btn--l" type="submit" id="applySubmit">지원서 제출</button>
@@ -2060,7 +2085,7 @@
   <div class="container">
     <h2 class="statement statement--on-dark cur-title" id="recIvTitle"><strong>면접 절차</strong></h2>
     <!-- 선규 12/11: 면접은 1차 · 2차로 나뉘지 않고, 한 번의 대면 면접에서 인적성과 금융 지식을 함께 봄 -->
-    <p class="iv-lead">면접은 <strong>한 번</strong>입니다. 한 자리에서 인적성 면접과 금융 지식 면접을 함께 봅니다.</p>
+    <p class="iv-lead"><strong>서류 합격자에 한해</strong> 대면 면접을 봅니다. 면접에서는 인적성과 금융 지식을 함께 봅니다.</p>
     <div class="iv iv--together">
       <div class="iv__col"><span class="iv__k">Fit</span><h3>인적성 면접</h3><p>지원서를 바탕으로 인적성과 팀워크를 봅니다.</p></div>
       <div class="iv__col"><span class="iv__k">Finance</span><h3>금융 지식 면접</h3><p>지망 팀 팀장이 주도해 금융에 대한 관심과 이해도를 봅니다.</p></div>
@@ -2596,6 +2621,22 @@
     const form = document.getElementById('applyForm'); if (!form) return;
     const file = document.getElementById('apFile'), fileName = document.getElementById('apFileName'), msg = document.getElementById('applyMsg'), btn = document.getElementById('applySubmit'), done = document.getElementById('applyDone');
     const say = (t, err) => { msg.textContent = t; msg.classList.toggle('is-error', !!err); };
+    // 사진: 미리보기 + 브라우저에서 600×800 JPEG로 줄여 보냄 (요청 크기 4.5MB 한도 안에)
+    const photo = document.getElementById('apPhoto'), photoImg = document.getElementById('apPhotoImg'), photoHint = document.getElementById('apPhotoHint');
+    let photoBlob = null;
+    photo.addEventListener('change', async () => {
+      const f = photo.files[0]; photoBlob = null;
+      if (!f) { photoImg.hidden = true; photoHint.hidden = false; return; }
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { say('사진은 JPG · PNG 파일만 올릴 수 있습니다.', true); photo.value = ''; return; }
+      try {
+        const bmp = await createImageBitmap(f);
+        const k = Math.min(1, 600 / bmp.width, 800 / bmp.height), c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        photoBlob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+        photoImg.src = URL.createObjectURL(photoBlob); photoImg.hidden = false; photoHint.hidden = true; say('');
+      } catch { say('사진을 읽지 못했습니다. 다른 파일로 올려 주세요.', true); photo.value = ''; }
+    });
     file.addEventListener('change', () => {
       const f = file.files[0];
       file.closest('.apply-file').classList.toggle('has-file', !!f);
@@ -2608,6 +2649,8 @@
       e.preventDefault();
       if (document.documentElement.dataset.rec !== 'open') return say('지금은 지원 기간이 아닙니다.', true);
       const f = file.files[0], fd = new FormData(form);
+      if (!photoBlob) return say('사진을 올려 주세요.', true);
+      fd.set('photo', photoBlob, 'photo.jpg');
       if (!form.checkValidity()) { form.reportValidity(); return say('빈 칸을 모두 채워 주세요.', true); }
       if (!f || !/\.pdf$/i.test(f.name)) return say('지원서는 PDF 파일만 올릴 수 있습니다.', true);
       if (f.size > 4 * 1048576) return say('PDF 파일은 4MB 이하만 올릴 수 있습니다.', true);
