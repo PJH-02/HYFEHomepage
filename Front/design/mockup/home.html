@@ -15,9 +15,9 @@
   /* v75 (사용자): 영어 Times New Roman. v93 (사용자): 한글은 Pretendard. Times에 한글 글자가 없어서 한글만 Pretendard로 넘어감 */
   /* v94 (선규, 12/05 시험): 얇은 글씨 가독성 개선. Times New Roman 대신 디자인 시스템 기본 글꼴(한글 Pretendard · 영문 Poppins · 큰 제목 Figtree)로 되돌리고, 얇은 굵기(200/300)를 400으로 올림.
      되돌리려면 아래 줄을 지우고 v93 줄을 복원: :root { --font-ko: "Times New Roman", Times, "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; --font-en: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; --font-display: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; } */
-  :root { --fw-light: 400; --fw-body-light: 400; }
+  :root { --fw-light: 400; --fw-body-light: 400; }  /* v140 (사용자 12/11): 나눔명조(v138·v139) 써 보고 한글 Pretendard로 되돌림 */
   body, button, input, select, textarea { font-family: var(--font-ko); }
-  /* ===== 홈페이지 시안 v135 (v134 + 경영관 사진: 위치 0%로 되돌리고 데스크톱에서 틀 폭 기준으로 키워 건물 오른쪽 빈 하늘 없앰, 12/09) ===== */
+  /* ===== 홈페이지 시안 v141 (v140 + GitHub 최신 e3936bb: 탭 띠 세로 1px 스크롤 수정(선규)) ===== */
   /* 이전: 홈페이지 시안 v105 (v104 + 로고 옆 한글 두 줄을 로고 위아래 끝에 맞춤(21px, 실측), 12/09) */
   /* 이전: 홈페이지 시안 v104 (v103 + 헤더 로고 옆 "한양대학교 / 금융공학회" 두 줄 · 2007 연혁 "한양대학교 금융공학회 결성", 12/09) */
   /* 이전: 홈페이지 시안 v103 (v102 + History 옆 연도 칸 · 스크롤 따라오기 · 흐려짐 없애고 한 줄로 쭉, 12/09) */
@@ -536,6 +536,11 @@
   .cohort-sort { margin: calc(-1 * var(--sp-3)) 0 var(--sp-5); text-align: center; font-size: var(--fs-small); color: var(--c-meta); }
   .people--members { margin-top: var(--sp-6); }
   .exec-title--members { margin-top: var(--sp-9); padding-top: var(--sp-8); border-top: var(--bw) solid var(--rule); }
+  /* v140 (사용자 12/11): 학회원을 팀별로 묶음 — 팀 소제목 + 그 팀 카드 */
+  .team-group + .team-group { margin-top: var(--sp-8); }
+  .team-group__title { display: flex; align-items: baseline; gap: var(--sp-3); margin: var(--sp-7) 0 0; padding-bottom: var(--sp-3); border-bottom: var(--bw) solid var(--rule); font-size: var(--fs-lead); font-weight: var(--fw-bold); color: var(--ink); }
+  .team-group__title small { font-family: var(--font-en); font-size: var(--fs-small); font-weight: var(--fw-medium); letter-spacing: 0.04em; color: var(--ink-muted); }
+  .team-group .people--members { margin-top: var(--sp-5); }
   .exec-title { margin-top: var(--sp-8); text-align: center; font-size: var(--fs-h3); font-weight: var(--fw-bold); color: var(--ink); }
   .people--exec { margin-top: var(--sp-6); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-6) var(--sp-4); }
   .people--exec .person { width: calc((100% - var(--sp-4) * 6) / 7); min-width: 140px; text-align: center; }
@@ -1585,7 +1590,7 @@
       <div>
         <p class="label">Our Teams</p>
         <h2 class="statement" id="teamsTitle">4개 팀으로<br><strong>금융 전반</strong>을 다룹니다</h2>
-        <p class="statement-lead">팀 구분 없는 하나의 학회로 시작해 파생상품팀과 퀀트팀이 생겼고,<br class="br-pc"> 이후 기업금융팀이 리서치팀과&nbsp;IBD팀으로 나뉘어 4개&nbsp;팀이 되었습니다.<br class="br-pc"> 각 팀이 맡은 분야를 깊이 공부하고, 연합 스터디로 서로의 시각을 섞습니다.</p>
+        <p class="statement-lead">하나의 학회에서 시작해 파생상품&nbsp;·&nbsp;퀀트&nbsp;·&nbsp;IBD&nbsp;·&nbsp;리서치 4개&nbsp;팀으로 나뉘었습니다. 각 팀은 맡은 분야를 깊이 공부하고, 연합 스터디에서 서로의 시각을 나눕니다.</p>
         <ul class="team-list">
           <li><span class="team-list__en">Derivatives</span><span class="team-list__ko">파생상품팀</span><p>파생상품 이론과 프라이싱을 익혀 FICC 피치북으로 적용하고 매크로&nbsp;리포트를 작성합니다.</p></li>
           <li><span class="team-list__en">Quant</span><span class="team-list__ko">퀀트팀</span><p>알파/마켓메이킹 모델을 만들고 검증합니다.</p></li>
@@ -2691,6 +2696,10 @@
     if (!pMember.checked && /^#\/(member\/|lounge)/.test(decodeURIComponent(location.hash))) route();
     if (!(pAdmin.checked && pMember.checked) && decodeURIComponent(location.hash).startsWith('#/admin')) { document.body.classList.remove('is-admin'); route(); }
     document.body.classList.toggle('is-admin', pAdmin.checked && pMember.checked);
+    // v140 시안 전용: 실제 사이트는 서버(authored-actions.ts)가 Reports 검색줄 옆에 글쓰기 버튼을 붙임. 시안에서도 같은 자리에 보이게(이 블록은 배포 때 빠짐)
+    document.getElementById('rptWriteProto')?.remove();
+    if (pMember.checked) { const bar = document.querySelector('.rpt-bar'); if (bar) bar.insertAdjacentHTML('beforeend', pAdmin.checked ? '<a id="rptWriteProto" class="btn btn--primary" style="flex:none" href="/reports/new">공개 레포트 작성</a>' : '<a id="rptWriteProto" class="btn btn--primary" style="flex:none" href="/reports/team/new">팀 자료 작성</a>'); }
+    document.getElementById('rptWriteProto')?.addEventListener('click', e => { if (location.protocol === 'file:') { e.preventDefault(); alert('시안 파일에서는 작성 화면이 열리지 않습니다. 실제 사이트에서는 이 버튼을 누르면 팀 → 자료 분야 → 제목 → PDF 첨부 화면이 열립니다.'); } });
     if (window.__edReady) { renderCohort(+(cohortTabs.querySelector('[aria-selected="true"]')?.dataset.n ?? LATEST)); fillEdit(); renderRpt(); }
     document.querySelectorAll('[data-guest]').forEach(el => el.hidden = pMember.checked);
     document.querySelectorAll('[data-member]').forEach(el => el.hidden = !pMember.checked);
@@ -2801,6 +2810,13 @@
       .forEach(p => out.push({ name: p.name, gen: p.gen, team: p.team || TEAM_OF_ROLE(p.role || ''), dept: p.dept, photo: p.photo, careers: p.careers }));
     return out.sort((x, y) => x.name.localeCompare(y.name, 'ko'));
   }
+  // v140 (사용자 12/11, v45 뒤집음): 학회원은 팀별로 묶어서(파생 → 퀀트 → IBD → 리서치) 보여 주고, 팀 안에서는 가나다순. 팀 정보가 없는 사람은 맨 뒤 "팀 미정"
+  function teamGroupsHTML(ps, card) {
+    const groups = TEAM_ORDER.map(([key, ko]) => [key, ko, ps.filter(p => p.team === key)]);
+    const rest = ps.filter(p => !TEAM_ORDER.some(([key]) => key === p.team));
+    if (rest.length) groups.push(['', '팀 미정', rest]);
+    return groups.filter(g => g[2].length).map(([key, ko, xs]) => `<section class="team-group"><h4 class="team-group__title">${ko}${key ? `<small>${key}</small>` : ''}<small>${xs.length}명</small></h4><ul class="people people--members">${xs.map(card).join('')}</ul></section>`).join('');
+  }
   let cohortPage = Math.floor(LATEST / 10);
   const LAST_PAGE = Math.floor(LATEST / 10);
   function showCohortPage(p) {
@@ -2828,14 +2844,14 @@
         (() => {
           const TK = { Derivatives: '파생상품팀', Quant: '퀀트팀', IBD: 'IBD팀', Research: '리서치팀' };
           const ps = membersOf(n);
-          const cards = ps.length ? ps.map(p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div></li>`).join('')
-            : Array.from({ length: 12 }, () => `<li class="person is-empty"><div class="person__photo">${SIL}</div><div class="person__info"><p class="person__name">이름</p><p class="person__gen">${n}기</p><p class="person__role">팀</p><p class="person__dept">학과 · 학번</p></div></li>`).join('');
+          if (ps.length) return teamGroupsHTML(ps, p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div></li>`);
+          const cards = Array.from({ length: 12 }, () => `<li class="person is-empty"><div class="person__photo">${SIL}</div><div class="person__info"><p class="person__name">이름</p><p class="person__gen">${n}기</p><p class="person__role">팀</p><p class="person__dept">학과 · 학번</p></div></li>`).join('');
           return `<ul class="people people--members">${cards}</ul>`;
         })() +
         "";   // v63 (사용자): "학회원 이름 · 사진 · 경력은 관리자가 동의를 받아 올립니다" 안내 삭제
     } else if (membersOf(n).length) {
       const TK = { Derivatives: '파생상품팀', Quant: '퀀트팀', IBD: 'IBD팀', Research: '리서치팀' };
-      cohortBody.innerHTML = `<h3 class="exec-title">${n}기 학회원</h3><ul class="people people--members">` + membersOf(n).map(p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="${profileEditHref(p)}" data-who="${p.name}">수정</a>` : ''}</li>`).join('') + '</ul>' +
+      cohortBody.innerHTML = `<h3 class="exec-title">${n}기 학회원</h3>` + teamGroupsHTML(membersOf(n), p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="${profileEditHref(p)}" data-who="${p.name}">수정</a>` : ''}</li>`) +
         `<p class="cohort-note">${n}기 다른 학회원은 명단을 받는 대로 올립니다.</p>`;
     } else {
       cohortBody.innerHTML = `<div class="empty cohort-empty"><svg class="icon empty__icon"><use href="#i-inbox"/></svg><h3 class="empty__title">${n}기 명단을 정리하고 있습니다</h3><p class="empty__desc">이전 기수의 이름과 사진은 동의를 받은 뒤 차례로 올립니다.</p></div>`;

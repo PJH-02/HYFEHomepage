@@ -11,7 +11,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/lounge/schedule", request.url));
   }
   const protectedPage = /^\/(?:lounge|admin|account)(?:\/|$)/.test(pathname) ||
-    /^\/member\/edit(?:\/|$)/.test(pathname) || pathname === "/reports/new" || /^\/reports\/[^/]+\/edit$/.test(pathname);
+    /^\/member\/edit(?:\/|$)/.test(pathname) || pathname === "/reports/new" || pathname === "/reports/team/new" || /^\/reports\/[^/]+\/edit$/.test(pathname);
   if (protectedPage) {
     const token = request.cookies.get(process.env.COOKIE_NAME ?? "hyfe_demo_session")?.value;
     let valid = false;
