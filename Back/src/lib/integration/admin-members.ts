@@ -72,7 +72,7 @@ export async function listAdminMembers(): Promise<AdminMemberRecord[]> {
         p.id AS "profileId", p.name AS "profileName", p.cohort AS "profileCohort", p.team AS "profileTeam",
         p.department, p.student_year AS "studentYear", p.careers, p.role_title AS "roleTitle",
         p.is_executive AS "isExecutive", p.executive_cohort AS "executiveCohort", p.sort_order AS "sortOrder",
-        CASE WHEN p.photo_key IS NOT NULL THEN '/api/profiles/'||p.id||'/photo' ELSE NULL END AS "photoUrl",
+        CASE WHEN p.photo_key IS NOT NULL THEN '/api/profiles/'||p.id||'/photo'||COALESCE('#fit='||p.photo_frame,'') ELSE NULL END AS "photoUrl",
         p.public_consent_at AS "publicConsentAt"
        FROM users u
        LEFT JOIN member_profiles p ON p.user_id = u.id AND p.deleted_at IS NULL
@@ -84,7 +84,7 @@ export async function listAdminMembers(): Promise<AdminMemberRecord[]> {
       `SELECT id, name, cohort, team, department, student_year AS "studentYear", careers,
         role_title AS "roleTitle", is_executive AS "isExecutive", executive_cohort AS "executiveCohort",
         sort_order AS "sortOrder",
-        CASE WHEN photo_key IS NOT NULL THEN '/api/profiles/'||id||'/photo' ELSE NULL END AS "photoUrl",
+        CASE WHEN photo_key IS NOT NULL THEN '/api/profiles/'||id||'/photo'||COALESCE('#fit='||photo_frame,'') ELSE NULL END AS "photoUrl",
         public_consent_at AS "publicConsentAt"
        FROM member_profiles
        WHERE user_id IS NULL AND deleted_at IS NULL

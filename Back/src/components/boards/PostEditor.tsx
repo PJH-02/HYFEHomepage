@@ -24,10 +24,10 @@ const TEAM_OPTIONS = [
 ] as const;
 
 const AUTHORED_SUBKIND_OPTIONS: Record<string, readonly CategoryOption[]> = {
-  DERIVATIVES: [{ value: "macro", label: "매크로" }, { value: "product", label: "상품" }],
-  QUANT: [{ value: "AP", label: "AP" }, { value: "MM", label: "MM" }, { value: "FE", label: "FE" }],
-  IBD: [{ value: "IPO", label: "IPO" }, { value: "M&A", label: "M&A" }],
-  RESEARCH: [{ value: "industry", label: "산업" }, { value: "corporate", label: "기업" }],
+  DERIVATIVES: [{ value: "macro", label: "매크로" }, { value: "product", label: "상품" }, { value: "other", label: "기타" }],
+  QUANT: [{ value: "AP", label: "AP" }, { value: "MM", label: "MM" }, { value: "FE", label: "FE" }, { value: "other", label: "기타" }],
+  IBD: [{ value: "IPO", label: "IPO" }, { value: "M&A", label: "M&A" }, { value: "other", label: "기타" }],
+  RESEARCH: [{ value: "industry", label: "산업" }, { value: "corporate", label: "기업" }, { value: "other", label: "기타" }],
 };
 
 const SUBKIND_ALIASES: Record<string, string> = {
@@ -38,11 +38,12 @@ const SUBKIND_ALIASES: Record<string, string> = {
   macro: "macro", "매크로": "macro",
   product: "product", "상품": "product",
   ap: "AP", mm: "MM", fe: "FE",
+  other: "other", "기타": "other",
 };
 
 const SUBKIND_LABELS: Record<string, string> = {
   corporate: "기업", industry: "산업", macro: "매크로", product: "상품",
-  IPO: "IPO", "M&A": "M&A", AP: "AP", MM: "MM", FE: "FE",
+  IPO: "IPO", "M&A": "M&A", AP: "AP", MM: "MM", FE: "FE", other: "기타",
 };
 
 function canonicalSubKind(value: string | null | undefined): string {

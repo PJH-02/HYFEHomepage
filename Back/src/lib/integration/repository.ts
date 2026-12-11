@@ -12,6 +12,7 @@ export function normalizeReportSubKind(value: unknown): string | null {
     macro: "macro", "매크로": "macro",
     product: "product", "상품": "product",
     ap: "AP", mm: "MM", fe: "FE",
+    other: "other", "기타": "other",
   };
   return kinds[value.trim().toLowerCase()] ?? null;
 }
