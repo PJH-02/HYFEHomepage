@@ -819,10 +819,11 @@ function installLiveSchedule() {
     listEl.querySelectorAll('li.sch-item[data-id]').forEach((li) => {
       if (li.querySelector('.sch-item__actions')) return;
       const record = SCH.find((item) => item.id === li.dataset.id);
-      if (!record || record.sourcePostId || record.siteRecurring || !record.editId) return;
+      if (!record || record.sourcePostId || (!record.editId && !record.siteRecurring)) return;
       const actions = document.createElement('span');
       actions.className = 'sch-item__actions sch-admin-only';
-      actions.innerHTML = '<button type="button" class="sch-item__act" data-sch-edit="' + escapeHtml(record.id) + '">수정</button>' +
+      // 정기 세션(사이트 설정)은 수정 없이 삭제만
+      actions.innerHTML = (record.editId ? '<button type="button" class="sch-item__act" data-sch-edit="' + escapeHtml(record.id) + '">수정</button>' : '') +
         '<button type="button" class="sch-item__act sch-item__act--del" data-sch-del="' + escapeHtml(record.id) + '">삭제</button>';
       const teamEl = li.querySelector('.sch-item__team');
       if (teamEl) teamEl.append(actions);
@@ -985,10 +986,38 @@ function installLiveSchedule() {
         if (record) openEditor(record);
         return;
       }
+      // 정기 세션 삭제: '이 날만' 또는 '정기 전체' 고르기
+      const sendDelete = async (btn, body) => {
+        btn.disabled = true;
+        try {
+          const response = await fetch('/api/admin/schedule', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || data.ok === false) throw new Error(data.message || '일정을 삭제하지 못했습니다.');
+          await load();
+        } catch (error) { window.alert(error.message); btn.disabled = false; }
+      };
+      const oneBtn = event.target.closest('[data-sch-del-one]'), allBtn = event.target.closest('[data-sch-del-all]'), cancelBtn = event.target.closest('[data-sch-del-cancel]');
+      if (oneBtn || allBtn) {
+        const pick = oneBtn || allBtn, pickId = pick.dataset.schDelOne || pick.dataset.schDelAll, record = SCH.find((item) => item.id === pickId);
+        if (!record) return;
+        const series = record.siteRecurring ? 'site' : record.editId;
+        if (oneBtn) return void sendDelete(oneBtn, { skip: { series, date: record.d } });
+        if (!window.confirm('"' + record.w + '" 정기 일정을 모든 날짜에서 삭제할까요?')) return;
+        return void sendDelete(allBtn, record.siteRecurring ? { siteRecurring: true } : { id: record.editId });
+      }
+      if (cancelBtn) { const li = cancelBtn.closest('li.sch-item'); li?.querySelector('.sch-item__actions')?.remove(); attachAdminButtons(); return; }
       const delBtn = event.target.closest('[data-sch-del]');
       if (delBtn) {
         const record = SCH.find((item) => item.id === delBtn.dataset.schDel);
-        if (!record || !record.editId) return;
+        if (!record) return;
+        if (record.siteRecurring || record.recurrence === 'WEEKLY_MON_THU') {
+          const id = escapeHtml(record.id);
+          delBtn.parentElement.innerHTML = '<button type="button" class="sch-item__act sch-item__act--del" data-sch-del-one="' + id + '">이 날만 삭제</button>' +
+            '<button type="button" class="sch-item__act sch-item__act--del" data-sch-del-all="' + id + '">정기 전체 삭제</button>' +
+            '<button type="button" class="sch-item__act" data-sch-del-cancel="' + id + '">취소</button>';
+          return;
+        }
+        if (!record.editId) return;
         if (!window.confirm('"' + record.w + '" 일정을 삭제할까요?')) return;
         delBtn.disabled = true;
         try {
