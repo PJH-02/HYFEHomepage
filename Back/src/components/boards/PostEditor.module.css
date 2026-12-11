@@ -23,3 +23,64 @@
   gap: var(--sp-3);
   margin-top: var(--sp-2);
 }
+
+/* 레포트 작성 · 수정 (선규 12/11): 6칸 격자에 분류는 2~3개씩, 본문은 아래에 따로 */
+.report {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: var(--sp-4);
+  row-gap: var(--sp-5);
+}
+.report > * { grid-column: 1 / -1; order: 20; min-width: 0; }
+.report > :global(.field) { align-self: start; align-content: start; }   /* 옆 칸(안내문 있는 공개 범위)에 맞춰 입력칸이 늘어나지 않게 */
+.report > [data-f="sec-meta"] { order: 0; }
+.report > [data-f="team"] { order: 1; grid-column: span 2; }
+.report > [data-f="subKind"] { order: 2; grid-column: span 2; }
+.report > [data-f="category"] { order: 3; grid-column: span 2; }
+.report > [data-f="subject"] { order: 4; grid-column: span 3; }
+.report > [data-f="cohort"] { order: 5; grid-column: span 1; }
+.report > [data-f="visibility"] { order: 6; grid-column: span 2; }
+.report > [data-f="companyType"] { order: 7; grid-column: span 2; }
+.report > [data-f="sec-body"] { order: 10; }
+.report > [data-f="title"] { order: 11; }
+.report > [data-f="content"] { order: 12; }
+.report > [data-f="attachments"] { order: 13; }
+.report > [data-f="actions"] { order: 30; }
+.report > [data-f="message"] { order: 31; }
+
+.sectionTitle {
+  margin: 0;
+  padding-bottom: var(--sp-2);
+  border-bottom: var(--bw) solid var(--rule, var(--c-border));
+  color: var(--hy-blue);
+  font: var(--fw-semi) 0.8125rem/1.4 var(--font-ko);
+  letter-spacing: 0.06em;
+}
+.report > [data-f="sec-body"] { margin-top: var(--sp-4); }
+
+.report textarea { min-height: 320px; }
+.report [data-f="title"] input { font-size: 1.0625rem; font-weight: var(--fw-medium, 500); }
+
+/* 첨부: 점선 상자 */
+.report [data-f="attachments"] input[type="file"] {
+  height: auto;
+  padding: var(--sp-5) var(--sp-4);
+  border: 1.5px dashed var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--paper-sunk, #f5f7fa);
+  cursor: pointer;
+}
+.report [data-f="attachments"] input[type="file"]:hover { border-color: var(--hy-blue); }
+
+/* 저장 · 취소: 아래 오른쪽, 저장이 맨 오른쪽 */
+.report > .actions {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-5);
+  border-top: var(--bw) solid var(--rule, var(--c-border));
+}
+
+@media (max-width: 639px) {
+  .report > * { grid-column: 1 / -1 !important; }
+  .report > [data-f="cohort"], .report > [data-f="visibility"] { grid-column: span 3 !important; }
+}
