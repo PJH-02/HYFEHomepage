@@ -279,6 +279,19 @@ describe("integration feature validation and persistence", () => {
     }
   }, 30_000);
 
+  it("bulk-registers schedule rows pasted from Excel", async () => {
+    const bulk = await import("@/app/api/admin/schedule/bulk/route");
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    const events = [
+      { title: "HYFE CH0", startsAt: "2026-09-03T10:00:00.000Z", endsAt: null, scope: "ALL", recurrence: null },
+      { title: "산업 분석 스터디 (1)", startsAt: "2026-09-07T10:00:00.000Z", endsAt: null, scope: "RESEARCH", recurrence: null },
+    ];
+    const response = await bulk.POST(new Request("http://localhost/api/admin/schedule/bulk", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ events }) }));
+    expect(response.status).toBe(201);
+    expect((await response.json()).count).toBe(2);
+    expect((await query<{ n: string }>("SELECT count(*)::text AS n FROM schedule_events WHERE title IN ('HYFE CH0','산업 분석 스터디 (1)') AND deleted_at IS NULL"))[0].n).toBe("2");
+  }, 30_000);
+
   it("lets admins delete one recurring session date or the whole recurring series", async () => {
     const now = new Date().toISOString(), seriesId = randomUUID();
     await query("INSERT INTO schedule_events(id,title,starts_at,scope,recurrence,created_at,updated_at) VALUES($1,'반복 일정','2026-12-01T10:00:00.000Z','QUANT','WEEKLY_MON_THU',$2,$2)", [seriesId, now]);
