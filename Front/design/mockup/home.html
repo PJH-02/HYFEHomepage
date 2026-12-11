@@ -578,6 +578,19 @@
     .people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cohort-tab { padding: 0 var(--sp-4); font-size: var(--fs-body); }
   }
+  /* 선규 12/11: 휴대폰에서 MEMBER 카드가 너무 커서 한 줄 2장 → 3장, 글자 · 여백도 작게 */
+  @media (max-width: 639px) {
+    .people, .people--members { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); }
+    .people--exec { gap: var(--sp-3) var(--sp-2); }
+    .people--exec .person { width: calc((100% - var(--sp-2) * 2) / 3); }
+    .person__info { padding: var(--sp-2) var(--sp-2) var(--sp-3); }
+    .person .person__name { padding-bottom: 6px; font-size: 0.875rem; }
+    .person__gen { margin-top: 6px; font-size: 0.75rem; }
+    .person .person__role, .person__dept { margin-top: 2px; font-size: 0.6875rem; line-height: 1.4; word-break: keep-all; }
+    .person__careers { margin-top: var(--sp-2); padding-top: 6px; }
+    .person__careers li { font-size: 0.6875rem; }
+    .person__edit { margin: 0 var(--sp-2) var(--sp-2); min-height: 28px; font-size: 0.75rem; }
+  }
 
   /* ===== CURRICULUM · HISTORY · RECRUITING 화면 (11/26) ===== */
   .real-page { display: none; }
