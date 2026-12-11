@@ -95,6 +95,7 @@ export function CaseStudyDeleteButton({ id, appearance = "legacy" }: { id: strin
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   return <div className="inlineActions"><button className={appearance === "authored" ? "btn btn--secondary" : "button small danger"} type="button" disabled={pending} onClick={async () => {
+    if (!window.confirm("이 Case Study를 삭제할까요? 연결된 일정도 함께 지워집니다.")) return;
     setPending(true);
     setMessage("");
     try {
