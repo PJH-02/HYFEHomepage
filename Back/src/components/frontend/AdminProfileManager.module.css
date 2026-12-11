@@ -339,3 +339,44 @@
     max-width: none;
   }
 }
+
+/* 증명사진 위치 보정 */
+.photoFit {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  padding: var(--sp-4);
+  border: 1px solid var(--rule, #E3E7EE);
+  border-radius: var(--r-sm, 6px);
+}
+
+.photoFitHead {
+  margin: 0;
+  font-weight: 600;
+}
+
+.photoFitHead span {
+  margin-left: var(--sp-2);
+  font-weight: 400;
+  font-size: var(--fs-small, 13px);
+  color: var(--c-meta, #6B7280);
+}
+
+.photoFitRow {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr) 3em;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-small, 13px);
+}
+
+.photoFitRow output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.photoFitHint {
+  margin: 0;
+  font-size: var(--fs-small, 13px);
+  color: var(--c-meta, #6B7280);
+}

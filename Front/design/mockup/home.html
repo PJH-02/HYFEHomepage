@@ -17,7 +17,7 @@
      되돌리려면 아래 줄을 지우고 v93 줄을 복원: :root { --font-ko: "Times New Roman", Times, "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; --font-en: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; --font-display: "Times New Roman", Times, "Pretendard Variable", Pretendard, sans-serif; } */
   :root { --fw-light: 400; --fw-body-light: 400; }  /* v140 (사용자 12/11): 나눔명조(v138·v139) 써 보고 한글 Pretendard로 되돌림 */
   body, button, input, select, textarea { font-family: var(--font-ko); }
-  /* ===== 홈페이지 시안 v149 (v148 + GitHub 최신 b379e78: 선규 리크루팅 지원서 접수·40기 모집 예정·지원서 기본사항 입력 / Reports 관리자 공개 범위 안내 문구 삭제. 이전: v148 = v147 + GitHub 최신 02ab2fe: 리크루팅 면접 1차·2차 구분 없앰 → 대면 면접 한 번(Fit + Finance)(선규)) ===== */
+  /* ===== 홈페이지 시안 v153 (v152 + GitHub 최신 1960eed: 제형 사진 전체 보이기(contain) 되돌림 → cover, 자동 맞춤 측정도 cover 기준으로. 이전: v152 = v151 + GitHub 최신 567c0bc: 선규 푸터 "한양대학교 금융공학회 HYFE(하이페)". 이전: v151 = v150 + GitHub 최신 c6a41ae: 제형 사진 전체 보이기(contain)·공개 동의 안내, 선규 검색 노출 / 자동 맞춤 측정도 contain 기준. 이전: v150 = v149 + 로그인 학회원에게 Join Us 숨김 · 학회원 카드 한 줄 7장(임원진과 같은 크기) · 자료 분야 팀마다 기타 · 증명사진 어깨선 자동 맞춤(머리 꼭대기·어깨선 측정 → 확대·이동, 관리자 #fit 수동값 우선). 이전: v149 = v148 + GitHub 최신 b379e78: 선규 리크루팅 지원서 접수·40기 모집 예정·지원서 기본사항 입력 / Reports 관리자 공개 범위 안내 문구 삭제. 이전: v148 = v147 + GitHub 최신 02ab2fe: 리크루팅 면접 1차·2차 구분 없앰 → 대면 면접 한 번(Fit + Finance)(선규)) ===== */
   /* 이전: 홈페이지 시안 v105 (v104 + 로고 옆 한글 두 줄을 로고 위아래 끝에 맞춤(21px, 실측), 12/09) */
   /* 이전: 홈페이지 시안 v104 (v103 + 헤더 로고 옆 "한양대학교 / 금융공학회" 두 줄 · 2007 연혁 "한양대학교 금융공학회 결성", 12/09) */
   /* 이전: 홈페이지 시안 v103 (v102 + History 옆 연도 칸 · 스크롤 따라오기 · 흐려짐 없애고 한 줄로 쭉, 12/09) */
@@ -534,7 +534,8 @@
   .person__dept { margin-top: 4px; font-size: var(--fs-small); color: var(--c-meta); }
   .people--exec .person { text-align: left; }
   .cohort-sort { margin: calc(-1 * var(--sp-3)) 0 var(--sp-5); text-align: center; font-size: var(--fs-small); color: var(--c-meta); }
-  .people--members { margin-top: var(--sp-6); }
+  body.is-member .guest-only { display: none; }   /* v150: 로그인한 학회원에게는 Join Us(지원 안내) 숨김 */
+  .people--members { margin-top: var(--sp-6); grid-template-columns: repeat(7, minmax(0, 1fr)); }   /* v150: 임원진 카드(한 줄 7장)와 같은 크기로 */
   .exec-title--members { margin-top: var(--sp-9); padding-top: var(--sp-8); border-top: var(--bw) solid var(--rule); }
   /* v140 (사용자 12/11): 학회원을 팀별로 묶음 — 팀 소제목 + 그 팀 카드 */
   .team-group + .team-group { margin-top: var(--sp-8); }
@@ -1698,7 +1699,7 @@
         <h2 class="statement statement--on-dark" id="recruitTitle"><span id="recruitGen">40</span>기, <strong>함께 성장할 사람</strong>을 모집합니다</h2>
       </div>
       <div class="recruit__actions">
-        <a class="btn btn--on-dark btn--primary btn--l" href="/recruiting">Join Us</a>
+        <a class="btn btn--on-dark btn--primary btn--l guest-only" href="/recruiting">Join Us</a>
         <a class="btn btn--on-dark btn--secondary btn--l" href="/recruiting#process">Recruiting</a>
       </div>
     </div>
@@ -2525,6 +2526,50 @@
 <script>
   document.documentElement.classList.add('js');
 
+  /* ===== v150 증명사진 어깨선 맞춤 =====
+     사진마다 머리 꼭대기·어깨선 높이를 재서 카드 안에서 같은 높이로 오도록 확대·이동한다(원본 사진은 그대로).
+     기준: 잘 맞던 4명(신용훈·김민준·한선규·정아연) 평균 — 머리 꼭대기 6.5%, 어깨선 70.2%.
+     빈칸이 생기지 않게 확대 100~150%, 이동은 확대로 생긴 여유 안에서만. 사진 주소 끝 #fit=확대,좌우,위아래(0~1)는 관리자가 직접 맞춘 값 → 자동 대신 사용. */
+  if (!window.__hyfeFit) {
+    const FIT_HEAD = 0.065, FIT_SH = 0.702, FW = 90, FH = 120;
+    const fitStyle = (img, s, tx, ty) => { img.style.transformOrigin = '0 0'; img.style.transform = s > 1.001 ? `translate(${(tx * 100).toFixed(2)}%, ${(ty * 100).toFixed(2)}%) scale(${s.toFixed(3)})` : ''; };
+    const fitMeasure = img => {
+      const w = img.naturalWidth, h = img.naturalHeight; if (!w || !h) return null;
+      let sx = 0, sy = 0, cw = w, ch = h;   // object-fit: cover + object-position 50% 20% 그대로 흉내(v153: 제형이 contain 되돌림)
+      if (w / h > 3 / 4) { cw = h * 3 / 4; sx = (w - cw) / 2; } else { ch = w * 4 / 3; sy = (h - ch) * 0.2; }
+      const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
+      const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, sx, sy, cw, ch, 0, 0, FW, FH);
+      const d = cx.getImageData(0, 0, FW, FH).data, m = 3, px = (x, y) => (y * FW + x) * 4;
+      const tops = []; for (let x = m; x < FW - m; x++) for (let y = m; y < m + 3; y++) tops.push(px(x, y));
+      const bg = [0, 1, 2].map(k => tops.map(i => d[i + k]).sort((a, b) => a - b)[tops.length >> 1]);
+      if (bg[0] + bg[1] + bg[2] < 600) return null;   // 밝은 단색 배경(증명사진)일 때만
+      const fg = i => Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 60;
+      const span = [], mid = [];
+      for (let y = 0; y < FH; y++) { let L = -1, R = -1; for (let x = m; x < FW - m; x++) if (fg(px(x, y))) { if (L < 0) L = x; R = x; } span.push(L < 0 ? 0 : (R - L + 1) / (FW - 2 * m)); mid.push(L < 0 ? 0.5 : (L + R + 1) / 2 / FW); }
+      const head = span.findIndex((v, y) => y >= m && v > 0.08); if (head < 0) return null;
+      let neck = -1, nv = 9; for (let y = head + Math.round(FH * 0.25); y < FH * 0.9; y++) if (span[y] < nv) { nv = span[y]; neck = y; }
+      const sh = span.findIndex((v, y) => y > neck && v >= 0.75); if (neck < 0 || sh < 0 || (sh - head) / FH < 0.3) return null;
+      const faceRows = mid.slice(head + 4, neck); const cxm = faceRows.reduce((a, b) => a + b, 0) / (faceRows.length || 1);
+      return { head: head / FH, sh: sh / FH, cx: cxm };
+    };
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const fitPhoto = img => {
+      if (!img.closest || !img.closest('.person__photo') || img.hasAttribute('data-nofit') || !img.naturalWidth) return;
+      const manual = (img.getAttribute('src') || '').match(/#fit=([\d.]+),([\d.]+),([\d.]+)/);
+      if (manual) { const s = clamp(+manual[1], 1, 1.5); fitStyle(img, s, -(s - 1) * clamp(+manual[2], 0, 1), -(s - 1) * clamp(+manual[3], 0, 1)); return; }
+      let r = null; try { r = fitMeasure(img); } catch (e) { r = null; }   // 다른 출처·file:// 사진은 잴 수 없음 → 그대로
+      if (!r) { fitStyle(img, 1, 0, 0); return; }
+      const s = clamp((FIT_SH - FIT_HEAD) / (r.sh - r.head), 1, 1.5);
+      const ty = clamp(((FIT_HEAD - s * r.head) + 2 * (FIT_SH - s * r.sh)) / 3, 1 - s, 0);   // 어깨선을 머리보다 두 배 중요하게
+      const tx = clamp(0.5 - s * r.cx, 1 - s, 0);
+      fitStyle(img, s, tx, ty);
+    };
+    window.__hyfeFit = fitPhoto;
+    document.addEventListener('load', e => { if (e.target && e.target.tagName === 'IMG') fitPhoto(e.target); }, true);
+    const fitAll = () => document.querySelectorAll('.person__photo img').forEach(i => { if (i.complete) fitPhoto(i); });
+    fitAll(); addEventListener('DOMContentLoaded', fitAll);
+  }
+
   // 직접 찍은 히어로 사진(img/hero.jpg)이 있으면 참고 사진 대신 사용
   // 히어로 인트로 (Anime.js) — 움직임 줄이기 설정이거나 도구를 못 불러오면 처음부터 완성된 제목
   if (window.anime && !matchMedia('(prefers-reduced-motion: reduce)').matches && !location.hash.startsWith('#/')) {
@@ -3302,7 +3347,7 @@
     const seen = RPT.filter(r => r.scope === 'public' || member);   // v60: 학회원 공개는 비회원 목록에서 아예 안 보임
     const cnt = t => seen.filter(r => t === 'all' || r.team === t).length;
     rptTabs.innerHTML = [['all', '전체']].concat(TEAM_EN.map(t => [t, t])).map(([k, l]) => `<li><a class="tabs__item" href="#" data-team="${k}"${k === rptTeam ? ' aria-current="page"' : ''}>${l}<span class="tabs__count">${cnt(k)}</span></a></li>`).join('');
-    const SUBK = { Research: ['산업', '기업'], IBD: ['IPO', 'M&A'], Derivatives: ['매크로', '상품'], Quant: ['AP', 'MM', 'FE'] }[rptTeam];   // v66 (사용자): 리서치 산업 · 기업, IBD IPO · M&A · 파생 매크로 · 상품 · 퀀트 AP · MM · FE
+    const SUBK = { Research: ['산업', '기업', '기타'], IBD: ['IPO', 'M&A', '기타'], Derivatives: ['매크로', '상품', '기타'], Quant: ['AP', 'MM', 'FE', '기타'] }[rptTeam];   // v150: 팀마다 기타   // v66 (사용자): 리서치 산업 · 기업, IBD IPO · M&A · 파생 매크로 · 상품 · 퀀트 AP · MM · FE
     rptSub.hidden = !SUBK;
     rptSeg.innerHTML = [['all', '전체']].concat((SUBK || []).map(k => [k, k])).map(([k, l]) => `<button type="button" class="segment__item" data-kind="${k}" aria-pressed="${k === rptKind}">${l}</button>`).join('');
     const q = rptQ.value.trim().toLowerCase();

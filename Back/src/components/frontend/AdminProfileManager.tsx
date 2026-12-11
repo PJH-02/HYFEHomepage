@@ -1,9 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import styles from "./AdminProfileManager.module.css";
 
 export type Career = { org: string; type: "intern" | "full" };
+
+// 증명사진 위치 보정: s 확대(1~1.5), x·y 확대로 생긴 여유 안의 위치(0~1). 값이 없으면 화면이 어깨선을 재서 자동으로 맞춘다.
+type PhotoFrame = { s: number; x: number; y: number };
+const clampNum = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+function parseFrame(url: string | null): PhotoFrame | null {
+  const m = (url ?? "").match(/#fit=([\d.]+),([\d.]+),([\d.]+)$/);
+  return m ? { s: clampNum(Number(m[1]), 1, 1.5), x: clampNum(Number(m[2]), 0, 1), y: clampNum(Number(m[3]), 0, 1) } : null;
+}
+function frameStyle(f: PhotoFrame) {
+  return { transformOrigin: "0 0", transform: `translate(${(-(f.s - 1) * f.x * 100).toFixed(2)}%, ${(-(f.s - 1) * f.y * 100).toFixed(2)}%) scale(${f.s})` };
+}
+// 자동 맞춤이 img에 넣은 transform을 슬라이더 값으로 바꿈
+function readAutoFrame(img: HTMLImageElement | null): PhotoFrame {
+  const m = (img?.style.transform ?? "").match(/translate\((-?[\d.]+)%, (-?[\d.]+)%\) scale\(([\d.]+)\)/);
+  if (!m) return { s: 1, x: 0.5, y: 0 };
+  const s = clampNum(Number(m[3]), 1, 1.5), room = s - 1;
+  return room > 0.001 ? { s, x: clampNum(-Number(m[1]) / 100 / room, 0, 1), y: clampNum(-Number(m[2]) / 100 / room, 0, 1) } : { s: 1, x: 0.5, y: 0 };
+}
 export type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH";
 export type UserRole = "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN";
 
@@ -155,6 +173,10 @@ export function AdminProfileManager({
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(initialTarget?.photoUrl ?? null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string>("");
+  const [frameDraft, setFrameDraft] = useState<PhotoFrame | "auto" | null>(null);
+  const [autoFrame, setAutoFrame] = useState<PhotoFrame>({ s: 1, x: 0.5, y: 0 });
+  const previewImgRef = useRef<HTMLImageElement>(null);
+  useEffect(() => { setFrameDraft(null); }, [existingPhotoUrl]);
   const [cohortFilter, setCohortFilter] = useState<string>("ALL");
   const [teamFilter, setTeamFilter] = useState<string>("ALL");
   const [query, setQuery] = useState<string>("");
@@ -456,6 +478,30 @@ export function AdminProfileManager({
   };
 
   const previewPhoto = photoPreviewUrl || existingPhotoUrl || "";
+  const savedFrame = parseFrame(existingPhotoUrl);
+  const effectiveFrame: PhotoFrame | null = photo ? null : frameDraft === "auto" ? null : frameDraft ?? savedFrame;
+  const shownFrame = effectiveFrame ?? autoFrame;
+  const previewSrc = previewPhoto.replace(/#fit=.*$/, "");
+  const setFramePart = (part: keyof PhotoFrame, value: number) => setFrameDraft({ ...(effectiveFrame ?? readAutoFrame(previewImgRef.current)), [part]: value });
+  const saveFrame = async () => {
+    const profileId = selectedMember?.profileId;
+    if (!profileId || frameDraft === null) return;
+    const frame = frameDraft === "auto" ? null : `${frameDraft.s},${frameDraft.x},${frameDraft.y}`;
+    setPending(true);
+    setMessage("");
+    setIsError(false);
+    try {
+      await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(profileId)}/photo`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ frame }) }));
+      await reloadMembers(selectedMember?.key);
+      setFrameDraft(null);
+      setMessage(frame ? "사진 위치를 저장했습니다." : "사진 위치를 자동 맞춤으로 되돌렸습니다.");
+    } catch (error) {
+      setIsError(true);
+      setMessage((error as Error).message);
+    } finally {
+      setPending(false);
+    }
+  };
   const fullCareers = draft.careers.filter((item) => item.type === "full" && item.org.trim());
   const internCareers = draft.careers.filter((item) => item.type === "intern" && item.org.trim());
   const deptLabel = [draft.department.trim(), draft.studentYear ? `${String(draft.studentYear).slice(-2)}학번` : ""]
@@ -609,7 +655,14 @@ export function AdminProfileManager({
             <li className="person">
               <div className="person__photo">
                 {previewPhoto ? (
-                  <img src={previewPhoto} alt="" />
+                  <img
+                    key={previewSrc + (effectiveFrame ? "#manual" : "#auto")}
+                    ref={previewImgRef}
+                    src={previewSrc}
+                    alt=""
+                    {...(effectiveFrame ? { "data-nofit": "", style: frameStyle(effectiveFrame) } : {})}
+                    onLoad={(e) => { const img = e.currentTarget; window.setTimeout(() => setAutoFrame(readAutoFrame(img)), 0); }}
+                  />
                 ) : (
                   <svg viewBox="0 0 100 110" aria-hidden="true">
                     <circle cx="50" cy="38" r="22" />
@@ -651,6 +704,33 @@ export function AdminProfileManager({
           </ul>
           {selectedMember ? (
             <div className={styles.accountBox}><strong>홈페이지 공개 상태</strong><span>{visibilityStatus}</span></div>
+          ) : null}
+          {existingPhotoUrl && !photo && selectedMember?.profileId ? (
+            <div className={styles.photoFit}>
+              <p className={styles.photoFitHead}>
+                사진 위치 <span>{effectiveFrame ? "직접 맞춤" : "자동 맞춤(어깨선 기준)"}</span>
+              </p>
+              <label className={styles.photoFitRow}>
+                <span>크기</span>
+                <input type="range" min={100} max={150} step={1} value={Math.round(shownFrame.s * 100)} onChange={(e) => setFramePart("s", Number(e.target.value) / 100)} />
+                <output>{Math.round(shownFrame.s * 100)}%</output>
+              </label>
+              <label className={styles.photoFitRow}>
+                <span>좌우</span>
+                <input type="range" min={0} max={100} step={1} value={Math.round(shownFrame.x * 100)} disabled={shownFrame.s <= 1.001} onChange={(e) => setFramePart("x", Number(e.target.value) / 100)} />
+                <output>{Math.round(shownFrame.x * 100)}</output>
+              </label>
+              <label className={styles.photoFitRow}>
+                <span>위아래</span>
+                <input type="range" min={0} max={100} step={1} value={Math.round(shownFrame.y * 100)} disabled={shownFrame.s <= 1.001} onChange={(e) => setFramePart("y", Number(e.target.value) / 100)} />
+                <output>{Math.round(shownFrame.y * 100)}</output>
+              </label>
+              <p className={styles.photoFitHint}>크기를 키워야 좌우 · 위아래를 옮길 수 있습니다(빈칸이 생기지 않는 범위).</p>
+              <div className={styles.photoActions}>
+                <button type="button" className="btn btn--primary btn--s" disabled={pending || frameDraft === null} onClick={saveFrame}>위치 저장</button>
+                <button type="button" className="btn btn--secondary btn--s" disabled={pending || (!savedFrame && frameDraft === null) || frameDraft === "auto"} onClick={() => setFrameDraft("auto")}>자동으로</button>
+              </div>
+            </div>
           ) : null}
           {selectedMember?.loginId ? (
             <div className={styles.accountBox}>

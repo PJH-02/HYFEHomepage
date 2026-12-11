@@ -9,7 +9,7 @@ import { normalizeDepartment, validStudentYear } from "@/lib/integration/profile
 
 export async function GET() {
   const user = await getSessionUser(); if (!user) return NextResponse.json({ok:false,message:"로그인이 필요합니다."},{status:401});
-  const rows = await query("SELECT id,user_id AS \"userId\",name,cohort,team,department,student_year AS \"studentYear\",careers,role_title AS \"roleTitle\",CASE WHEN photo_key IS NOT NULL THEN '/api/profiles/'||id||'/photo' ELSE NULL END AS \"photoUrl\",public_consent_at AS \"publicConsentAt\",updated_at AS \"updatedAt\" FROM member_profiles WHERE user_id=$1 AND deleted_at IS NULL",[user.id]);
+  const rows = await query("SELECT id,user_id AS \"userId\",name,cohort,team,department,student_year AS \"studentYear\",careers,role_title AS \"roleTitle\",CASE WHEN photo_key IS NOT NULL THEN '/api/profiles/'||id||'/photo'||COALESCE('#fit='||photo_frame,'') ELSE NULL END AS \"photoUrl\",public_consent_at AS \"publicConsentAt\",updated_at AS \"updatedAt\" FROM member_profiles WHERE user_id=$1 AND deleted_at IS NULL",[user.id]);
   const account = await query<{email:string|null;cohort:number|null;team:string|null;profile_completed_at:string|null}>("SELECT email,cohort,team,profile_completed_at FROM users WHERE id=$1",[user.id]);
   const profileCompletedAt=account[0]?.profile_completed_at??null;
   const needsProfileSetup=(user.role==="MEMBER"||user.role==="INTERVIEW_REVIEWER")&&profileCompletedAt===null;

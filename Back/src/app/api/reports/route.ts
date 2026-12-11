@@ -52,7 +52,7 @@ export async function GET(request: Request) {
     values.push(`%${escapeLike(q.slice(0, 120))}%`);
     const pattern = "$" + values.length;
     const koreanTeam = `CASE ${REPORT_TEAM_SQL} WHEN 'DERIVATIVES' THEN '파생상품팀' WHEN 'QUANT' THEN '퀀트팀' WHEN 'IBD' THEN 'IBD팀' ELSE '리서치팀' END`;
-    const kind = "CASE lower(COALESCE(NULLIF(sub_kind,''),category,'')) WHEN 'corporate' THEN '기업' WHEN 'company' THEN '기업' WHEN 'industry' THEN '산업' WHEN 'ipo' THEN 'IPO' WHEN 'm&a' THEN 'M&A' WHEN 'macro' THEN '매크로' WHEN 'product' THEN '상품' ELSE COALESCE(NULLIF(sub_kind,''),category,'') END";
+    const kind = "CASE lower(COALESCE(NULLIF(sub_kind,''),category,'')) WHEN 'corporate' THEN '기업' WHEN 'company' THEN '기업' WHEN 'industry' THEN '산업' WHEN 'ipo' THEN 'IPO' WHEN 'm&a' THEN 'M&A' WHEN 'macro' THEN '매크로' WHEN 'product' THEN '상품' WHEN 'other' THEN '기타' ELSE COALESCE(NULLIF(sub_kind,''),category,'') END";
     where.push(`(concat(COALESCE(NULLIF(subject,''),company_type,''),title,${koreanTeam},${kind}) ILIKE ${pattern} ESCAPE '\\' OR ${REPORT_TEAM_SQL} ILIKE ${pattern} ESCAPE '\\')`);
   }
   const predicate=where.join(" AND ");
