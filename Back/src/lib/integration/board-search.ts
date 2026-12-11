@@ -9,7 +9,7 @@ export async function searchProtectedBoard(board: "INTERVIEW_REVIEW" | "CASE_STU
   };
   const page = integer("page", 1, 10000), pageSize = integer("pageSize", 12, 100);
   const q = (params.get("q") ?? "").trim().slice(0, 120);
-  const scope = ({ t: "title", b: "body", tb: "title_body", a: "author" } as Record<string, string>)[params.get("scope") ?? ""] ?? params.get("scope") ?? "title_body";
+  const scope = ({ t: "title", b: "body", tb: "title_body", ta: "title_author", a: "author" } as Record<string, string>)[params.get("scope") ?? ""] ?? params.get("scope") ?? "title_body";
   const values: unknown[] = [board];
   const filters = ["p.board_type=$1", "p.deleted_at IS NULL"];
   if (q) {
@@ -18,7 +18,7 @@ export async function searchProtectedBoard(board: "INTERVIEW_REVIEW" | "CASE_STU
     const title = `(p.title ILIKE ${placeholder} OR COALESCE(p.subject,'') ILIKE ${placeholder} OR COALESCE(p.department,'') ILIKE ${placeholder})`;
     const body = `p.content ILIKE ${placeholder}`;
     const author = board === "CASE_STUDY" ? `COALESCE(p.presenters::text,'') ILIKE ${placeholder}` : `COALESCE(u.name,'') ILIKE ${placeholder}`;
-    filters.push(scope === "author" ? author : scope === "title" ? title : scope === "body" ? body : `(${title} OR ${body})`);
+    filters.push(scope === "author" ? author : scope === "title_author" ? `(${title} OR ${author})` : scope === "title" ? title : scope === "body" ? body : `(${title} OR ${body})`);
   }
   const type = params.get("type");
   if (board === "INTERVIEW_REVIEW" && (type === "intern" || type === "full")) {
@@ -35,7 +35,9 @@ export async function searchProtectedBoard(board: "INTERVIEW_REVIEW" | "CASE_STU
   }
   listValues.push(pageSize, (page - 1) * pageSize);
   const contentColumn = board === "CASE_STUDY" ? "''::text" : snippet;
-  const bodyMatch = board === "CASE_STUDY" && q && scope !== "title" && scope !== "author" ? "p.content ILIKE $2" : "false";
-  const posts = await query(`SELECT p.id,p.title,p.category,p.subject,p.company_type AS "companyType",p.department,p.employment_type AS "employmentType",p.cohort,p.presenters,p.event_date AS "eventDate",p.author_id AS "authorId",u.name AS "authorName",p.created_at AS "createdAt",${contentColumn} AS content,${snippet} AS snippet,${bodyMatch} AS "bodyMatch" ${from} ORDER BY p.created_at DESC,p.id LIMIT $${listValues.length - 1} OFFSET $${listValues.length}`, listValues);
+  const bodyMatch = board === "CASE_STUDY" && q && scope !== "title" && scope !== "author" && scope !== "title_author" ? "p.content ILIKE $2" : "false";
+  // Case Study 목록 오른쪽 첨부파일 버튼용: 첫 번째 첨부파일
+  const fileColumn = board === "CASE_STUDY" ? `(SELECT a.id FROM attachments a WHERE a.post_id=p.id AND a.deleted_at IS NULL ORDER BY a.created_at,a.id LIMIT 1)` : "NULL";
+  const posts = await query(`SELECT p.id,p.title,p.category,p.subject,p.company_type AS "companyType",p.department,p.employment_type AS "employmentType",p.cohort,p.presenters,p.event_date AS "eventDate",p.author_id AS "authorId",u.name AS "authorName",p.created_at AS "createdAt",${contentColumn} AS content,${snippet} AS snippet,${bodyMatch} AS "bodyMatch",${fileColumn} AS "attachmentId" ${from} ORDER BY p.created_at DESC,p.id LIMIT $${listValues.length - 1} OFFSET $${listValues.length}`, listValues);
   return { ok: true, posts, records: posts.map(board === "CASE_STUDY" ? mapCaseRow : mapInterviewRow), total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }

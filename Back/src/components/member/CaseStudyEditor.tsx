@@ -31,7 +31,6 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
   const router = useRouter();
   const [recordId, setRecordId] = useState(initial?.id ?? null);
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [content, setContent] = useState(initial?.content ?? "");
   const [eventDate, setEventDate] = useState(initial?.eventDate?.slice(0, 10) ?? "");
   const [presenterNames, setPresenterNames] = useState<Record<string, string>>(
     Object.fromEntries(presenters.map((presenter) => [presenter.team, initial?.presenters.find((item) => item.team === presenter.team)?.name ?? ""])),
@@ -50,7 +49,7 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
         method: recordId ? "PATCH" : "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          title: title.trim(), content: content.trim(), eventDate: eventDate || null,
+          title: title.trim(), eventDate: eventDate || null,
           presenters: presenters.map((presenter) => ({ team: presenter.team, name: presenterNames[presenter.team]?.trim() ?? "" })),
         }),
       });
@@ -82,7 +81,6 @@ export function CaseStudyEditor({ initial }: { initial?: CaseStudyInitial; mode:
       <fieldset className="formGroup"><legend>발표자</legend>
         {presenters.map((presenter) => <div className="formGroup" key={presenter.team}><label htmlFor={`presenter-${presenter.team}`}>{presenter.label} 발표자</label><input id={`presenter-${presenter.team}`} className="field" maxLength={60} required value={presenterNames[presenter.team]} onChange={(event) => setPresenterNames((current) => ({ ...current, [presenter.team]: event.target.value }))} /></div>)}
       </fieldset>
-      <div className="formGroup"><label htmlFor="case-study-content">내용</label><textarea id="case-study-content" className="textarea" minLength={1} maxLength={100000} required value={content} onChange={(event) => setContent(event.target.value)} /></div>
       <div className="formGroup"><label htmlFor="case-study-attachments">첨부파일</label><input id="case-study-attachments" className="field" type="file" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} /><p className="muted">PDF, 이미지, 문서 파일을 첨부할 수 있습니다.</p></div>
       <div className="inlineActions"><button className="button" type="submit" disabled={pending}>{pending ? "저장 중…" : "저장"}<span className="srOnly">Case Study</span></button><Link className="button secondary" href={initial ? `/lounge/case-study/${initial.id}` : "/lounge/case-study"}>취소</Link></div>
       {message ? <p className="formMessage" role="status">{message}</p> : null}
