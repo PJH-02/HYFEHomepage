@@ -547,9 +547,9 @@
 
   .cohort-note { margin-top: var(--sp-7) !important; }
   @media (max-width: 639px) { .people--exec .person { width: calc(50% - var(--sp-2)); min-width: 0; } }
-  .person__photo { aspect-ratio: 3 / 4; border-radius: var(--r-sm); overflow: hidden; background: var(--paper-sunk); display: grid; place-items: end center; }
+  .person__photo { position: relative; width: 100%; aspect-ratio: 3 / 4; min-width: 0; min-height: 0; border-radius: var(--r-sm); overflow: hidden; background: #F4F6F9; display: grid; place-items: end center; }
   .person__photo svg { width: 70%; height: auto; fill: var(--rule-strong); }
-  .person__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+  .person__photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: center; }
   .person__name { margin-top: var(--sp-3); padding-bottom: var(--sp-2); border-bottom: var(--bw) solid var(--rule); font-weight: var(--fw-bold); color: var(--ink); }
   .person__name.is-empty { color: var(--ink-faint); font-weight: var(--fw-medium); }
   .person__role { margin-top: var(--sp-2); font-size: 0.8125rem; color: var(--c-meta); }
@@ -2147,7 +2147,7 @@
 </section>
 <section class="block" id="editBody" aria-label="정보 입력">
   <div class="container">
-    <div id="profileSetupNotice" class="edit-setup-notice" hidden><p role="status">회원 등록을 마치려면 이름과 학과를 입력해 주세요. 학번, 사진, 경력과 공개 동의는 선택 사항입니다.</p></div>
+    <div id="profileSetupNotice" class="edit-setup-notice" hidden><p role="status">회원 등록을 마치려면 이름과 학과를 입력해 주세요. 학번, 사진, 경력과 공개 동의는 선택 사항입니다. 공개 동의에 체크하기 전에는 홈페이지 Member 명단에 표시되지 않습니다.</p></div>
   </div>
   <div class="container edit">
     <aside class="edit__preview">
@@ -2160,7 +2160,7 @@
         <div class="field"><label class="field__label" for="eWho">수정할 사람</label><div class="field__wrap"><select class="field__control" id="eWho"></select></div><p class="field__helper">관리자 계정에서만 보이는 칸입니다.</p></div>
       </div>
       <div class="edit__row">
-        <div class="field"><label class="field__label" for="ePhoto">증명사진</label><div class="field__wrap" style="padding:var(--sp-3)"><input class="field__control" type="file" id="ePhoto" accept="image/*"></div><p class="field__helper">같은 배경 · 3:4 비율이면 카드가 가장 깔끔합니다.</p></div>
+        <div class="field"><label class="field__label" for="ePhoto">증명사진</label><div class="field__wrap" style="padding:var(--sp-3)"><input class="field__control" type="file" id="ePhoto" accept="image/*"></div><p class="field__helper">사진 전체를 3:4 틀 안에 표시하며, 비율이 다르면 여백이 생깁니다.</p></div>
       </div>
       <div class="edit__row edit__row--2">
         <div class="field"><label class="field__label" for="eName">이름</label><div class="field__wrap"><input class="field__control" id="eName"></div></div>
@@ -2453,6 +2453,7 @@
       <div class="field" data-f="suPw2"><label class="field__label" for="suPw2">비밀번호 확인<span class="req" aria-hidden="true">*</span></label><div class="field__wrap field__wrap--trail"><input class="field__control" id="suPw2" type="password" placeholder="한 번 더 입력" autocomplete="new-password" required><button class="field__trail-btn" type="button" aria-label="비밀번호 보기" data-pw="suPw2"><svg class="icon"><use href="#i-eye"/></svg></button></div><p class="field__helper" data-help="" hidden></p></div>
       <div class="field" data-f="suMail"><label class="field__label" for="suMail">이메일<span class="req" aria-hidden="true">*</span></label><div class="field__wrap"><input class="field__control" id="suMail" type="email" placeholder="example@hanyang.ac.kr" autocomplete="email" required></div><p class="field__helper" data-help="아이디 · 비밀번호를 찾을 때 이 주소로 메일을 보냅니다.">아이디 · 비밀번호를 찾을 때 이 주소로 메일을 보냅니다.</p></div>
       <label class="check auth-agree" data-f="suAgree"><input type="checkbox" id="suAgree"><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span><span>(필수) 개인정보 수집 · 이용에 동의합니다. <small>이름 · 이메일 · 기수 · 팀을 학회원 확인과 계정 찾기에만 씁니다.</small></span></label>
+      <label class="check auth-agree"><input type="checkbox" id="suPublicConsent"><span class="check__box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span><span>(선택) 홈페이지 Member 공개 프로필 등록에 동의합니다. <small>관리자 승인 후 이름 · 기수 · 팀 등 프로필이 공개됩니다. 동의하지 않아도 가입 신청할 수 있습니다.</small></span></label>
       <p class="field__helper auth-agree-err" id="suAgreeErr" hidden></p>
       <button class="btn btn--primary btn--l auth-submit" type="submit">가입 신청</button>
       <div class="auth-result" id="suResult" role="status" hidden></div>

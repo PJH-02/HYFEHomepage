@@ -15,6 +15,7 @@ import { validImageSignature } from "@/lib/storage/profile-storage";
 import { readProfilePhotoBody, deleteProfilePhoto, validateAndReencodePhoto } from "@/lib/storage/profile-storage";
 import { replaceProfilePhoto } from "@/lib/integration/profile-photo";
 import { resolveStoragePath } from "@/lib/storage/local-storage";
+import { listAdminMembers } from "@/lib/integration/admin-members";
 
 const session = vi.hoisted(() => ({ token: null as string | null }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => session.token ? { value: session.token } : undefined }) }));
@@ -401,6 +402,50 @@ describe("integration feature validation and persistence", () => {
     const missingProfile=randomUUID();
     await expect(replaceProfilePhoto(missingProfile,"user-member",file)).rejects.toThrow(/profile not found/);
     await expect(readdir(resolveStoragePath("private",`profiles/${missingProfile}`))).resolves.toEqual([]);
+  });
+
+  it("keeps every image border inside the normalized 3:4 portrait frame", async () => {
+    const sharp = (await import("sharp")).default;
+    const width = 600, height = 1200;
+    const raw = Buffer.alloc(width * height * 3);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const offset = (y * width + x) * 3;
+      const color = y < 12 ? [255, 0, 0] : y >= height - 12 ? [0, 0, 255] : x < 12 ? [0, 255, 0] : x >= width - 12 ? [255, 255, 0] : [90, 90, 90];
+      raw.set(color, offset);
+    }
+    const png = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer();
+    const output = await validateAndReencodePhoto(new File([png], "portrait.png", { type: "image/png" }));
+    const decoded = await sharp(output).raw().toBuffer({ resolveWithObject: true });
+    expect([decoded.info.width, decoded.info.height]).toEqual([900, 1200]);
+    const sample = (x: number, y: number) => [...decoded.data.subarray((y * 900 + x) * 3, (y * 900 + x) * 3 + 3)];
+    expect(sample(450, 5)[0]).toBeGreaterThan(180);
+    expect(sample(450, 1194)[2]).toBeGreaterThan(180);
+    expect(sample(155, 600)[1]).toBeGreaterThan(180);
+    expect(sample(744, 600)[0]).toBeGreaterThan(180);
+    const exactInput = await sharp({ create: { width: 900, height: 1200, channels: 3, background: { r: 30, g: 120, b: 210 } } }).png().toBuffer();
+    const exactOutput = await validateAndReencodePhoto(new File([exactInput], "exact.png", { type: "image/png" }));
+    expect(await sharp(exactOutput).metadata()).toMatchObject({ width: 900, height: 1200 });
+    const exifInput = await sharp({ create: { width: 600, height: 1200, channels: 3, background: { r: 80, g: 130, b: 190 } } }).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+    const exifOutput = await validateAndReencodePhoto(new File([exifInput], "rotated.jpg", { type: "image/jpeg" }));
+    expect(await sharp(exifOutput).metadata()).toMatchObject({ width: 900, height: 1200 });
+  });
+
+  it("lists ADMIN-linked users, ordinary members, and standalone profiles without deleted accounts", async () => {
+    const now = new Date().toISOString();
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,created_at,updated_at) VALUES($1,'user-admin','Admin Member',39,'IBD',$2,$2)", [randomUUID(), now]);
+    await query("INSERT INTO users(id,login_id,password_hash,name,role,cohort,team,created_at,updated_at) VALUES('user-old-admin','oldadmin','x','Old Admin','ADMIN',38,'QUANT',$1,$1)", [now]);
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,created_at,updated_at) VALUES($1,'user-old-admin','Old Admin Profile',38,'QUANT',$2,$2)", [randomUUID(), now]);
+    await query("INSERT INTO users(id,login_id,password_hash,name,role,cohort,team,created_at,updated_at) VALUES('user-null-cohort','nullcohort','x','Null Cohort','MEMBER',39,'IBD',$1,$1)", [now]);
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,created_at,updated_at) VALUES($1,'user-null-cohort','Null Cohort',NULL,'IBD',$2,$2)", [randomUUID(), now]);
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,created_at,updated_at) VALUES($1,NULL,'Standalone',37,'RESEARCH',$2,$2)", [randomUUID(), now]);
+    await query("INSERT INTO users(id,login_id,password_hash,name,role,deleted_at,created_at,updated_at) VALUES('user-deleted-admin','deletedadmin','x','Deleted Admin','ADMIN',$1,$1,$1)", [now]);
+    const members = await listAdminMembers();
+    expect(members.some((m) => m.userId === "user-admin" && m.role === "ADMIN")).toBe(true);
+    expect(members.some((m) => m.userId === "user-member" && m.role === "MEMBER")).toBe(true);
+    expect(members.some((m) => m.userId === "user-old-admin" && m.profileId !== null)).toBe(true);
+    expect(members.find((m) => m.userId === "user-null-cohort")?.cohort).toBeNull();
+    expect(members.some((m) => m.name === "Standalone" && m.userId === null)).toBe(true);
+    expect(members.some((m) => m.userId === "user-deleted-admin")).toBe(false);
   });
 
   it("atomically consumes reset tokens once, expires old tokens, and revokes prior sessions", async () => {
