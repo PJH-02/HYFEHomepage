@@ -81,7 +81,7 @@ export function mapInterviewRow(row: Row): Row {
 }
 
 export function mapCaseRow(row: Row): Row {
-  return { id: text(row.id), topic: "", title: text(row.title), body: text(row.content) || text(row.snippet), bodyMatch: row.bodyMatch === true, gen: knownCohort(row.cohort), at: parts(row.createdAt).date.replaceAll("-", "."), by: presenters(row.presenters), presenters: Array.isArray(row.presenters) ? row.presenters.map(record).map((person) => [TEAM_LABELS[text(person.team)] ?? team(person.team), text(person.name)]) : [] };
+  return { id: text(row.id), topic: "", file: text(row.attachmentId) ? `/api/attachments/${encodeURIComponent(text(row.attachmentId))}/download` : "", title: text(row.title), body: text(row.content) || text(row.snippet), bodyMatch: row.bodyMatch === true, gen: knownCohort(row.cohort), at: parts(row.createdAt).date.replaceAll("-", "."), by: presenters(row.presenters), presenters: Array.isArray(row.presenters) ? row.presenters.map(record).map((person) => [TEAM_LABELS[text(person.team)] ?? team(person.team), text(person.name)]) : [] };
 }
 
 export function mapReportRow(row: Row): FrontendReport {
