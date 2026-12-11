@@ -1175,6 +1175,7 @@
   .mkt-i.is-flat .mkt-i__c { color: rgba(190,210,235,0.62); }
   .mkt-bar__t { color: rgba(190,210,235,0.5); border-left-color: rgba(157,187,221,0.18); }
   .hero__inner { padding-bottom: calc(var(--mkt-h) + clamp(28px, 4.5svh, 52px)); }
+  .hero__title { margin-top: clamp(28px, 7svh, 84px); }   /* 사용자: 첫 화면 HanYang Financial Engineering을 조금 아래로 */
   /* v96 (선규 12/05): 섹션마다 멈출 때 아래 합격 기관 띠(56px)가 내용을 가리던 문제.
      홈에서는 각 섹션을 '화면 높이 − 헤더 − 띠' 한 장으로 맞추고, 멈춤 기준에도 띠 높이를 뺌. 화면이 낮으면 글·도식·카드를 화면 높이에 맞춰 줄임 */
   @media (min-width: 1024px) and (min-height: 700px) {
@@ -2787,8 +2788,8 @@
     if (Math.floor(n / 10) !== cohortPage) showCohortPage(Math.floor(n / 10));
     cohortTabs.querySelectorAll('.cohort-tab').forEach(t => t.setAttribute('aria-selected', String(+t.dataset.n === n)));
     const list = PEOPLE[n];
-    // 임원진 순서 고정 (사용자): 회장 → 부회장 → 여자부회장 → 파생 → 퀀트 → IBD → 리서치 팀장. 같은 직책끼리는 들어온 순서 유지
-    const EXEC_RANK = r => { r = String(r || '').replace(/\s+/g, ''); return /여(자)?부회장/.test(r) ? 2 : /부회장/.test(r) ? 1 : /회장/.test(r) ? 0 : /파생/.test(r) ? 3 : /퀀트/.test(r) ? 4 : /IB/i.test(r) ? 5 : /리서치/.test(r) ? 6 : 9; };
+    // 임원진 순서 고정 (사용자): 회장 → 부회장 → 파생 → 퀀트 → IBD → 리서치 팀장. 부회장끼리는 올라온 순서 그대로
+    const EXEC_RANK = r => { r = String(r || '').replace(/\s+/g, ''); return /부회장/.test(r) ? 1 : /회장/.test(r) ? 0 : /파생/.test(r) ? 3 : /퀀트/.test(r) ? 4 : /IB/i.test(r) ? 5 : /리서치/.test(r) ? 6 : 9; };
     const ex = EXEC[n] && [...EXEC[n]].sort((x, y) => EXEC_RANK(x.role) - EXEC_RANK(y.role));
     if (ex) {
       cohortBody.innerHTML = `<h3 class="exec-title">${n}기 임원진</h3><ul class="people people--exec">` +
