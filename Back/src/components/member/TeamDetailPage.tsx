@@ -5,6 +5,7 @@ import { getEditablePost, getReadablePost, listAttachments } from "@/lib/db/post
 import { FrontendPage } from "@/components/frontend/FrontendPage";
 import { AuthoredArticle } from "@/components/frontend/AuthoredArticle";
 import { ArticleAttachments } from "@/components/frontend/ArticleAttachments";
+import { PostDeleteButton } from "@/components/frontend/PostDeleteButton";
 
 export async function TeamDetailPage({ team, id }: { team: TeamSlug; id: string }) {
   let user: Awaited<ReturnType<typeof requireRole>>;
@@ -19,5 +20,5 @@ export async function TeamDetailPage({ team, id }: { team: TeamSlug; id: string 
   const attachments = await listAttachments(id);
   const basePath = `/lounge/teams/${team}`;
   const canEdit = await getEditablePost({ id, expectedBoardType: config.boardType, actor: user });
-  return <FrontendPage article={<AuthoredArticle eyebrow={config.koreanLabel} title={post.title} backHref={basePath} metadata={<><span>작성자 HYFE 팀</span><span>작성일 {post.createdAt.slice(0, 10)}</span><span>조회수 {post.viewCount}</span></>} editHref={canEdit ? `${basePath}/${id}/edit` : undefined}><p>{post.content}</p><ArticleAttachments attachments={attachments} /></AuthoredArticle>} />;
+  return <FrontendPage article={<AuthoredArticle eyebrow={config.koreanLabel} title={post.title} backHref={basePath} metadata={<><span>작성자 HYFE 팀</span><span>작성일 {post.createdAt.slice(0, 10)}</span><span>조회수 {post.viewCount}</span></>} editHref={canEdit ? `${basePath}/${id}/edit` : undefined} actions={canEdit ? <PostDeleteButton id={id} redirectHref={basePath} label="자료" /> : undefined}><p>{post.content}</p><ArticleAttachments attachments={attachments} /></AuthoredArticle>} />;
 }

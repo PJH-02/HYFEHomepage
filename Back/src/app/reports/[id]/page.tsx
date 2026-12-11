@@ -9,6 +9,7 @@ import { categoryLabel } from "@/lib/board-policy/post-categories";
 import { safeReportReturnTo } from "@/lib/navigation/frontend-paths";
 import { getEditablePost, getPost, getPublicReadablePost, getReadablePost, listAttachments } from "@/lib/db/post-repository";
 import { ArticleAttachments } from "@/components/frontend/ArticleAttachments";
+import { PostDeleteButton } from "@/components/frontend/PostDeleteButton";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const post = await getPublicReadablePost((await params).id);
@@ -39,5 +40,5 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   const label = isMarket ? "시황" : categoryLabel(post.category, "자료");
   const teamSlug = ({ TEAM_DERIVATIVES_OUTPUT: "derivatives", TEAM_QUANT_OUTPUT: "quant", TEAM_IB_OUTPUT: "ib", TEAM_RESEARCH_OUTPUT: "research" } as const)[post.boardType as "TEAM_DERIVATIVES_OUTPUT" | "TEAM_QUANT_OUTPUT" | "TEAM_IB_OUTPUT" | "TEAM_RESEARCH_OUTPUT"];
   const editHref = !editable ? undefined : teamSlug ? `/lounge/teams/${teamSlug}/${id}/edit` : `/reports/${id}/edit`;
-  return <FrontendPage article={<AuthoredArticle eyebrow={label} title={post.title} backHref={safeReturn} metadata={<><span>작성일 {post.createdAt.slice(0, 10)}</span><span>첨부파일 {attachments.length}개</span></>} editHref={editHref}><p>{post.content}</p><ArticleAttachments attachments={attachments} /></AuthoredArticle>} />;
+  return <FrontendPage article={<AuthoredArticle eyebrow={label} title={post.title} backHref={safeReturn} metadata={<><span>작성일 {post.createdAt.slice(0, 10)}</span><span>첨부파일 {attachments.length}개</span></>} editHref={editHref} actions={editable ? <PostDeleteButton id={id} redirectHref={safeReturn} label="자료" /> : undefined}><p>{post.content}</p><ArticleAttachments attachments={attachments} /></AuthoredArticle>} />;
 }
