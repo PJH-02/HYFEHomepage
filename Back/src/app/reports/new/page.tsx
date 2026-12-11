@@ -36,6 +36,8 @@ export default async function NewReportPage() {
             categoryOptions={REPORT_CATEGORY_OPTIONS}
             initialCategory="corporate"
             reportMetadata={{}}
+            subKindLabel="자료 분야"
+            hideContent
             allowVisibility
             initialVisibility="PUBLIC"
             successHref="/reports"
