@@ -380,6 +380,9 @@
   .icon.ext { width: 14px; height: 14px; margin-left: 2px; opacity: 0.7; }
   .site-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-5); font-family: var(--font-en); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.75rem; }
   .site-footer__intake { color: var(--on-dark-soft); }
+  /* 홈페이지 제작 참여자 표기: 맨 아래 작게 */
+  .site-footer__credit { margin-top: var(--sp-2); font-size: 0.6875rem; letter-spacing: 0.02em; color: var(--on-dark-soft); opacity: 0.75; }
+  .site-footer__credit span + span::before { content: "·"; margin: 0 0.5em; opacity: 0.7; }
 
   /* 회원 전용 화면에 로그인 없이 들어오면 로그인 화면 위에 띄우는 안내 */
   .gate { display: flex; gap: var(--sp-3); align-items: flex-start; margin-bottom: var(--sp-6); padding: var(--sp-4) var(--sp-5); border-radius: var(--r-md); background: var(--hy-blue-tint); color: var(--ink-soft); font-size: var(--fs-small); }
@@ -2354,6 +2357,7 @@
       </div>
     </div>
     <p class="site-footer__bottom"><span>© 2026 HYFE · EST. 2007</span><span class="site-footer__intake">Intake · 매 학기 모집</span></p>
+    <p class="site-footer__credit">Website by <span>37기 김준형</span><span>37기 박제형</span><span>38기 한선규</span></p>
   </div>
 </footer>
 
