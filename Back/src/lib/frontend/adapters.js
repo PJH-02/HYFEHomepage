@@ -247,6 +247,9 @@ function installLiveAdapters() {
     if (window.__HYFE_BOOTSTRAP?.session?.role === 'PENDING_USER' && label) label.textContent = '관리자 승인 후 로그인할 수 있습니다.';
     else if (gateStatus === 'forbidden' && label) label.textContent = '이 페이지를 볼 권한이 없습니다.';
   }
+  const loginError = new URLSearchParams(location.search).get('error');
+  if (login && loginError) showResult('loginResult', loginError === 'credentials' ? '아이디 또는 비밀번호가 올바르지 않습니다.' : '로그인 정보를 확인해 주세요.', true);
+  const LOGIN_API = '/api/auth/login';
   if (login) login.addEventListener('submit', async (event) => {
     event.preventDefault();
     const loginId = document.getElementById('lgId').value.trim();
@@ -255,7 +258,7 @@ function installLiveAdapters() {
     fieldMessage(login, 'lgPw', password ? '' : '비밀번호를 입력하세요.');
     if (!loginId || !password) return;
     try {
-      const result = await request('/api/auth/login', json({ loginId, password, keep: document.getElementById('lgKeep').checked }));
+      const result = await request(LOGIN_API, json({ loginId, password, keep: document.getElementById('lgKeep').checked }));
       if (result.user?.role === 'PENDING_USER') {
         if (loginGate) {
           loginGate.hidden = false;
@@ -270,22 +273,23 @@ function installLiveAdapters() {
         if (keepChecked) localStorage.setItem('hyfe_keep_session', '1');
         else localStorage.removeItem('hyfe_keep_session');
       } catch {}
-      if (result.user?.role === 'ADMIN') {
-        markInternalNav();
-        location.assign('/admin');
-        return;
+      // 마지막 이동은 폼 제출(페이지 이동)로: 서버가 쿠키를 심으면서 303으로 보내 주므로 휴대폰 앱 안 브라우저에서도 로그인이 유지됨
+      let next;
+      if (result.user?.role === 'ADMIN') next = '/admin';
+      else if (result.user?.needsProfileSetup === true) next = safeReturnPath(new URLSearchParams(location.search).get('next') || '/member');
+      else next = safeReturnPath(new URLSearchParams(location.search).get('next') || '/', '/');
+      const navForm = document.createElement('form');
+      navForm.method = 'POST';
+      navForm.action = LOGIN_API;
+      navForm.hidden = true;
+      for (const [name, value] of [['loginId', loginId], ['password', password], ['keep', keepChecked ? '1' : '0'], ['next', next]]) {
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = name; input.value = value;
+        navForm.append(input);
       }
-      if (result.user?.needsProfileSetup === true) {
-        const rawNext = new URLSearchParams(location.search).get('next') || '/member';
-        const safeNext = safeReturnPath(rawNext);
-        const setupTarget = '/member/edit?setup=1&next=' + encodeURIComponent(safeNext);
-        markInternalNav();
-        location.assign(setupTarget);
-        return;
-      }
-      const rawNext = new URLSearchParams(location.search).get('next') || '/';
+      document.body.append(navForm);
       markInternalNav();
-      location.assign(safeReturnPath(rawNext, '/'));
+      navForm.submit();
     } catch (error) { showResult('loginResult', error.message, true); }
   });
 

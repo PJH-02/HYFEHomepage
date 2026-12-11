@@ -98,6 +98,16 @@ describe("member onboarding, notices, and admin creation", () => {
     // 휴대폰 키보드가 첫 글자를 대문자로 바꿔도 로그인 (아이디는 대소문자 구분 없음)
     expect((await login.POST(req("/api/auth/login", "POST", { loginId: "Member", password: "member-login-password" }))).status).toBe(200);
     expect((await login.POST(req("/api/auth/login", "POST", { loginId: "MEMBER ", password: "member-login-password" }))).status).toBe(200);
+    // 폼 제출(페이지 이동) 방식: 쿠키를 심으면서 303으로 이동, 실패하면 로그인 화면으로
+    const formLogin = (fields: Record<string, string>) => { const fd = new URLSearchParams(fields); return new Request("http://localhost/api/auth/login", { method: "POST", headers: { host: "localhost", origin: "http://localhost", "content-type": "application/x-www-form-urlencoded" }, body: fd.toString() }); };
+    const ok = await login.POST(formLogin({ loginId: "member", password: "member-login-password", keep: "0", next: "/reports" }));
+    expect(ok.status).toBe(303);
+    expect(ok.headers.get("location")).toBe("http://localhost/member/edit?setup=1&next=%2Freports");
+    expect(ok.headers.get("set-cookie")).toMatch(/HttpOnly/i);
+    const bad = await login.POST(formLogin({ loginId: "member", password: "wrong-password", keep: "0", next: "//evil.example" }));
+    expect(bad.status).toBe(303);
+    expect(bad.headers.get("location")).toBe("http://localhost/login?error=credentials&next=%2F");
+    expect(bad.headers.get("set-cookie")).toBeNull();
     expect((await route.PATCH(req("/api/profile/me", "PATCH", { completeSetup: true, name: "A", department: "학과" }))).status).toBe(400);
     expect((await query("SELECT profile_completed_at FROM users WHERE id='user-member'"))[0].profile_completed_at).toBeNull();
     expect((await route.PATCH(req("/api/profile/me", "PATCH", { completeSetup: null }))).status).toBe(400);
