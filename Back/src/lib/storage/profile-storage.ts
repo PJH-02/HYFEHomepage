@@ -20,7 +20,7 @@ export async function validateAndReencodePhoto(file:File):Promise<Buffer>{
  if(!validImageSignature(input,file.type,file.name))throw new Error("JPG, PNG, WebP 사진만 업로드할 수 있습니다.");
  try {
   const sharp=(await import("sharp")).default;
-  return await sharp(input,{limitInputPixels:16_000_000,failOn:"error"}).rotate().resize(900,1200,{fit:"cover",position:"centre",withoutEnlargement:false}).jpeg({quality:84,mozjpeg:true}).toBuffer();
+  return await sharp(input,{limitInputPixels:16_000_000,failOn:"error"}).rotate().resize(900,1200,{fit:"cover",position:"north",withoutEnlargement:false}).jpeg({quality:84,mozjpeg:true}).toBuffer();
  } catch { throw new Error("이미지 파일이 손상되었거나 처리할 수 없습니다."); }
 }
 export async function saveProfilePhoto(profileId:string,contents:Buffer):Promise<string>{const key=`profiles/${profileId}/${randomUUID()}.jpg`;if(shouldUseBlobStorage()){const {put}=await import("@vercel/blob");await put(key,contents,{access:"private",addRandomSuffix:false,allowOverwrite:false,contentType:"image/jpeg"});}else{const {writeLocalObject}=await import("@/lib/storage/local-storage");await writeLocalObject("private",key,contents);}return key;}

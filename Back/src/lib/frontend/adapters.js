@@ -1,3 +1,82 @@
+/* ===== 증명사진 자동 구도 (업로드할 때 원본에서 맞춰 자름) =====
+   올린 원본에서 얼굴(두 눈·얼굴 폭)을 찾아, 잘 맞던 4명(김민준·한선규·신용훈·정아연) 기준으로 3:4(900×1200)를 잘라 저장한다.
+   기준: 눈높이 = 사진 높이의 37.3%, 얼굴 폭 = 사진 폭의 48.75%, 눈 가운데 = 좌우 가운데.
+   원본 여백이 모자라면 위·옆은 사진 배경색으로 최대 12%까지 채우고, 그보다 모자라면 조금 크게 자른다. 아래(어깨)는 비우지 않는다.
+   얼굴을 못 찾으면(인식 실패·네트워크 막힘) 머리가 잘리지 않게 위쪽 기준으로 자른다. */
+const PHOTO_EYE = 0.373, PHOTO_FACE = 0.4875, PHOTO_PAD = 0.12;
+let photoDetectorPromise = null;
+function loadPhotoDetector() {
+  if (!photoDetectorPromise) {
+    const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+    photoDetectorPromise = (async () => {
+      const vision = await import(/* webpackIgnore: true */ base + '/vision_bundle.mjs');
+      const files = await vision.FilesetResolver.forVisionTasks(base + '/wasm');
+      return vision.FaceDetector.createFromOptions(files, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite', delegate: 'CPU' },
+        runningMode: 'IMAGE', minDetectionConfidence: 0.5,
+      });
+    })();
+    photoDetectorPromise.catch(() => { photoDetectorPromise = null; });
+  }
+  return photoDetectorPromise;
+}
+async function detectPhotoFace(image) {
+  const W = image.width, H = image.height, k = Math.min(1, 1024 / Math.max(W, H));
+  const small = document.createElement('canvas');
+  small.width = Math.round(W * k); small.height = Math.round(H * k);
+  small.getContext('2d').drawImage(image, 0, 0, small.width, small.height);
+  const detector = await Promise.race([loadPhotoDetector(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000))]);
+  const found = (detector.detect(small).detections || []).filter((d) => d.keypoints && d.keypoints.length >= 2 && d.boundingBox);
+  if (!found.length) return null;
+  const d = found.sort((a, b) => b.boundingBox.width - a.boundingBox.width)[0];
+  const [l, r] = d.keypoints;
+  const iod = Math.hypot((r.x - l.x) * W, (r.y - l.y) * H);
+  return { eyeX: (l.x + r.x) / 2 * W, eyeY: (l.y + r.y) / 2 * H, faceW: (d.boundingBox.width / k + iod * PHOTO_FACE / 0.2085) / 2 };
+}
+async function composeProfilePhoto(file) {
+  const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const W = image.width, H = image.height;
+  let face = null;
+  try { face = await detectPhotoFace(image); } catch (error) { face = null; }
+  let rect;
+  if (face && face.faceW > 8) {
+    const place = (w) => { const h = w * 4 / 3; let y = face.eyeY - PHOTO_EYE * h; if (y + h > H) y = H - h; return { x: face.eyeX - w / 2, y, w, h }; };
+    const fits = (r) => r.y >= -PHOTO_PAD * r.h && r.x >= -PHOTO_PAD * r.w && r.x + r.w <= W + PHOTO_PAD * r.w && r.y + r.h <= H + 0.5;
+    rect = place(face.faceW / PHOTO_FACE);
+    for (let i = 0; i < 80 && !fits(rect); i++) rect = place(rect.w * 0.97);
+    if (!fits(rect)) face = null;
+  }
+  if (!face) {
+    const w = Math.min(W, H * 3 / 4), h = w * 4 / 3;
+    rect = { x: (W - w) / 2, y: (H - h) * 0.15, w, h };
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 900; canvas.height = 1200;
+  const ctx = canvas.getContext('2d');
+  if (rect.x < 0 || rect.y < 0 || rect.x + rect.w > W) {
+    // 빈 곳은 사진 양쪽 위 모서리 색(배경)으로 채운다 — 가운데는 머리카락일 수 있어 뺀다
+    const probe = document.createElement('canvas'); probe.width = 16; probe.height = 8;
+    const pc = probe.getContext('2d', { willReadFrequently: true });
+    const cw = Math.max(1, W * 0.12), chh = Math.max(1, H * 0.08);
+    pc.drawImage(image, 0, 0, cw, chh, 0, 0, 8, 8);
+    pc.drawImage(image, W - cw, 0, cw, chh, 8, 0, 8, 8);
+    const px = pc.getImageData(0, 0, 16, 8).data, ch = [[], [], []];
+    for (let i = 0; i < px.length; i += 4) { ch[0].push(px[i]); ch[1].push(px[i + 1]); ch[2].push(px[i + 2]); }
+    const med = (a) => a.sort((m, n) => m - n)[a.length >> 1];
+    ctx.fillStyle = 'rgb(' + med(ch[0]) + ',' + med(ch[1]) + ',' + med(ch[2]) + ')';
+    ctx.fillRect(0, 0, 900, 1200);
+  }
+  const sx = Math.max(0, rect.x), sy = Math.max(0, rect.y), ex = Math.min(W, rect.x + rect.w), ey = Math.min(H, rect.y + rect.h), k = 900 / rect.w;
+  ctx.drawImage(image, sx, sy, ex - sx, ey - sy, (sx - rect.x) * k, (sy - rect.y) * k, (ex - sx) * k, (ey - sy) * k);
+  image.close();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+  if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('사진은 2MB 이하로 선택하세요.');
+  const out = new File([blob], 'profile.jpg', { type: 'image/jpeg' });
+  out.composed = Boolean(face);
+  return out;
+}
+if (typeof window !== 'undefined') window.__hyfeComposePhoto = composeProfilePhoto;
+
 function safeReturnPath(input, fallback = '/member') {
   if (typeof input !== 'string' || !input.startsWith('/') || input.startsWith('//') || input.includes('\\') || /[\u0000-\u001f\u007f]/.test(input)) return fallback;
   try {
@@ -519,7 +598,7 @@ function installProfileEditor() {
   const fillCard = (profile) => {
     const card = document.getElementById('editCard');
     if (!card) return;
-    const photo = profile.photoUrl || photoPreview;
+    const photo = photoPreview || profile.photoUrl;
     card.innerHTML = '<div class="person__photo">' + (photo ? '<img src="' + escapeHtml(photo) + '" alt="">' : '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="38" r="22"/><path d="M8 110c4-26 22-40 42-40s38 14 42 40z"/></svg>') +
       '</div><div class="person__info"><p class="person__name">' + escapeHtml(profile.name) + '</p><p class="person__gen">' + escapeHtml(profile.cohort == null ? '기수 미등록' : profile.cohort + '기') + '</p><p class="person__role">' + escapeHtml(profile.roleTitle || ({ DERIVATIVES: '파생', QUANT: '퀀트', IBD: 'IBD', RESEARCH: '리서치' }[profile.team] || '')) + '</p><p class="person__dept">' + escapeHtml([profile.department || '', profile.studentYear ? (String(profile.studentYear).slice(-2) + '학번') : ''].filter(Boolean).join(' · ')) + '</p>' +
       careerHtml(profile.careers) + '</div>';
@@ -618,30 +697,22 @@ function installProfileEditor() {
   if (submitButton) submitButton.disabled = !setupMode;
   form.addEventListener('input', () => { validateDepartment(); preview(); checkDirty(); });
   form.addEventListener('change', checkDirty);
+  let composedPhoto = null;
   document.getElementById('ePhoto')?.addEventListener('change', () => {
     const file = document.getElementById('ePhoto').files[0];
-    if (!file) return;
     if (photoPreview) URL.revokeObjectURL(photoPreview);
-    photoPreview = URL.createObjectURL(file);
-    preview();
+    photoPreview = '';
+    composedPhoto = null;
+    if (!file) { preview(); return; }
+    // 올리기 전에 얼굴 기준으로 구도를 맞춘 결과를 카드에 바로 보여 준다
+    const job = composeProfilePhoto(file);
+    composedPhoto = job;
+    job.then((photo) => {
+      if (composedPhoto !== job) return;
+      photoPreview = URL.createObjectURL(photo);
+      preview();
+    }).catch(() => {});
   });
-  const cropPhoto = async (file) => {
-    const image = await createImageBitmap(file);
-    const width = Math.min(900, image.width, Math.round(image.height * 3 / 4));
-    const height = Math.min(1200, image.height, Math.round(image.width * 4 / 3));
-    const cropWidth = Math.min(image.width, Math.round(height * 3 / 4));
-    const cropHeight = Math.min(image.height, Math.round(width * 4 / 3));
-    const canvas = document.createElement('canvas');
-    canvas.width = 900;
-    canvas.height = 1200;
-    const sx = Math.max(0, (image.width - cropWidth) / 2);
-    const sy = Math.max(0, (image.height - cropHeight) / 2);
-    canvas.getContext('2d').drawImage(image, sx, sy, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
-    image.close();
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
-    if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('사진은 2MB 이하로 선택하세요.');
-    return new File([blob], 'profile.jpg', { type: 'image/jpeg' });
-  };
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!validateDepartment()) return;
@@ -672,9 +743,10 @@ function installProfileEditor() {
       await api(base, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
       const file = document.getElementById('ePhoto').files[0];
       if (file) {
-        const photo = await cropPhoto(file);
+        const photo = await (composedPhoto || composeProfilePhoto(file));
         const data = new FormData();
         data.append('photo', photo);
+        if (photo.composed) data.append('composed', '1');
         const photoBase = admin ? '/api/admin/profiles/' + encodeURIComponent(profileId) + '/photo' : '/api/profile/me/photo';
         await api(photoBase, { method: 'POST', body: data });
       }
@@ -682,6 +754,9 @@ function installProfileEditor() {
       fillCard(selectedProfile);
       const photoInput = document.getElementById('ePhoto');
       if (photoInput) photoInput.value = '';
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+      photoPreview = '';
+      composedPhoto = null;
       markClean();
       saved.hidden = false;
       saved.textContent = '저장되었습니다.';
