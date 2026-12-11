@@ -547,9 +547,9 @@
 
   .cohort-note { margin-top: var(--sp-7) !important; }
   @media (max-width: 639px) { .people--exec .person { width: calc(50% - var(--sp-2)); min-width: 0; } }
-  .person__photo { position: relative; width: 100%; aspect-ratio: 3 / 4; min-width: 0; min-height: 0; border-radius: var(--r-sm); overflow: hidden; background: #F4F6F9; display: grid; place-items: end center; }
+  .person__photo { aspect-ratio: 3 / 4; border-radius: var(--r-sm); overflow: hidden; background: var(--paper-sunk); display: grid; place-items: end center; }
   .person__photo svg { width: 70%; height: auto; fill: var(--rule-strong); }
-  .person__photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: center; }
+  .person__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
   .person__name { margin-top: var(--sp-3); padding-bottom: var(--sp-2); border-bottom: var(--bw) solid var(--rule); font-weight: var(--fw-bold); color: var(--ink); }
   .person__name.is-empty { color: var(--ink-faint); font-weight: var(--fw-medium); }
   .person__role { margin-top: var(--sp-2); font-size: 0.8125rem; color: var(--c-meta); }
@@ -2160,7 +2160,7 @@
         <div class="field"><label class="field__label" for="eWho">수정할 사람</label><div class="field__wrap"><select class="field__control" id="eWho"></select></div><p class="field__helper">관리자 계정에서만 보이는 칸입니다.</p></div>
       </div>
       <div class="edit__row">
-        <div class="field"><label class="field__label" for="ePhoto">증명사진</label><div class="field__wrap" style="padding:var(--sp-3)"><input class="field__control" type="file" id="ePhoto" accept="image/*"></div><p class="field__helper">사진 전체를 3:4 틀 안에 표시하며, 비율이 다르면 여백이 생깁니다.</p></div>
+        <div class="field"><label class="field__label" for="ePhoto">증명사진</label><div class="field__wrap" style="padding:var(--sp-3)"><input class="field__control" type="file" id="ePhoto" accept="image/*"></div><p class="field__helper">같은 배경 · 3:4 비율이면 카드가 가장 깔끔합니다.</p></div>
       </div>
       <div class="edit__row edit__row--2">
         <div class="field"><label class="field__label" for="eName">이름</label><div class="field__wrap"><input class="field__control" id="eName"></div></div>
