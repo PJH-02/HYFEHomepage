@@ -844,7 +844,11 @@
   /* v44 내 정보 수정 */
   body.is-edit #editPage { display: block; }
   body.is-edit #page { display: none !important; }
-  .me-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  /* 사용자: 하이퍼링크 모양 → 작은 알약 버튼 */
+  .me-link { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 12px; margin-left: 10px; vertical-align: middle; border: 1px solid rgba(255,255,255,0.32); border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--on-dark); font-size: 0.8125rem; font-weight: var(--fw-medium, 500); line-height: 1; text-decoration: none; white-space: nowrap; transition: background var(--dur-fast, .15s), border-color var(--dur-fast, .15s); }
+  .me-link:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.55); }
+  .me-link:active { background: rgba(255,255,255,0.26); }
+  .me-link + .me-link { margin-left: 6px; }
   .edit { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--sp-8); align-items: start; }
   .edit-setup-notice { margin-bottom: var(--sp-6); padding: var(--sp-4) var(--sp-5); border: var(--bw) solid var(--hy-blue-tint-2); border-left: 3px solid var(--c-accent); border-radius: var(--r-md); background: var(--c-accent-soft); color: var(--ink); font-size: var(--fs-small); line-height: 1.6; }
   .edit-setup-notice[hidden] { display: none; }
@@ -1475,7 +1479,7 @@
 <div class="top">
   <div class="member-bar">
     <div class="container member-bar__inner">
-      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요!<span class="non-admin-only"> · <a href="/member/edit" class="me-link">내 정보 수정</a></span><span class="admin-only"> · <a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a> · <a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
+      <span class="member-bar__hello"><span id="meGen">37기</span> <strong id="meName">김준형</strong>님 어서오세요!<span class="non-admin-only"><a href="/member/edit" class="me-link">내 정보 수정</a></span><span class="admin-only"><a href="/admin" class="me-link">가입 승인 <b id="pendingN"></b></a><a href="/admin/profiles" class="me-link">학회원 정보 수정</a></span></span>
       <ul class="member-bar__links">
         <li><a href="/lounge/schedule"><svg class="icon"><use href="#i-board"/></svg>일정표</a></li>
         <li><a href="/lounge/notices"><svg class="icon"><use href="#i-board"/></svg>공지</a></li>
