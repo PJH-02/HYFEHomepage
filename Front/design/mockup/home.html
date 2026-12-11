@@ -3065,9 +3065,9 @@
     if (Math.floor(n / 10) !== cohortPage) showCohortPage(Math.floor(n / 10));
     cohortTabs.querySelectorAll('.cohort-tab').forEach(t => t.setAttribute('aria-selected', String(+t.dataset.n === n)));
     const list = PEOPLE[n];
-    // 임원진 순서 고정 (사용자): 회장 → 부회장 → 파생 → 퀀트 → IBD → 리서치 팀장. 부회장끼리는 올라온 순서 그대로
+    // 임원진 순서 고정 (사용자): 회장 → 부회장 → 파생 → 퀀트 → IBD → 리서치 팀장. 같은 직책(부회장 2명 등)끼리는 관리자가 정한 '표시 순서'(작은 숫자 먼저)
     const EXEC_RANK = r => { r = String(r || '').replace(/\s+/g, ''); return /부회장/.test(r) ? 1 : /회장/.test(r) ? 0 : /파생/.test(r) ? 3 : /퀀트/.test(r) ? 4 : /IB/i.test(r) ? 5 : /리서치/.test(r) ? 6 : 9; };
-    const ex = EXEC[n] && [...EXEC[n]].sort((x, y) => EXEC_RANK(x.role) - EXEC_RANK(y.role));
+    const ex = EXEC[n] && [...EXEC[n]].sort((x, y) => EXEC_RANK(x.role) - EXEC_RANK(y.role) || (x.sortOrder ?? 0) - (y.sortOrder ?? 0));
     if (ex) {
       cohortBody.innerHTML = `<h3 class="exec-title">${n}기 임원진</h3><ul class="people people--exec">` +
         ex.map(p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${p.role}</p><p class="person__dept">${deptLabel(p) || '학과 · 학번'}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="${profileEditHref(p)}" data-who="${p.name}">수정</a>` : ''}</li>`).join('') + '</ul>' +

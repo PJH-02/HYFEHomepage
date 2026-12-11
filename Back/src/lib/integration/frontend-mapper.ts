@@ -6,6 +6,7 @@ type Career = { org: string; type: "intern" | "full" };
 export type FrontendPerson = {
   id: string; userId: string | null; name: string; gen: number; team: string;
   role: string; dept: string; studentYear: number | null; photo: string | null; careers: Career[];
+  sortOrder?: number;
 };
 export type FrontendReport = {
   id: string; no: string; team: string; kind: string; co: string; title: string;
@@ -106,6 +107,7 @@ export function mapFrontendBootstrap(data: IntegrationBootstrap, accessDenied?: 
       team: team(row.team), role: text(row.roleTitle), dept: text(row.department), studentYear: row.studentYear == null ? null : Number(row.studentYear),
       photo: row.photoUrl ? `/api/profiles/${encodeURIComponent(text(row.id))}/photo${photoFit(row.photoUrl)}` : null,
       careers: careers(row.careers),
+      sortOrder: Number.isFinite(Number(row.sortOrder)) ? Number(row.sortOrder) : 0,
     };
     // The authored membersOf() renderer also includes executives. Keeping IDs here
     // avoids its historical name-based fallback from dropping ownership metadata.
