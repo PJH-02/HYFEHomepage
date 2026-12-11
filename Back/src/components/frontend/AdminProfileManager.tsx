@@ -718,7 +718,6 @@ export function AdminProfileManager({
                   onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
                 />
               </div>
-              <p className="field__helper">사진 전체를 3:4 틀 안에 표시하며, 비율이 다르면 여백이 생깁니다.</p>
               {selectedMember?.profileId && existingPhotoUrl ? (
                 <div className={styles.photoActions}>
                   <button className="btn btn--secondary btn--s" type="button" disabled={pending} onClick={() => void removePhoto()}>
