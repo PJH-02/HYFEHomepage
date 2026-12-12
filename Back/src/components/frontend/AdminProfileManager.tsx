@@ -22,7 +22,7 @@ function readAutoFrame(img: HTMLImageElement | null): PhotoFrame {
   const s = clampNum(Number(m[3]), 1, 1.5), room = s - 1;
   return room > 0.001 ? { s, x: clampNum(-Number(m[1]) / 100 / room, 0, 1), y: clampNum(-Number(m[2]) / 100 / room, 0, 1) } : { s: 1, x: 0.5, y: 0 };
 }
-export type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH";
+export type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | "CORP_FINANCE";
 export type UserRole = "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN";
 
 export type AdminMemberEntry = {
@@ -65,6 +65,7 @@ const TEAM_OPTIONS: Array<{ value: Team; label: string; short: string; color: st
   { value: "QUANT", label: "Quant (퀀트)", short: "Quant", color: "#1F7A6B" },
   { value: "IBD", label: "IBD", short: "IBD", color: "#B4661F" },
   { value: "RESEARCH", label: "Research (리서치)", short: "Research", color: "#8E3B52" },
+  { value: "CORP_FINANCE", label: "기업금융 (예전 팀)", short: "기업금융", color: "#5A6270" },
 ];
 
 const TEAM_SHORT: Record<Team, string> = {
@@ -72,6 +73,7 @@ const TEAM_SHORT: Record<Team, string> = {
   QUANT: "퀀트",
   IBD: "IBD",
   RESEARCH: "리서치",
+  CORP_FINANCE: "기업금융",
 };
 
 const ROLE_LABELS: Record<UserRole, string> = {

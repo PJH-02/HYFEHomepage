@@ -487,7 +487,7 @@ function installLiveAdapters() {
     const toApplicationRows = rows => rows.map(user => {
       const date = new Date(user.createdAt);
       const at = Number.isFinite(date.getTime()) ? new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(5, 10).replace('-', '.') : '';
-      const teams = { DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD', RESEARCH: 'Research' };
+      const teams = { DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD', RESEARCH: 'Research', CORP_FINANCE: 'Corporate Finance' };
       return { id: user.id, loginId: user.loginId, name: user.name, gen: user.cohort, team: teams[String(user.team || '').toUpperCase()] || user.team || '', at, s: user.rejectedAt ? 'no' : user.role === 'PENDING_USER' ? 'wait' : 'ok' };
     });
     const refreshAdminUsers = async () => {

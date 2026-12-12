@@ -2505,7 +2505,7 @@
       <div class="field" data-f="suName"><label class="field__label" for="suName">이름<span class="req" aria-hidden="true">*</span></label><div class="field__wrap"><input class="field__control" id="suName" type="text" placeholder="실명" autocomplete="name" required></div><p class="field__helper" data-help="" hidden></p></div>
       <div class="auth-row">
         <div class="field" data-f="suGen"><label class="field__label" for="suGen">입회 기수<span class="req" aria-hidden="true">*</span></label><div class="field__wrap"><select class="field__control" id="suGen"><option value="">선택</option><option value="39">39기</option><option value="38">38기</option><option value="37">37기</option><option value="36">36기</option><option value="35">35기</option><option value="34">34기</option><option value="33">33기</option><option value="32">32기</option><option value="31">31기</option><option value="30">30기</option><option value="29">29기</option><option value="28">28기</option><option value="27">27기</option><option value="26">26기</option><option value="25">25기</option><option value="24">24기</option><option value="23">23기</option><option value="22">22기</option><option value="21">21기</option><option value="20">20기</option><option value="19">19기</option><option value="18">18기</option><option value="17">17기</option><option value="16">16기</option><option value="15">15기</option><option value="14">14기</option><option value="13">13기</option><option value="12">12기</option><option value="11">11기</option><option value="10">10기</option><option value="9">9기</option><option value="8">8기</option><option value="7">7기</option><option value="6">6기</option><option value="5">5기</option><option value="4">4기</option><option value="3">3기</option><option value="2">2기</option><option value="1">1기</option><option value="0">0기</option></select></div><p class="field__helper" hidden></p></div>
-        <div class="field" data-f="suTeam"><label class="field__label" for="suTeam">팀<span class="req" aria-hidden="true">*</span></label><div class="field__wrap"><select class="field__control" id="suTeam"><option value="">선택</option><option>파생상품</option><option>퀀트</option><option>IBD</option><option>리서치</option></select></div><p class="field__helper" hidden></p></div>
+        <div class="field" data-f="suTeam"><label class="field__label" for="suTeam">팀<span class="req" aria-hidden="true">*</span></label><div class="field__wrap"><select class="field__control" id="suTeam"><option value="">선택</option><option>파생상품</option><option>퀀트</option><option>IBD</option><option>리서치</option><option>기업금융</option></select></div><p class="field__helper" hidden></p></div>
       </div>
       <div class="field" data-f="suId"><label class="field__label" for="suId">아이디<span class="req" aria-hidden="true">*</span></label><div class="field__wrap auth-inline"><input class="field__control" id="suId" autocapitalize="none" autocorrect="off" spellcheck="false" type="text" placeholder="영문 · 숫자 4~16자" autocomplete="username"><button class="btn btn--secondary auth-check" type="button" id="suIdCheck">중복 확인</button></div><p class="field__helper" data-help="영문 · 숫자 4~16자. 가입 후 바꿀 수 없습니다.">영문 · 숫자 4~16자. 가입 후 바꿀 수 없습니다.</p></div>
       <div class="field" data-f="suPw"><label class="field__label" for="suPw">비밀번호<span class="req" aria-hidden="true">*</span></label><div class="field__wrap field__wrap--trail"><input class="field__control" id="suPw" type="password" placeholder="8자 이상" autocomplete="new-password" required><button class="field__trail-btn" type="button" aria-label="비밀번호 보기" data-pw="suPw"><svg class="icon"><use href="#i-eye"/></svg></button></div><p class="field__helper" data-help="영문 · 숫자를 섞어 8자 이상">영문 · 숫자를 섞어 8자 이상</p></div>
@@ -3096,7 +3096,7 @@
 
   /* ===== MEMBER: 기수 탭 + 팀별 멤버 카드 =====
      실제 사이트에서는 관리자 화면에서 기수·팀·이름·사진을 올림(Supabase). 지금은 이름·사진이 없어 자리만 보여 줌 (지어내지 않음) */
-  const LATEST = 39, TEAM_ORDER = [['Derivatives', '파생상품팀'], ['Quant', '퀀트팀'], ['IBD', 'IBD팀'], ['Research', '리서치팀']];
+  const LATEST = 39, TEAM_ORDER = [['Derivatives', '파생상품팀'], ['Quant', '퀀트팀'], ['IBD', 'IBD팀'], ['Research', '리서치팀'], ['Corporate Finance', '기업금융팀']];
   // v22 (사용자): 사진 카드는 그 기수 임원진만. 39기 임원진 = 홍보자료 26-2 (전화번호는 싣지 않음), 사진은 받으면 photo에
   const EXEC = { 39: [
     { role: '회장', name: '김민준', gen: 36, dept: '경영학부 21학번' }, { role: '부회장', name: '한선규', gen: 38, dept: '경영학부 22학번', photo: 'img/members/39_vp_hansungyu.png' }, { role: '부회장', name: '박서현', gen: 38, dept: '경제금융학부 22학번' },
@@ -3167,7 +3167,7 @@
         `<h3 class="exec-title exec-title--members">${n}기 학회원</h3>` +
         // v45 (사용자): 학회원은 팀으로 나누지 않고 이름 가나다순, 팀은 카드에 한 줄
         (() => {
-          const TK = { Derivatives: '파생상품팀', Quant: '퀀트팀', IBD: 'IBD팀', Research: '리서치팀' };
+          const TK = { Derivatives: '파생상품팀', Quant: '퀀트팀', IBD: 'IBD팀', Research: '리서치팀', 'Corporate Finance': '기업금융팀' };
           const ps = membersOf(n);
           if (ps.length) return teamGroupsHTML(ps, p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div></li>`);
           const cards = Array.from({ length: 12 }, () => `<li class="person is-empty"><div class="person__photo">${SIL}</div><div class="person__info"><p class="person__name">이름</p><p class="person__gen">${n}기</p><p class="person__role">팀</p><p class="person__dept">학과 · 학번</p></div></li>`).join('');
@@ -3175,7 +3175,7 @@
         })() +
         "";   // v63 (사용자): "학회원 이름 · 사진 · 경력은 관리자가 동의를 받아 올립니다" 안내 삭제
     } else if (membersOf(n).length) {
-      const TK = { Derivatives: '파생상품팀', Quant: '퀀트팀', IBD: 'IBD팀', Research: '리서치팀' };
+      const TK = { Derivatives: '파생상품팀', Quant: '퀀트팀', IBD: 'IBD팀', Research: '리서치팀', 'Corporate Finance': '기업금융팀' };
       cohortBody.innerHTML = `<h3 class="exec-title">${n}기 학회원</h3>` + teamGroupsHTML(membersOf(n), p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="${profileEditHref(p)}" data-who="${p.name}">수정</a>` : ''}</li>`) +
         `<p class="cohort-note">${n}기 다른 학회원은 명단을 받는 대로 올립니다.</p>`;
     } else {

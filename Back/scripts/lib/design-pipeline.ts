@@ -88,7 +88,7 @@ export const REQUIRED_FIELD_HELPERS = [
 ] as const;
 
 export const REQUIRED_PASSWORD_TOGGLES = ["lgPw", "suPw", "suPw2"] as const;
-export const REQUIRED_SIGNUP_TEAMS = ["파생상품", "퀀트", "IBD", "리서치"] as const;
+export const REQUIRED_SIGNUP_TEAMS = ["파생상품", "퀀트", "IBD", "리서치", "기업금융"] as const;
 export const REQUIRED_VISIBILITY_MARKERS = ["data-member", "data-guest", "member-bar", "admin-only"] as const;
 
 export interface ContractValidationResult {
@@ -323,7 +323,7 @@ export function transformAuthoredScript(sourceScript: string): string {
     script,
     /[ \t]*const\s+LATEST\s*=\s*\d+\s*,\s*TEAM_ORDER\b/,
     /[ \t]*const\s+CAREER_TYPE\b/,
-    "  const BOOTSTRAP = window.__HYFE_BOOTSTRAP || {};\n  const LATEST = BOOTSTRAP.latestCohort || 0, TEAM_ORDER = [['Derivatives', '파생상품팀'], ['Quant', '퀀트팀'], ['IBD', 'IBD팀'], ['Research', '리서치팀']];\n  const EXEC = BOOTSTRAP.EXEC || {};\n  const PEOPLE = BOOTSTRAP.PEOPLE || {};\n",
+    "  const BOOTSTRAP = window.__HYFE_BOOTSTRAP || {};\n  const LATEST = BOOTSTRAP.latestCohort || 0, TEAM_ORDER = [['Derivatives', '파생상품팀'], ['Quant', '퀀트팀'], ['IBD', 'IBD팀'], ['Research', '리서치팀'], ['Corporate Finance', '기업금융팀']];\n  const EXEC = BOOTSTRAP.EXEC || {};\n  const PEOPLE = BOOTSTRAP.PEOPLE || {};\n",
     "member fixture data",
   );
 

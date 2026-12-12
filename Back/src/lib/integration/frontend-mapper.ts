@@ -32,8 +32,8 @@ export type FrontendBootstrap = {
   bannerOverrides?: Array<{ pageKey: string; altText: string; overlayOpacity: number }>;
 };
 
-const TEAM_NAMES: Record<string, string> = { DERIVATIVES: "Derivatives", QUANT: "Quant", IBD: "IBD", IB: "IBD", RESEARCH: "Research" };
-const TEAM_LABELS: Record<string, string> = { DERIVATIVES: "파생", QUANT: "퀀트", IBD: "IBD", RESEARCH: "리서치" };
+const TEAM_NAMES: Record<string, string> = { DERIVATIVES: "Derivatives", QUANT: "Quant", IBD: "IBD", IB: "IBD", RESEARCH: "Research", CORP_FINANCE: "Corporate Finance" };
+const TEAM_LABELS: Record<string, string> = { DERIVATIVES: "파생", QUANT: "퀀트", IBD: "IBD", RESEARCH: "리서치", CORP_FINANCE: "기업금융" };
 const BOARD_TEAMS: Record<string, string> = { TEAM_DERIVATIVES_OUTPUT: "Derivatives", TEAM_QUANT_OUTPUT: "Quant", TEAM_IB_OUTPUT: "IBD", TEAM_RESEARCH_OUTPUT: "Research" };
 const KIND_NAMES: Record<string, string> = {
   corporate: "기업", company: "기업", industry: "산업", ipo: "IPO", "m&a": "M&A",

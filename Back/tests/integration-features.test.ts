@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { closeDatabase, query } from "@/lib/db/postgres";
 import { saveDemoDatabase } from "@/lib/db/local-store";
 import { createSeedDatabase } from "@/lib/db/seed-data";
-import { createApplicant, consumeRateLimit, normalizeCareers, normalizeEmail, normalizeTeam, validateIntegrationSignup, validNewLoginId } from "@/lib/integration/repository";
+import { createApplicant, consumeRateLimit, normalizeCareers, normalizeEmail, normalizeTeam, normalizeMemberTeam, validateIntegrationSignup, validNewLoginId } from "@/lib/integration/repository";
 import { approveApplicant, completePasswordReset, createResetRequest, createResetToken } from "@/lib/integration/operations";
 import { getIntegrationBootstrap } from "@/lib/integration/bootstrap";
 import { getPhotoAccess } from "@/lib/integration/profile-photo";
@@ -393,6 +393,9 @@ describe("integration feature validation and persistence", () => {
 
   it("normalizes allowed signup spellings and rejects unsafe IDs, credentials, cohort, and careers", () => {
     expect(normalizeTeam("Investment Banking")).toBe("IBD");
+    expect(normalizeMemberTeam("기업금융")).toBe("CORP_FINANCE");
+    expect(normalizeMemberTeam("IBD")).toBe("IBD");
+    expect(normalizeTeam("기업금융")).toBeNull();
     expect(normalizeEmail(goodSignup.email)).toBe("lee@example.org");
     expect(validateIntegrationSignup(goodSignup, 39)).toEqual([]);
     expect(validNewLoginId("Abcd1234")).toBe(true);
