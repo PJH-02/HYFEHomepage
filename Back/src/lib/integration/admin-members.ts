@@ -1,7 +1,7 @@
 import { query } from "@/lib/db/postgres";
 
 export type AdminMemberCareer = { org: string; type: "intern" | "full" };
-export type AdminMemberTeam = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH";
+export type AdminMemberTeam = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | "CORP_FINANCE";
 export type AdminMemberRole = "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN";
 
 export type AdminMemberRecord = {

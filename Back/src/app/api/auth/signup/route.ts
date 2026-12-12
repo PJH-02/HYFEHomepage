@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { hashPassword } from "@/lib/auth/password";
 import { rejectCrossOriginMutation } from "@/lib/auth/csrf";
-import { consumeRateLimit, createApplicant, currentCohort, normalizeEmail, normalizeTeam, signupFieldErrors } from "@/lib/integration/repository";
+import { consumeRateLimit, createApplicant, currentCohort, normalizeEmail, normalizeMemberTeam, signupFieldErrors } from "@/lib/integration/repository";
 
 function safeFailureDetail(error: unknown): string {
   const code = typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const fieldErrors = signupFieldErrors(body, await currentCohort());
     const errors = Object.values(fieldErrors);
     if (errors.length) return NextResponse.json({ ok: false, message: "입력 내용을 확인하세요.", errors, fieldErrors }, { status: 400 });
-    const application = await createApplicant({ name: body.name as string, loginId: body.loginId as string, passwordHash: hashPassword(body.password as string), email: normalizeEmail(body.email)!, cohort: Number(body.cohort), team: normalizeTeam(body.team)!, publicConsent: body.publicConsent === true });
+    const application = await createApplicant({ name: body.name as string, loginId: body.loginId as string, passwordHash: hashPassword(body.password as string), email: normalizeEmail(body.email)!, cohort: Number(body.cohort), team: normalizeMemberTeam(body.team)!, publicConsent: body.publicConsent === true });
     return NextResponse.json({ ok: true, message: "가입 신청이 완료되었습니다. 관리자가 승인하면 로그인할 수 있습니다.", application: { id: application.id, loginId: body.loginId, status: "PENDING" } });
   } catch (error) {
     if (typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505") {
