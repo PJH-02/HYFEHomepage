@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // 옛 주소(vercel.app)로 들어오면 대표 주소 hyfe.co.kr로 (검색엔진이 같은 사이트를 두 개로 보지 않게). 미리보기 배포 주소는 그대로
+      // 옛 주소(vercel.app) 또는 www 서브도메인으로 들어오면 대표 주소 hyfe.co.kr로 (검색엔진이 같은 사이트를 두 개로 보지 않게). 미리보기 배포 주소는 그대로
       { source: "/:path*", has: [{ type: "host", value: "hyfe-homepage.vercel.app" }], destination: "https://hyfe.co.kr/:path*", permanent: true },
+      { source: "/:path*", has: [{ type: "host", value: "www.hyfe.co.kr" }], destination: "https://hyfe.co.kr/:path*", permanent: true },
       ...["teams", "notices", "market", "interviews"].map((section) => ({
         source: `/member/${section}/:path*`,
         destination: `/lounge/${section}/:path*`,
