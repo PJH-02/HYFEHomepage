@@ -13,7 +13,26 @@ import { PostDeleteButton } from "@/components/frontend/PostDeleteButton";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const post = await getPublicReadablePost((await params).id);
-  return post ? {} : { robots: { index: false, follow: false, noarchive: true } };
+  if (!post) {
+    return { robots: { index: false, follow: false, noarchive: true } };
+  }
+  const title = `${post.title} | HYFE 한양금융공학회`;
+  const normalizedContent = post.content.replace(/\s+/g, " ").trim();
+  const description = normalizedContent
+    ? normalizedContent.slice(0, 150)
+    : `${post.title} — HYFE 한양금융공학회 공개 리포트`;
+  const url = `/reports/${post.id}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url,
+    },
+  };
 }
 
 export default async function ReportDetailPage({ params }: { params: Promise<{ id: string }> }) {
