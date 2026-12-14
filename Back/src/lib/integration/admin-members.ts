@@ -1,7 +1,7 @@
 import { query } from "@/lib/db/postgres";
 
 export type AdminMemberCareer = { org: string; type: "intern" | "full" };
-export type AdminMemberTeam = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | "CORP_FINANCE";
+export type AdminMemberTeam = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | "CORP_FINANCE" | "CORP_ANALYSIS" | "DATA_MINING";
 export type AdminMemberRole = "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN";
 
 export type AdminMemberRecord = {
@@ -76,7 +76,7 @@ export async function listAdminMembers(): Promise<AdminMemberRecord[]> {
         p.public_consent_at AS "publicConsentAt"
        FROM users u
        LEFT JOIN member_profiles p ON p.user_id = u.id AND p.deleted_at IS NULL
-       WHERE u.deleted_at IS NULL
+       WHERE u.deleted_at IS NULL AND u.rejected_at IS NULL
        ORDER BY COALESCE(p.cohort, u.cohort) DESC NULLS LAST, COALESCE(p.sort_order, 0) ASC, COALESCE(p.name, u.name) ASC
        LIMIT 500`,
     ),

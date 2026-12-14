@@ -487,7 +487,7 @@ function installLiveAdapters() {
     const toApplicationRows = rows => rows.map(user => {
       const date = new Date(user.createdAt);
       const at = Number.isFinite(date.getTime()) ? new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(5, 10).replace('-', '.') : '';
-      const teams = { DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD', RESEARCH: 'Research', CORP_FINANCE: 'Corporate Finance' };
+      const teams = { DERIVATIVES: 'Derivatives', QUANT: 'Quant', IBD: 'IBD', RESEARCH: 'Research', CORP_FINANCE: 'Corporate Finance', CORP_ANALYSIS: 'Corporate Analysis', DATA_MINING: 'Data Mining' };
       return { id: user.id, loginId: user.loginId, name: user.name, gen: user.cohort, team: teams[String(user.team || '').toUpperCase()] || user.team || '', at, s: user.rejectedAt ? 'no' : user.role === 'PENDING_USER' ? 'wait' : 'ok' };
     });
     const refreshAdminUsers = async () => {
@@ -599,12 +599,13 @@ function installProfileEditor() {
     return payload.profile || payload;
   };
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MEMBER_TEAM_LABELS = { DERIVATIVES: '파생', QUANT: '퀀트', IBD: 'IBD', RESEARCH: '리서치', CORP_FINANCE: '기업금융', CORP_ANALYSIS: '기업분석', DATA_MINING: '데이터마이닝' };
   const fillCard = (profile) => {
     const card = document.getElementById('editCard');
     if (!card) return;
     const photo = photoPreview || profile.photoUrl;
     card.innerHTML = '<div class="person__photo">' + (photo ? '<img src="' + escapeHtml(photo) + '" alt="">' : '<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="38" r="22"/><path d="M8 110c4-26 22-40 42-40s38 14 42 40z"/></svg>') +
-      '</div><div class="person__info"><p class="person__name">' + escapeHtml(profile.name) + '</p><p class="person__gen">' + escapeHtml(profile.cohort == null ? '기수 미등록' : profile.cohort + '기') + '</p><p class="person__role">' + escapeHtml(profile.roleTitle || ({ DERIVATIVES: '파생', QUANT: '퀀트', IBD: 'IBD', RESEARCH: '리서치' }[profile.team] || '')) + '</p><p class="person__dept">' + escapeHtml([profile.department || '', profile.studentYear ? (String(profile.studentYear).slice(-2) + '학번') : ''].filter(Boolean).join(' · ')) + '</p>' +
+      '</div><div class="person__info"><p class="person__name">' + escapeHtml(profile.name) + '</p><p class="person__gen">' + escapeHtml(profile.cohort == null ? '기수 미등록' : profile.cohort + '기') + '</p><p class="person__role">' + escapeHtml(profile.roleTitle || MEMBER_TEAM_LABELS[profile.team] || '') + '</p><p class="person__dept">' + escapeHtml([profile.department || '', profile.studentYear ? (String(profile.studentYear).slice(-2) + '학번') : ''].filter(Boolean).join(' · ')) + '</p>' +
       careerHtml(profile.careers) + '</div>';
   };
   const careerHtml = (careers) => {
@@ -629,9 +630,10 @@ function installProfileEditor() {
     input.closest('.field')?.classList.toggle('is-error', Boolean(invalid));
     return !invalid;
   };
+  const teamSelect = document.getElementById('eTeam');
   const preview = () => {
     if (!selectedProfile) return;
-    fillCard({ ...selectedProfile, name: document.getElementById('eName').value, cohort: document.getElementById('eGen').value, roleTitle: document.getElementById('eRole').value, department: document.getElementById('eDept').value, studentYear: studentYear?.value ? Number(studentYear.value) : null, careers: readCareers() });
+    fillCard({ ...selectedProfile, name: document.getElementById('eName').value, cohort: document.getElementById('eGen').value, roleTitle: document.getElementById('eRole').value, team: teamSelect ? teamSelect.value : selectedProfile.team, department: document.getElementById('eDept').value, studentYear: studentYear?.value ? Number(studentYear.value) : null, careers: readCareers() });
   };
   const loadProfile = async () => {
     if (!profileId) { const button = form.querySelector('button[type=submit]'); if (button) button.disabled = false; return; }
@@ -642,12 +644,14 @@ function installProfileEditor() {
         selectedProfile = {
           id: profileId || '', userId: bootstrap.session?.id || '',
           name: bootstrap.session?.name || '', cohort: bootstrap.session?.cohort ?? '',
+          team: selectedProfile?.team ?? '',
           roleTitle: '', department: '', careers: [], photoUrl: '', publicConsentAt: null,
         };
       }
       document.getElementById('eName').value = selectedProfile.name || '';
       document.getElementById('eGen').value = selectedProfile.cohort ?? '';
       document.getElementById('eRole').value = selectedProfile.roleTitle || '';
+      if (teamSelect) teamSelect.value = selectedProfile.team || '';
       document.getElementById('eDept').value = selectedProfile.department || '';
       if (studentYear) studentYear.value = selectedProfile.studentYear == null ? '' : String(selectedProfile.studentYear);
       document.getElementById('eConsent').checked = Boolean(selectedProfile.publicConsentAt ?? selectedProfile.publicConsent);
@@ -686,7 +690,7 @@ function installProfileEditor() {
   // 바뀐 게 없으면 저장하기 비활성, 바뀌면 활성, 저장하면 다시 비활성 + 아래 연한 '저장되었습니다.'
   const submitButton = form.querySelector('button[type=submit]');
   const snapshot = () => JSON.stringify([
-    document.getElementById('eName').value, document.getElementById('eGen').value, document.getElementById('eRole').value, document.getElementById('eDept').value, studentYear?.value || '',
+    document.getElementById('eName').value, document.getElementById('eGen').value, document.getElementById('eRole').value, teamSelect?.value || '', document.getElementById('eDept').value, studentYear?.value || '',
     document.getElementById('eConsent').checked, document.getElementById('ePhoto')?.files.length || 0,
     [...document.querySelectorAll('#eCareers .career-row')].map((row) => [row.querySelector('input').value.trim(), row.querySelector('select').value]).filter((career) => career[0]),
   ]);
@@ -700,7 +704,7 @@ function installProfileEditor() {
   };
   if (submitButton) submitButton.disabled = !setupMode;
   form.addEventListener('input', () => { validateDepartment(); preview(); checkDirty(); });
-  form.addEventListener('change', checkDirty);
+  form.addEventListener('change', () => { preview(); checkDirty(); });
   let composedPhoto = null;
   document.getElementById('ePhoto')?.addEventListener('change', () => {
     const file = document.getElementById('ePhoto').files[0];
@@ -732,6 +736,7 @@ function installProfileEditor() {
     saved.classList.remove('is-error');
     const payload = {
       name: document.getElementById('eName').value.trim(),
+      team: teamSelect ? (teamSelect.value || null) : undefined,
       department: departmentValue,
       studentYear: studentYear?.value ? Number(studentYear.value) : null,
       careers: readCareers(),

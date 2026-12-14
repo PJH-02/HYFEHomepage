@@ -22,7 +22,7 @@ function readAutoFrame(img: HTMLImageElement | null): PhotoFrame {
   const s = clampNum(Number(m[3]), 1, 1.5), room = s - 1;
   return room > 0.001 ? { s, x: clampNum(-Number(m[1]) / 100 / room, 0, 1), y: clampNum(-Number(m[2]) / 100 / room, 0, 1) } : { s: 1, x: 0.5, y: 0 };
 }
-export type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | "CORP_FINANCE";
+export type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | "CORP_FINANCE" | "CORP_ANALYSIS" | "DATA_MINING";
 export type UserRole = "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN";
 
 export type AdminMemberEntry = {
@@ -66,6 +66,8 @@ const TEAM_OPTIONS: Array<{ value: Team; label: string; short: string; color: st
   { value: "IBD", label: "IBD", short: "IBD", color: "#B4661F" },
   { value: "RESEARCH", label: "Research (리서치)", short: "Research", color: "#8E3B52" },
   { value: "CORP_FINANCE", label: "기업금융 (예전 팀)", short: "기업금융", color: "#5A6270" },
+  { value: "CORP_ANALYSIS", label: "기업분석", short: "기업분석", color: "#4C6B8A" },
+  { value: "DATA_MINING", label: "데이터마이닝", short: "데이터마이닝", color: "#5B5EA6" },
 ];
 
 const TEAM_SHORT: Record<Team, string> = {
@@ -74,6 +76,8 @@ const TEAM_SHORT: Record<Team, string> = {
   IBD: "IBD",
   RESEARCH: "리서치",
   CORP_FINANCE: "기업금융",
+  CORP_ANALYSIS: "기업분석",
+  DATA_MINING: "데이터마이닝",
 };
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -282,6 +286,7 @@ export function AdminProfileManager({
 
     // 관리자 계정도 목록에 넣고 이름 옆에 '관리자'로 표시 (선규 12/11: 예전에는 관리자를 빼서, 관리자로 바꾼 사람이 목록에서 사라졌음)
     const merged: AdminMemberEntry[] = rawUsers
+      .filter((u) => !u.rejectedAt)
       .map((u) => {
       const uid = String(u.id);
       const p = profileByUserId.get(uid);
@@ -465,6 +470,32 @@ export function AdminProfileManager({
         startNew();
       }
       setMessage("프로필을 삭제했습니다.");
+    } catch (error) {
+      setIsError(true);
+      setMessage((error as Error).message);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const expelSelectedMember = async () => {
+    const userId = selectedMember?.userId;
+    if (!userId || userId === actorId || selectedMember?.role === "ADMIN") return;
+    if (
+      !window.confirm(
+        `${selectedMember.name} (${selectedMember.loginId ?? ""}) 회원의 권한을 박탈하고 계정과 프로필을 완전히 삭제할까요?\n이 작업은 되돌릴 수 없습니다.`,
+      )
+    ) {
+      return;
+    }
+    setPending(true);
+    setMessage("");
+    setIsError(false);
+    try {
+      await responseData(await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, { method: "DELETE" }));
+      await reloadMembers(null);
+      startNew();
+      setMessage("회원을 퇴출하고 계정과 프로필을 삭제했습니다.");
     } catch (error) {
       setIsError(true);
       setMessage((error as Error).message);
@@ -1068,6 +1099,16 @@ export function AdminProfileManager({
                 onClick={() => void removeProfile()}
               >
                 프로필 삭제
+              </button>
+            ) : null}
+            {selectedMember?.userId && selectedMember.userId !== actorId && selectedMember.role !== "ADMIN" ? (
+              <button
+                className={`btn btn--secondary ${styles.dangerBtn}`}
+                type="button"
+                disabled={pending}
+                onClick={() => void expelSelectedMember()}
+              >
+                회원 퇴출
               </button>
             ) : null}
             <a className="btn btn--secondary" href="/member">
