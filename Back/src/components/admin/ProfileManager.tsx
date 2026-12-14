@@ -18,7 +18,7 @@ type Profile = {
   sortOrder: number;
   publicConsentAt: string | null;
 };
-type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | "CORP_FINANCE";
+type Team = "DERIVATIVES" | "QUANT" | "IBD" | "RESEARCH" | "CORP_FINANCE" | "CORP_ANALYSIS" | "DATA_MINING";
 const koreanCurrentYear = Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()));
 type Draft = Omit<Profile, "id" | "userId" | "publicConsentAt"> & { publicConsent: boolean };
 
@@ -28,6 +28,8 @@ const teams: Array<{ value: Team; label: string }> = [
   { value: "IBD", label: "IBD" },
   { value: "RESEARCH", label: "리서치" },
   { value: "CORP_FINANCE", label: "기업금융" },
+  { value: "CORP_ANALYSIS", label: "기업분석" },
+  { value: "DATA_MINING", label: "데이터마이닝" },
 ];
 const blankDraft = (): Draft => ({
   name: "", cohort: null, executiveCohort: null, team: null, department: "", studentYear: null, careers: [], roleTitle: "", isExecutive: false, sortOrder: 0, publicConsent: false,

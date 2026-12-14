@@ -394,8 +394,12 @@ describe("integration feature validation and persistence", () => {
   it("normalizes allowed signup spellings and rejects unsafe IDs, credentials, cohort, and careers", () => {
     expect(normalizeTeam("Investment Banking")).toBe("IBD");
     expect(normalizeMemberTeam("기업금융")).toBe("CORP_FINANCE");
+    expect(normalizeMemberTeam("기업분석")).toBe("CORP_ANALYSIS");
+    expect(normalizeMemberTeam("데이터마이닝")).toBe("DATA_MINING");
     expect(normalizeMemberTeam("IBD")).toBe("IBD");
     expect(normalizeTeam("기업금융")).toBeNull();
+    expect(normalizeTeam("기업분석")).toBeNull();
+    expect(normalizeTeam("데이터마이닝")).toBeNull();
     expect(normalizeEmail(goodSignup.email)).toBe("lee@example.org");
     expect(validateIntegrationSignup(goodSignup, 39)).toEqual([]);
     expect(validNewLoginId("Abcd1234")).toBe(true);
@@ -535,7 +539,7 @@ describe("integration feature validation and persistence", () => {
     const { GET, PATCH } = await import("@/app/api/profile/me/route");
     session.token = createSessionToken("user-pending", Date.now() + 60_000, 0);
     const request = (body: Record<string, unknown>) => new Request("http://localhost/api/profile/me", { method: "PATCH", headers: mutationHeaders, body: JSON.stringify(body) });
-    const response = await PATCH(request({ name: "Pending Updated", cohort: 99, team: "ADMIN", role: "ADMIN", department: "경영학부", studentYear: 2024, careers: [{ org: "New Org", type: "intern" }] }));
+    const response = await PATCH(request({ name: "Pending Updated", cohort: 99, role: "ADMIN", department: "경영학부", studentYear: 2024, careers: [{ org: "New Org", type: "intern" }] }));
     expect(response.status).toBe(200);
     const user = (await query<{ name: string; role: string; cohort: number | null; team: string | null }>("SELECT name,role,cohort,team FROM users WHERE id='user-pending'"))[0];
     expect(user).toMatchObject({ name: "Pending Updated", role: "PENDING_USER", cohort: null, team: null });
@@ -545,9 +549,15 @@ describe("integration feature validation and persistence", () => {
     expect((await (await GET()).json()).profile).toMatchObject({ department: "경영학부", studentYear: 2024 });
     expect((await PATCH(request({ department: "" }))).status).toBe(200);
     expect((await query<{ student_year: number }>("SELECT student_year FROM member_profiles WHERE user_id='user-pending'"))[0].student_year).toBe(2024);
-    for (const body of [{ studentYear: new Date().getFullYear() + 1 }, { department: "<img>" }, { department: "***" }]) {
+    for (const body of [{ studentYear: new Date().getFullYear() + 1 }, { department: "<img>" }, { department: "***" }, { team: "ADMIN" }]) {
       expect((await PATCH(request(body))).status).toBe(400);
     }
+    expect((await PATCH(request({ team: "기업분석" }))).status).toBe(200);
+    expect((await query<{ team: string | null }>("SELECT team FROM users WHERE id='user-pending'"))[0].team).toBe("CORP_ANALYSIS");
+    expect((await query<{ team: string | null }>("SELECT team FROM member_profiles WHERE user_id='user-pending'"))[0].team).toBe("CORP_ANALYSIS");
+    expect((await PATCH(request({ team: "데이터마이닝" }))).status).toBe(200);
+    expect((await query<{ team: string | null }>("SELECT team FROM users WHERE id='user-pending'"))[0].team).toBe("DATA_MINING");
+    expect((await PATCH(request({ team: null }))).status).toBe(200);
     expect((await query<{ student_year: number; department: string | null }>("SELECT student_year,department FROM member_profiles WHERE user_id='user-pending'"))[0]).toMatchObject({ student_year: 2024, department: null });
     expect((await PATCH(request({ studentYear: null }))).status).toBe(200);
     expect((await query<{ student_year: number | null }>("SELECT student_year FROM member_profiles WHERE user_id='user-pending'"))[0].student_year).toBeNull();

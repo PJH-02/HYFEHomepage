@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { rejectCrossOriginMutation } from "@/lib/auth/csrf";
 import { hasRoleAtLeast } from "@/lib/authorization/roles";
 import { query, transaction } from "@/lib/db/postgres";
-import { normalizeEmail, normalizeCareers } from "@/lib/integration/repository";
+import { normalizeEmail, normalizeCareers, normalizeMemberTeam } from "@/lib/integration/repository";
 import { normalizeDepartment, validStudentYear } from "@/lib/integration/profile-fields";
 
 export async function GET() {
@@ -28,6 +28,8 @@ export async function PATCH(request:Request) {
     const careers=body.careers===undefined?undefined:normalizeCareers(body.careers);
     if(body.careers!==undefined&&!careers) return NextResponse.json({ok:false,message:"경력 형식이 올바르지 않습니다."},{status:400});
     const email=body.email===undefined?undefined:(body.email===null||body.email===""?null:normalizeEmail(body.email));
+    const team=body.team===undefined?undefined:(body.team===null||body.team===""?null:normalizeMemberTeam(body.team));
+    if(body.team!==undefined&&body.team!==null&&body.team!==""&&!team)return NextResponse.json({ok:false,message:"팀이 올바르지 않습니다."},{status:400});
     if(name!==undefined&&(name.length<2||name.length>40))return NextResponse.json({ok:false,message:"이름 형식이 올바르지 않습니다."},{status:400});
     if(body.email!==undefined&&body.email!==null&&body.email!==""&&!email)return NextResponse.json({ok:false,message:"이메일 형식이 올바르지 않습니다."},{status:400});
     const consent=body.publicConsent===true?new Date().toISOString():body.publicConsent===false?null:undefined;
@@ -59,17 +61,18 @@ export async function PATCH(request:Request) {
       const timestamp=new Date().toISOString();
       if(existing&&existing.deleted_at!==null){
         if(body.completeSetup!==true)throw new Error("profile setup must be explicitly completed to restore a deleted profile");
-        const restored=await client.query<{id:string}>(`UPDATE member_profiles SET name=$2,cohort=$3,team=$4,department=$5,student_year=$6,careers=$7::jsonb,photo_key=NULL,public_consent_at=$8,role_title=NULL,is_executive=FALSE,executive_cohort=NULL,sort_order=0,updated_by=NULL,deleted_at=NULL,updated_at=$9 WHERE id=$1 AND deleted_at IS NOT NULL RETURNING id`,[existing.id,setupName??accountName,accountCohort,accountTeam,department??null,body.studentYear??null,careers?JSON.stringify(careers):"[]",consent??null,timestamp]);
+        const restored=await client.query<{id:string}>(`UPDATE member_profiles SET name=$2,cohort=$3,team=$4,department=$5,student_year=$6,careers=$7::jsonb,photo_key=NULL,public_consent_at=$8,role_title=NULL,is_executive=FALSE,executive_cohort=NULL,sort_order=0,updated_by=NULL,deleted_at=NULL,updated_at=$9 WHERE id=$1 AND deleted_at IS NOT NULL RETURNING id`,[existing.id,setupName??accountName,accountCohort,body.team!==undefined?team:accountTeam,department??null,body.studentYear??null,careers?JSON.stringify(careers):"[]",consent??null,timestamp]);
         if(!restored.rows[0])throw new Error("profile restore failed");
       }else if(existing){
-        const updated=await client.query<{id:string}>("UPDATE member_profiles SET name=CASE WHEN $2::boolean THEN $3 ELSE name END,department=CASE WHEN $4::boolean THEN $5 ELSE department END,student_year=CASE WHEN $6::boolean THEN $7 ELSE student_year END,careers=COALESCE($8::jsonb,careers),public_consent_at=CASE WHEN $9::boolean IS NULL THEN public_consent_at ELSE $10 END,updated_at=$11 WHERE id=$1 AND deleted_at IS NULL RETURNING id",[existing.id,name!==undefined||body.completeSetup===true,name??(body.completeSetup===true?setupName:null),department!==undefined,department??null,body.studentYear!==undefined,body.studentYear??null,careers?JSON.stringify(careers):null,consent===undefined?null:consent!==null,consent??null,timestamp]);
+        const updated=await client.query<{id:string}>("UPDATE member_profiles SET name=CASE WHEN $2::boolean THEN $3 ELSE name END,department=CASE WHEN $4::boolean THEN $5 ELSE department END,student_year=CASE WHEN $6::boolean THEN $7 ELSE student_year END,careers=COALESCE($8::jsonb,careers),public_consent_at=CASE WHEN $9::boolean IS NULL THEN public_consent_at ELSE $10 END,team=CASE WHEN $12::boolean THEN $13 ELSE team END,updated_at=$11 WHERE id=$1 AND deleted_at IS NULL RETURNING id",[existing.id,name!==undefined||body.completeSetup===true,name??(body.completeSetup===true?setupName:null),department!==undefined,department??null,body.studentYear!==undefined,body.studentYear??null,careers?JSON.stringify(careers):null,consent===undefined?null:consent!==null,consent??null,timestamp,body.team!==undefined,team??null]);
         if(!updated.rows[0])throw new Error("profile update failed");
       }else{
-        const inserted=await client.query<{id:string}>("INSERT INTO member_profiles(id,user_id,name,cohort,team,department,student_year,careers,public_consent_at,created_at,updated_at) SELECT gen_random_uuid()::text,id,$2,cohort,team,$3,$4,COALESCE($5::jsonb,'[]'::jsonb),$6,$7,$7 FROM users WHERE id=$1 AND deleted_at IS NULL RETURNING id",[user.id,setupName??name??accountName,department??null,body.studentYear??null,careers?JSON.stringify(careers):null,consent??null,timestamp]);
+        const inserted=await client.query<{id:string}>("INSERT INTO member_profiles(id,user_id,name,cohort,team,department,student_year,careers,public_consent_at,created_at,updated_at) SELECT gen_random_uuid()::text,id,$2,cohort,CASE WHEN $8::boolean THEN $9 ELSE team END,$3,$4,COALESCE($5::jsonb,'[]'::jsonb),$6,$7,$7 FROM users WHERE id=$1 AND deleted_at IS NULL RETURNING id",[user.id,setupName??name??accountName,department??null,body.studentYear??null,careers?JSON.stringify(careers):null,consent??null,timestamp,body.team!==undefined,team??null]);
         if(!inserted.rows[0])throw new Error("profile insert failed");
       }
       if(name!==undefined) await client.query("UPDATE users SET name=$2,updated_at=$3 WHERE id=$1",[user.id,name,new Date().toISOString()]);
       if(email!==undefined) await client.query("UPDATE users SET email=$2,updated_at=$3 WHERE id=$1",[user.id,email,new Date().toISOString()]);
+      if(body.team!==undefined) await client.query("UPDATE users SET team=$2,updated_at=$3 WHERE id=$1",[user.id,team??null,timestamp]);
       await client.query("INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'PROFILE_UPDATED','profile',$1,'{}'::jsonb,$2)",[user.id,new Date().toISOString()]);
       if(body.completeSetup===true){
         const marked=await client.query<{id:string}>("UPDATE users SET profile_completed_at=COALESCE(profile_completed_at,$2) WHERE id=$1 AND deleted_at IS NULL RETURNING id",[user.id,timestamp]);

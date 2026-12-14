@@ -169,6 +169,8 @@ describe("signup route feedback and safe failures", () => {
     ["IBD", "IBD"],
     ["리서치", "RESEARCH"],
     ["기업금융", "CORP_FINANCE"],
+    ["기업분석", "CORP_ANALYSIS"],
+    ["데이터마이닝", "DATA_MINING"],
   ])("persists the authored signup team %s using its database code", async (team, storedTeam) => {
     const loginId = `team${randomUUID().slice(0, 8)}`;
     const { POST } = await import("@/app/api/auth/signup/route");

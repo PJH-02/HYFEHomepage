@@ -3,8 +3,8 @@ import { query, transaction } from "@/lib/db/postgres";
 
 export const TEAM_KEYS = ["DERIVATIVES", "QUANT", "IBD", "RESEARCH"] as const;
 export type TeamKey = (typeof TEAM_KEYS)[number];
-// 사람의 소속 팀(회원가입 · 회원 정보)에는 예전 기업금융팀까지 다섯 개. 리포트 · 일정 · 지원서 · Case Study는 지금 4개 팀만 쓴다.
-export const MEMBER_TEAM_KEYS = [...TEAM_KEYS, "CORP_FINANCE"] as const;
+// 사람의 소속 팀(회원가입 · 회원 정보)에는 예전 팀(기업금융 · 기업분석 · 데이터마이닝)까지 포함. 리포트 · 일정 · 지원서 · Case Study는 지금 4개 팀만 쓴다.
+export const MEMBER_TEAM_KEYS = [...TEAM_KEYS, "CORP_FINANCE", "CORP_ANALYSIS", "DATA_MINING"] as const;
 export type MemberTeamKey = (typeof MEMBER_TEAM_KEYS)[number];
 export function normalizeReportSubKind(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -30,7 +30,12 @@ export function normalizeMemberTeam(value: unknown): MemberTeamKey | null {
   if (team) return team;
   if (typeof value !== "string") return null;
   const key = value.trim().toUpperCase().replace(/[ -]+/g, "_");
-  return ["CORP_FINANCE", "CORPORATE_FINANCE", "기업금융", "기업금융팀"].includes(key) ? "CORP_FINANCE" : null;
+  const aliases: Record<string, MemberTeamKey> = {
+    CORP_FINANCE: "CORP_FINANCE", CORPORATE_FINANCE: "CORP_FINANCE", "기업금융": "CORP_FINANCE", "기업금융팀": "CORP_FINANCE",
+    CORP_ANALYSIS: "CORP_ANALYSIS", CORPORATE_ANALYSIS: "CORP_ANALYSIS", "기업분석": "CORP_ANALYSIS", "기업분석팀": "CORP_ANALYSIS",
+    DATA_MINING: "DATA_MINING", DATAMINING: "DATA_MINING", "데이터마이닝": "DATA_MINING", "데이터마이닝팀": "DATA_MINING",
+  };
+  return aliases[key] ?? null;
 }
 export function normalizeEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
