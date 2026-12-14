@@ -394,8 +394,12 @@ describe("integration feature validation and persistence", () => {
   it("normalizes allowed signup spellings and rejects unsafe IDs, credentials, cohort, and careers", () => {
     expect(normalizeTeam("Investment Banking")).toBe("IBD");
     expect(normalizeMemberTeam("기업금융")).toBe("CORP_FINANCE");
+    expect(normalizeMemberTeam("기업분석")).toBe("CORP_ANALYSIS");
+    expect(normalizeMemberTeam("데이터마이닝")).toBe("DATA_MINING");
     expect(normalizeMemberTeam("IBD")).toBe("IBD");
     expect(normalizeTeam("기업금융")).toBeNull();
+    expect(normalizeTeam("기업분석")).toBeNull();
+    expect(normalizeTeam("데이터마이닝")).toBeNull();
     expect(normalizeEmail(goodSignup.email)).toBe("lee@example.org");
     expect(validateIntegrationSignup(goodSignup, 39)).toEqual([]);
     expect(validNewLoginId("Abcd1234")).toBe(true);
