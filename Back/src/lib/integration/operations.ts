@@ -45,7 +45,21 @@ export async function approveApplicant(actorId:string,userId:string){
   return {id:userId,role:current.role==="ADMIN"?"ADMIN":"MEMBER",approvedAt:current.role==="ADMIN"?current.approved_at:now};
  });
 }
-export async function rejectApplicant(actorId:string,userId:string,reason:string|null){const now=new Date().toISOString();return transaction(async client=>{const found=await client.query<{role:string}>("SELECT role FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",[userId]);if(!found.rows[0])throw new Error("user not found");if(found.rows[0].role==="ADMIN")throw new Error("admin cannot be rejected");const safeReason=reason?.trim().slice(0,500)||"관리자 반려";await client.query("UPDATE users SET role='PENDING_USER',rejected_at=$2,rejected_by=$3,rejection_reason=$4,approved_at=NULL,approved_by=NULL,updated_at=$2 WHERE id=$1",[userId,now,actorId,safeReason]);await client.query("INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'USER_REJECTED','user',$2,jsonb_build_object('reason',$3::text),$4)",[actorId,userId,safeReason,now]);return {id:userId,role:"PENDING_USER",rejectedAt:now};});}
+export async function rejectApplicant(actorId:string,userId:string,reason:string|null){const now=new Date().toISOString();return transaction(async client=>{const found=await client.query<{role:string;login_id:string;name:string}>("SELECT role,login_id,name FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",[userId]);if(!found.rows[0])throw new Error("user not found");if(found.rows[0].role==="ADMIN")throw new Error("admin cannot be rejected");const safeReason=reason?.trim().slice(0,500)||"관리자 반려";await client.query("DELETE FROM password_reset_tokens WHERE user_id=$1",[userId]);await client.query("DELETE FROM member_profiles WHERE user_id=$1",[userId]);await client.query("DELETE FROM users WHERE id=$1",[userId]);await client.query("INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'USER_REJECTED','user',$2,jsonb_build_object('reason',$3::text,'deleted',true),$4)",[actorId,userId,safeReason,now]);return {id:userId,deleted:true,rejectedAt:now};});}
+export async function expelMember(actorId:string,userId:string){
+  const now=new Date().toISOString();
+  return transaction(async client=>{
+    const found=await client.query<{id:string;role:string;login_id:string;name:string}>("SELECT id,role,login_id,name FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",[userId]);
+    if(!found.rows[0])throw new Error("user not found");
+    if(userId===actorId)throw new Error("cannot expel self");
+    if(found.rows[0].role==="ADMIN")throw new Error("cannot expel admin");
+    await client.query("DELETE FROM password_reset_tokens WHERE user_id=$1",[userId]);
+    await client.query("DELETE FROM member_profiles WHERE user_id=$1",[userId]);
+    await client.query("DELETE FROM users WHERE id=$1",[userId]);
+    await client.query("INSERT INTO audit_logs(id,actor_id,action,resource_type,resource_id,metadata,created_at) VALUES(gen_random_uuid()::text,$1,'USER_EXPELLED','user',$2,jsonb_build_object('loginId',$3::text,'name',$4::text,'previousRole',$5::text),$6)",[actorId,userId,found.rows[0].login_id,found.rows[0].name,found.rows[0].role,now]);
+    return {id:userId,deleted:true,expelledAt:now};
+  });
+}
 export async function sendConfiguredMail(to:string,subject:string,textBody:string):Promise<boolean> {
   if(process.env.NODE_ENV==="test")return false;
   const key=process.env.RESEND_API_KEY?.trim(),from=process.env.MAIL_FROM?.trim();
