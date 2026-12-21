@@ -454,42 +454,12 @@ export function AdminProfileManager({
     }
   };
 
-  const removeProfile = async () => {
-    const profileId = selectedMember?.profileId;
-    if (!profileId) return;
-    if (
-      !window.confirm(
-        selectedMember?.userId
-          ? `"${draft.name || "선택한"}" 공개 프로필을 삭제할까요?\n로그인 계정과 회원 권한은 그대로 남고 Member 명단에서만 빠집니다.`
-          : `"${draft.name || "선택한"}" 공개 프로필을 삭제할까요?`,
-      )
-    ) return;
-    setPending(true);
-    setMessage("");
-    setIsError(false);
-    try {
-      await responseData(await fetch(`/api/admin/profiles/${encodeURIComponent(profileId)}`, { method: "DELETE" }));
-      if (selectedMember?.userId) {
-        await reloadMembers(selectedMember.key);
-      } else {
-        await reloadMembers(null);
-        startNew();
-      }
-      setMessage("프로필을 삭제했습니다.");
-    } catch (error) {
-      setIsError(true);
-      setMessage((error as Error).message);
-    } finally {
-      setPending(false);
-    }
-  };
-
   const expelSelectedMember = async () => {
     const userId = selectedMember?.userId;
     if (!userId || userId === actorId || selectedMember?.role === "ADMIN") return;
     if (
       !window.confirm(
-        `${selectedMember.name} (${selectedMember.loginId ?? ""}) 회원을 강제 탈퇴시킬까요?\n프로필 삭제와 달리 로그인 계정·회원 권한·프로필이 모두 완전히 삭제되어 더 이상 로그인할 수 없습니다. 이 작업은 되돌릴 수 없습니다.`,
+        `${selectedMember.name} (${selectedMember.loginId ?? ""}) 회원을 강제 탈퇴시킬까요?\n로그인 계정·회원 권한·프로필이 모두 완전히 삭제되어 더 이상 로그인할 수 없습니다. 이 작업은 되돌릴 수 없습니다.`,
       )
     ) {
       return;
@@ -1097,16 +1067,6 @@ export function AdminProfileManager({
             <button className="btn btn--primary" type="submit" disabled={pending}>
               {pending ? "저장 중…" : "저장하기"}
             </button>
-            {selectedMember?.profileId ? (
-              <button
-                className={`btn btn--secondary ${styles.dangerBtn}`}
-                type="button"
-                disabled={pending}
-                onClick={() => void removeProfile()}
-              >
-                프로필 삭제
-              </button>
-            ) : null}
             {selectedMember?.userId && selectedMember.userId !== actorId && selectedMember.role !== "ADMIN" ? (
               <button
                 className={`btn btn--secondary ${styles.dangerBtn}`}
