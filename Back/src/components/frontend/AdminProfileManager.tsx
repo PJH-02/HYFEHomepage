@@ -457,7 +457,13 @@ export function AdminProfileManager({
   const removeProfile = async () => {
     const profileId = selectedMember?.profileId;
     if (!profileId) return;
-    if (!window.confirm(`"${draft.name || "선택한"}" 공개 프로필을 삭제할까요?`)) return;
+    if (
+      !window.confirm(
+        selectedMember?.userId
+          ? `"${draft.name || "선택한"}" 공개 프로필을 삭제할까요?\n로그인 계정과 회원 권한은 그대로 남고 Member 명단에서만 빠집니다.`
+          : `"${draft.name || "선택한"}" 공개 프로필을 삭제할까요?`,
+      )
+    ) return;
     setPending(true);
     setMessage("");
     setIsError(false);
@@ -483,7 +489,7 @@ export function AdminProfileManager({
     if (!userId || userId === actorId || selectedMember?.role === "ADMIN") return;
     if (
       !window.confirm(
-        `${selectedMember.name} (${selectedMember.loginId ?? ""}) 회원의 권한을 박탈하고 계정과 프로필을 완전히 삭제할까요?\n이 작업은 되돌릴 수 없습니다.`,
+        `${selectedMember.name} (${selectedMember.loginId ?? ""}) 회원을 강제 탈퇴시킬까요?\n프로필 삭제와 달리 로그인 계정·회원 권한·프로필이 모두 완전히 삭제되어 더 이상 로그인할 수 없습니다. 이 작업은 되돌릴 수 없습니다.`,
       )
     ) {
       return;
@@ -495,7 +501,7 @@ export function AdminProfileManager({
       await responseData(await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, { method: "DELETE" }));
       await reloadMembers(null);
       startNew();
-      setMessage("회원을 퇴출하고 계정과 프로필을 삭제했습니다.");
+      setMessage("회원을 강제 탈퇴 처리하고 계정과 프로필을 삭제했습니다.");
     } catch (error) {
       setIsError(true);
       setMessage((error as Error).message);
@@ -1108,7 +1114,7 @@ export function AdminProfileManager({
                 disabled={pending}
                 onClick={() => void expelSelectedMember()}
               >
-                회원 퇴출
+                회원 강제 탈퇴
               </button>
             ) : null}
             <a className="btn btn--secondary" href="/member">

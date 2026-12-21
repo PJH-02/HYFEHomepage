@@ -262,13 +262,14 @@ describe("request-scoped session lookup", () => {
       return [{ ...memberRow, session_version: 3, profile_completed_at: null }];
     });
     const user = await getSessionUser();
-    expect(user).toEqual({ id: "user-member", loginId: "member", name: "일반회원", role: "MEMBER", cohort: 39, team: "IBD", needsProfileSetup: true });
+    expect(user).toEqual({ id: "user-member", loginId: "member", name: "일반회원", role: "MEMBER", cohort: 39, team: "IBD", needsProfileSetup: true, publicConsent: false });
     expect(h.state.queries).toHaveLength(1);
     const [{ sql }] = h.state.queries;
     expect(sql).toContain("session_version");
     expect(sql).toContain("profile_completed_at");
     expect(sql).toContain("cohort");
     expect(sql).toContain("team");
+    expect(sql).toContain("public_consent_at IS NOT NULL");
     expect(sql).toContain("WHERE id=$1");
     expect(sql).toContain("deleted_at IS NULL");
     expect(sql).not.toContain("password_hash");

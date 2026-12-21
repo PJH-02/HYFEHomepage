@@ -121,16 +121,20 @@ describe("integration feature validation and persistence", () => {
     expect((await read()).cohort).toBe(37);
   });
 
-  it("promotes an account linked to an executive profile to ADMIN", async () => {
+  it("keeps executive designation separate from the homepage ADMIN role", async () => {
     const list = await import("@/app/api/admin/profiles/route");
+    const item = await import("@/app/api/admin/profiles/[id]/route");
     const roleOf = async () => (await query<{ role: string }>("SELECT role FROM users WHERE id='user-member'"))[0].role;
     session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
     expect(await roleOf()).toBe("MEMBER");
     const res = await list.POST(new Request("http://localhost/api/admin/profiles", { method: "POST", headers: mutationHeaders, body: JSON.stringify({ userId: "user-member", name: "일반 회원", cohort: 38, team: "QUANT", isExecutive: true, roleTitle: "39기 퀀트팀장" }) }));
     expect(res.status).toBe(201);
-    expect(await roleOf()).toBe("ADMIN");
-    await query("UPDATE users SET role='MEMBER' WHERE id='user-member'");
-    await query("UPDATE member_profiles SET is_executive=FALSE,role_title=NULL WHERE user_id='user-member'");
+    const { id } = await res.json() as { id: string };
+    expect(await roleOf()).toBe("MEMBER");
+    const patched = await item.PATCH(new Request(`http://localhost/api/admin/profiles/${id}`, { method: "PATCH", headers: mutationHeaders, body: JSON.stringify({ isExecutive: true, executiveCohort: 38 }) }), { params: Promise.resolve({ id }) });
+    expect(patched.status).toBe(200);
+    expect(await roleOf()).toBe("MEMBER");
+    await query("UPDATE member_profiles SET is_executive=FALSE,role_title=NULL,executive_cohort=NULL WHERE user_id='user-member'");
   });
 
   it("accepts Case Study without category while body search returns no list excerpts or category filtering", async () => {
@@ -579,6 +583,58 @@ describe("integration feature validation and persistence", () => {
     expect((await detail.GET(new Request("http://localhost/api/posts/post-public-1"), context)).status).toBe(200);
     expect((await attachmentList.GET(new Request("http://localhost/api/posts/post-public-1/attachments"), context)).status).toBe(200);
   },30_000);
+
+  it("hides member-only reports and the member roster from approved members without public consent", async () => {
+    const now = new Date().toISOString();
+    await query("UPDATE posts SET visibility='PRIVATE' WHERE id='post-public-1'");
+    await query("INSERT INTO users(id,login_id,password_hash,name,role,cohort,team,created_at,updated_at,approved_at) VALUES('user-noconsent','noconsent','x','미동의 회원','MEMBER',39,'IBD',$1,$1,$1)", [now]);
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,created_at,updated_at) VALUES('profile-noconsent','user-noconsent','미동의 회원',39,'IBD',$1,$1)", [now]);
+    const detail = await import("@/app/api/posts/[id]/route");
+    const attachmentList = await import("@/app/api/posts/[id]/attachments/route");
+    const reportList = await import("@/app/api/reports/route");
+    const { canViewMemberOnlyContent, isConsentLocked } = await import("@/lib/authorization/member-content");
+    const context = { params: Promise.resolve({ id: "post-public-1" }) };
+    const listedIds = async () => ((await (await reportList.GET(new Request("http://localhost/api/reports"))).json()).posts as Array<{ id: string }>).map((post) => post.id);
+
+    session.token = createSessionToken("user-noconsent", Date.now() + 60_000, 0);
+    let viewer = await getSessionUser();
+    expect(viewer?.publicConsent).toBe(false);
+    expect(isConsentLocked(viewer)).toBe(true);
+    expect((await detail.GET(new Request("http://localhost/api/posts/post-public-1"), context)).status).toBe(403);
+    expect((await attachmentList.GET(new Request("http://localhost/api/posts/post-public-1/attachments"), context)).status).toBe(403);
+    expect(await listedIds()).not.toContain("post-public-1");
+    expect((await getIntegrationBootstrap("/reports", {}, viewer)).reports.some((post) => post.id === "post-public-1")).toBe(false);
+
+    await query("UPDATE member_profiles SET public_consent_at=$1 WHERE id='profile-noconsent'", [now]);
+    viewer = await getSessionUser();
+    expect(viewer?.publicConsent).toBe(true);
+    expect(canViewMemberOnlyContent(viewer)).toBe(true);
+    expect((await detail.GET(new Request("http://localhost/api/posts/post-public-1"), context)).status).toBe(200);
+    expect((await attachmentList.GET(new Request("http://localhost/api/posts/post-public-1/attachments"), context)).status).toBe(200);
+    expect(await listedIds()).toContain("post-public-1");
+    expect((await getIntegrationBootstrap("/reports", {}, viewer)).reports.some((post) => post.id === "post-public-1")).toBe(true);
+
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect(canViewMemberOnlyContent(await getSessionUser())).toBe(true);
+  }, 30_000);
+
+  it("lets admins force-withdraw a member, deleting the account and profile with an audit record", async () => {
+    const now = new Date().toISOString();
+    await query("INSERT INTO member_profiles(id,user_id,name,cohort,team,public_consent_at,created_at,updated_at) VALUES('profile-expel','user-member','일반회원',39,'IBD',$1,$1,$1)", [now]);
+    const route = await import("@/app/api/admin/users/[id]/route");
+    const call = (id: string) => route.DELETE(new Request(`http://localhost/api/admin/users/${id}`, { method: "DELETE", headers: mutationHeaders }), { params: Promise.resolve({ id }) });
+    session.token = createSessionToken("user-member", Date.now() + 60_000, 0);
+    expect((await call("user-pending")).status).toBe(403);
+    session.token = createSessionToken("user-admin", Date.now() + 60_000, 0);
+    expect((await call("user-admin")).status).toBe(400);
+    const res = await call("user-member");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, expelledUserId: "user-member" });
+    expect(await query("SELECT id FROM users WHERE id='user-member'")).toHaveLength(0);
+    expect(await query("SELECT id FROM member_profiles WHERE user_id='user-member'")).toHaveLength(0);
+    expect(await query("SELECT id FROM audit_logs WHERE action='USER_EXPELLED' AND resource_id='user-member'")).toHaveLength(1);
+    expect((await call("user-member")).status).toBe(404);
+  }, 30_000);
 
   it("accepts PDF applications from visitors only while recruiting is open and shows them only to admins", async () => {
     const submit = await import("@/app/api/recruiting/applications/route");
