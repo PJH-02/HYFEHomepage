@@ -15,6 +15,8 @@ export type SessionUser = {
   cohort: number | null;
   team: string | null;
   needsProfileSetup?: boolean;
+  /** 본인 Member 프로필에 정보공개 동의가 기록돼 있는지. 동의하지 않은 회원은 다른 학회원 명단·학회원 공개 자료를 볼 수 없다. */
+  publicConsent?: boolean;
 };
 
 type SessionRow = {
@@ -27,6 +29,7 @@ type SessionRow = {
   team: string | null;
   profile_completed_at: string | null;
   deleted_at: string | null;
+  public_consent: boolean | null;
 };
 
 /**
@@ -41,7 +44,7 @@ const loadSessionUser = cache(async (): Promise<SessionUser | null> => {
   if (!token || !userId) return null;
 
   const rows = await query<SessionRow>(
-    "SELECT id,login_id,name,role,session_version,cohort,team,profile_completed_at,deleted_at FROM users WHERE id=$1 AND deleted_at IS NULL LIMIT 1",
+    "SELECT id,login_id,name,role,session_version,cohort,team,profile_completed_at,deleted_at,EXISTS(SELECT 1 FROM member_profiles p WHERE p.user_id=users.id AND p.deleted_at IS NULL AND p.public_consent_at IS NOT NULL) AS public_consent FROM users WHERE id=$1 AND deleted_at IS NULL LIMIT 1",
     [userId],
   );
   const row = rows[0];
@@ -58,6 +61,7 @@ const loadSessionUser = cache(async (): Promise<SessionUser | null> => {
     cohort: row.cohort == null ? null : Number(row.cohort),
     team: row.team,
     needsProfileSetup: (row.role === "MEMBER" || row.role === "INTERVIEW_REVIEWER") && row.profile_completed_at == null,
+    publicConsent: row.public_consent === true,
   };
 });
 

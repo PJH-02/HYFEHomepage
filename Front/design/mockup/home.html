@@ -3169,8 +3169,12 @@
     const ex = EXEC[n] && [...EXEC[n]].sort((x, y) => EXEC_RANK(x.role) - EXEC_RANK(y.role) || (x.sortOrder ?? 0) - (y.sortOrder ?? 0));
     const isMember = document.body.classList.contains('is-member');
     const latestExecCohort = Math.max(-1, ...Object.keys(EXEC).map(Number).filter(k => Number.isFinite(k) && EXEC[k] && EXEC[k].length));
-    const memberVeilHTML = '<div class="rec-veil member-veil" role="note"><p><b>HYFE 정식 회원에게만 공개됩니다</b>로그인 후 확인해주세요</p></div>';
-    const lockMembers = html => isMember ? html : `<div class="member-locked">${memberVeilHTML}<div class="member-locked__content" aria-hidden="true">${html}</div></div>`;
+    // QA 12/21: 정보공개에 동의하지 않은 회원은 같은 Blur 카드로 가리고 문구만 바꿈
+    const consentLocked = isMember && document.body.classList.contains('is-consent-locked');
+    const memberVeilHTML = consentLocked
+      ? '<div class="rec-veil member-veil" role="note"><p><b>정보공개 동의 시 확인 가능합니다</b></p></div>'
+      : '<div class="rec-veil member-veil" role="note"><p><b>HYFE 정식 회원에게만 공개됩니다</b>로그인 후 확인해주세요</p></div>';
+    const lockMembers = html => isMember && !consentLocked ? html : `<div class="member-locked">${memberVeilHTML}<div class="member-locked__content" aria-hidden="true">${html}</div></div>`;
     if (ex) {
       const execHTML = `<h3 class="exec-title">${n}기 임원진</h3><ul class="people people--exec">` +
         ex.map(p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${p.role}</p><p class="person__dept">${deptLabel(p) || '학과 · 학번'}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="${profileEditHref(p)}" data-who="${p.name}">수정</a>` : ''}</li>`).join('') + '</ul>';
@@ -3185,7 +3189,7 @@
       const TK = { Derivatives: '파생상품팀', Quant: '퀀트팀', IBD: 'IBD팀', Research: '리서치팀', 'Corporate Finance': '기업금융팀', 'Corporate Analysis': '기업분석팀', 'Data Mining': '데이터마이닝팀' };
       cohortBody.innerHTML = lockMembers(`<h3 class="exec-title">${n}기 학회원</h3>` + teamGroupsHTML(membersOf(n), p => `<li class="person"><div class="person__photo">${p.photo ? `<img src="${p.photo}" alt="" loading="lazy">` : SIL}</div><div class="person__info"><p class="person__name">${p.name}</p><p class="person__gen">${p.gen || n}기</p><p class="person__role">${TK[p.team] || ''}</p><p class="person__dept">${deptLabel(p)}</p>${careersHTML(p.careers)}</div>${canEdit(p) ? `<a class="person__edit" href="${profileEditHref(p)}" data-who="${p.name}">수정</a>` : ''}</li>`) +
         `<p class="cohort-note">${n}기 다른 학회원은 명단을 받는 대로 올립니다.</p>`);
-    } else if (isMember) {
+    } else if (isMember && !consentLocked) {
       cohortBody.innerHTML = `<div class="empty cohort-empty"><svg class="icon empty__icon"><use href="#i-inbox"/></svg><h3 class="empty__title">${n}기 명단을 정리하고 있습니다</h3><p class="empty__desc">이전 기수의 이름과 사진은 동의를 받은 뒤 차례로 올립니다.</p></div>`;
     } else {
       const cards = Array.from({ length: 12 }, () => `<li class="person is-empty"><div class="person__photo">${SIL}</div><div class="person__info"><p class="person__name">이름</p><p class="person__gen">${n}기</p><p class="person__role">팀</p><p class="person__dept">학과 · 학번</p></div></li>`).join('');

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { rejectCrossOriginMutation } from "@/lib/auth/csrf";
 import { getSessionUser } from "@/lib/auth/session";
+import { canViewReportPost, isReportBoardType } from "@/lib/authorization/member-content";
 import { ROLE_LEVEL, canEditPost, type Role } from "@/lib/authorization/roles";
 import { canReadBoard, getBoardPolicy } from "@/lib/board-policy/board-policy";
 import { addAttachment, getPost, listAttachments, recordAttachmentBlob } from "@/lib/db/post-repository";
@@ -71,7 +72,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!post) return NextResponse.json({ ok: false, message: "post not found" }, { status: 404 });
   const user = await getSessionUser();
   const role=user?.role??"VISITOR";
-  if (post.boardType==="PUBLIC_REPORT"&&post.visibility==="PRIVATE"?!user||!hasRoleAtLeast(role,"MEMBER"):!canReadBoard(post.boardType,role)) return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
+  if (isReportBoardType(post.boardType)&&post.visibility==="PRIVATE"?!canViewReportPost(user,post):!canReadBoard(post.boardType,role)) return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
   return NextResponse.json({ ok: true, attachments: await listAttachments(id) });
 }
 

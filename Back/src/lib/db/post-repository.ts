@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { canViewReportPost, isReportBoardType, type MemberContentViewer } from "@/lib/authorization/member-content";
 import { TEAM_BOARD_TYPES, canReadBoard, getBoardPolicy, isTeamBoardType, type BoardType } from "@/lib/board-policy/board-policy";
 import { defaultCategoryForBoard } from "@/lib/board-policy/post-categories";
 import { assertNoForbiddenPostFields } from "@/lib/board-policy/validation";
@@ -459,7 +460,7 @@ export async function recordAttachmentBlob(params: {
   });
 }
 
-export async function getAttachmentForDownload(params: { actorRole: Role; attachmentId: string; actorId?: string | null }): Promise<{ attachment: AttachmentRecord; post: PostRecord }> {
+export async function getAttachmentForDownload(params: { actorRole: Role; attachmentId: string; actorId?: string | null; viewer?: MemberContentViewer }): Promise<{ attachment: AttachmentRecord; post: PostRecord }> {
   return transaction(async (client) => {
     const attachmentRows = await client.query<AttachmentRow>(
       "SELECT * FROM attachments WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
@@ -477,6 +478,8 @@ export async function getAttachmentForDownload(params: { actorRole: Role; attach
     const publicAttachment = post.visibility === "PUBLIC" &&
       (post.boardType === "PUBLIC_REPORT" || post.boardType === "RECRUIT_MATERIAL" || isTeamBoardType(post.boardType));
     if (!hasRoleAtLeast(params.actorRole, requiredRole) && !publicAttachment) throw new Error("접근 권한이 없습니다.");
+    // Reports 학회원 공개 자료 첨부: 정보공개 동의 회원·관리자·작성자만
+    if (params.viewer !== undefined && isReportBoardType(post.boardType) && post.visibility !== "PUBLIC" && !canViewReportPost(params.viewer, post)) throw new Error("접근 권한이 없습니다.");
 
     const counted = await client.query<PostRow>(
       "UPDATE posts SET download_count = download_count + 1 WHERE id = $1 RETURNING *",

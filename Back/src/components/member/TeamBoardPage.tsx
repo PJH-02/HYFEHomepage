@@ -4,6 +4,7 @@ import { BoardList, BoardTools, Pagination } from "@/components/boards/BoardList
 import { SubNavigation } from "@/components/navigation/SubNavigation";
 import { SubHero } from "@/components/sections/SubHero";
 import { requireRole } from "@/lib/auth/session";
+import { isConsentLocked } from "@/lib/authorization/member-content";
 import { TEAM_CATEGORY_OPTIONS } from "@/lib/board-policy/post-categories";
 import { TEAM_ROUTE_CONFIG, type TeamSlug } from "@/lib/board-policy/team-routes";
 import { banners, memberTabs, teamCards, withActive } from "@/lib/content/site-content";
@@ -31,7 +32,9 @@ function buildHref(basePath: string, params: { q?: string; category?: string }, 
 
 export async function TeamBoardPage({ team, searchParams }: { team: TeamSlug; searchParams?: Promise<SearchParams> }) {
   try {
-    await requireRole("MEMBER");
+    const viewer = await requireRole("MEMBER");
+    // 팀 자료는 Reports 학회원 공개 자료와 같은 글: 정보공개에 동의하지 않은 회원은 볼 수 없음
+    if (isConsentLocked(viewer)) return <AccessNotice message="정보공개 동의 시 확인 가능합니다" />;
   } catch (error) {
     return <AccessNotice message={(error as Error).message} />;
   }
