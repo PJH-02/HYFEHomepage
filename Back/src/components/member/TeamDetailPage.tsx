@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
+import { canViewReportPost } from "@/lib/authorization/member-content";
 import { TEAM_ROUTE_CONFIG, type TeamSlug } from "@/lib/board-policy/team-routes";
 import { getEditablePost, getReadablePost, listAttachments } from "@/lib/db/post-repository";
 import { FrontendPage } from "@/components/frontend/FrontendPage";
@@ -15,7 +16,8 @@ export async function TeamDetailPage({ team, id }: { team: TeamSlug; id: string 
     redirect(`/login?next=${encodeURIComponent(`/lounge/teams/${team}/${id}`)}&gate=1`);
   }
   const config = TEAM_ROUTE_CONFIG[team];
-  const post = await getReadablePost({ id, expectedBoardType: config.boardType, actorRole: user.role });
+  const readable = await getReadablePost({ id, expectedBoardType: config.boardType, actorRole: user.role });
+  const post = readable && canViewReportPost(user, readable) ? readable : null;   // 학회원 공개 팀 자료는 정보공개 동의 회원·관리자·작성자만
   if (!post) return <FrontendPage article={<AuthoredArticle eyebrow={config.koreanLabel} title="자료를 찾을 수 없습니다" metadata={null} backHref={`/lounge/teams/${team}`}>요청한 자료가 없거나 열람 권한이 없습니다.</AuthoredArticle>} />;
   const attachments = await listAttachments(id);
   const basePath = `/lounge/teams/${team}`;

@@ -9,7 +9,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const user = await getSessionUser();
   const actorRole = user?.role ?? "VISITOR";
   try {
-    const { attachment, post } = await getAttachmentForDownload({ actorRole, actorId: user?.id ?? null, attachmentId: id });
+    const { attachment, post } = await getAttachmentForDownload({ actorRole, actorId: user?.id ?? null, attachmentId: id, viewer: user });
     const policy = getBoardPolicy(post.boardType);
     if (policy.storage === "none") throw new Error("attachment storage unavailable");
     const body = await readObjectBody(policy.storage, attachment.storageKey);

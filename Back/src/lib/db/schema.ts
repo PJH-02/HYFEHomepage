@@ -111,6 +111,7 @@ export type AlumniProfileRecord = {
 export type AuditAction =
   | "USER_APPROVED"
   | "USER_REJECTED"
+  | "USER_EXPELLED"
   | "ROLE_CHANGED"
   | "POST_CREATED"
   | "POST_UPDATED"

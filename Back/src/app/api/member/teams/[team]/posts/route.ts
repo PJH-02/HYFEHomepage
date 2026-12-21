@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { rejectCrossOriginMutation } from "@/lib/auth/csrf";
 import { getSessionUser } from "@/lib/auth/session";
 import { hasRoleAtLeast } from "@/lib/authorization/roles";
+import { canViewReportPost } from "@/lib/authorization/member-content";
 import { createPost, listPosts } from "@/lib/db/post-repository";
 import { teamConfig } from "@/lib/board-policy/team-routes";
 
@@ -13,10 +14,11 @@ export async function GET(request: Request, context: { params: Promise<{ team: s
   const url = new URL(request.url);
   return NextResponse.json({
     ok: true,
-    posts: await listPosts(teamConfig(team).boardType, {
+    // 학회원 공개 팀 자료는 정보공개 동의 회원·관리자·작성자만
+    posts: (await listPosts(teamConfig(team).boardType, {
       category: url.searchParams.get("category"),
       q: url.searchParams.get("q"),
-    }),
+    })).filter((post) => canViewReportPost(user, post)),
   });
 }
 

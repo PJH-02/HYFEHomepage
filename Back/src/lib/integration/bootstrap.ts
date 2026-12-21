@@ -1,6 +1,7 @@
 import { getSessionUser, type SessionUser } from "@/lib/auth/session";
 import { query } from "@/lib/db/postgres";
 import { authoredDetailContext, isAuthoredEditorPath } from "@/lib/navigation/frontend-paths";
+import { canViewMemberOnlyContent } from "@/lib/authorization/member-content";
 import { getPublicHistory, getPublicRecruitingSettings } from "@/lib/integration/public-content";
 
 export type IntegrationBootstrap = {
@@ -21,11 +22,11 @@ function stringParam(params:Record<string,string|string[]|undefined>,key:string)
 
 export async function getIntegrationBootstrap(path:string,searchParams:Record<string,string|string[]|undefined>={},actor?:IntegrationBootstrap["sessionSafe"]):Promise<IntegrationBootstrap>{
  if(actor===undefined)actor=await getSessionUser();
- const member=Boolean(actor&&["MEMBER","INTERVIEW_REVIEWER","ADMIN"].includes(actor.role)),admin=actor?.role==="ADMIN",profileEdit=path==="/member/edit"||path.startsWith("/member/edit/"),editor=isAuthoredEditorPath(path),detail=Boolean(authoredDetailContext(path));
+ const member=Boolean(actor&&["MEMBER","INTERVIEW_REVIEWER","ADMIN"].includes(actor.role)),memberContent=canViewMemberOnlyContent(actor),admin=actor?.role==="ADMIN",profileEdit=path==="/member/edit"||path.startsWith("/member/edit/"),editor=isAuthoredEditorPath(path),detail=Boolean(authoredDetailContext(path));
  const wantsProfiles=!editor&&(path==="/member"||path==="/member/edit"||path.startsWith("/member/edit/")),wantsReports=!editor&&!detail&&(path.includes("report")||path==="/"),wantsInterviews=Boolean(!editor&&!detail&&actor&&["INTERVIEW_REVIEWER","ADMIN"].includes(actor.role)&&path.includes("interview"));
  const wantsCases=member&&!editor&&!detail&&(path.includes("case")||path==="/lounge"||path==="/lounge/schedule"),wantsSchedule=member&&(path==="/lounge"||path==="/lounge/schedule");
  const wantsApplications=admin&&path==="/admin",wantsHistory=path==="/history",wantsAlumni=path==="/alumni";
- function reportRows(){const homeOnly=path==="/";const filters=["(p.board_type='PUBLIC_REPORT' OR p.board_type IN ('TEAM_IB_OUTPUT','TEAM_RESEARCH_OUTPUT','TEAM_DERIVATIVES_OUTPUT','TEAM_QUANT_OUTPUT'))","p.deleted_at IS NULL","COALESCE(p.category,'') <> 'notice'",homeOnly?"p.visibility='PUBLIC'":"(p.visibility='PUBLIC' OR ($1 AND p.board_type IN ('PUBLIC_REPORT','TEAM_IB_OUTPUT','TEAM_RESEARCH_OUTPUT','TEAM_DERIVATIVES_OUTPUT','TEAM_QUANT_OUTPUT')))"];const values:unknown[]=homeOnly?[]:[member];
+ function reportRows(){const homeOnly=path==="/";const filters=["(p.board_type='PUBLIC_REPORT' OR p.board_type IN ('TEAM_IB_OUTPUT','TEAM_RESEARCH_OUTPUT','TEAM_DERIVATIVES_OUTPUT','TEAM_QUANT_OUTPUT'))","p.deleted_at IS NULL","COALESCE(p.category,'') <> 'notice'",homeOnly?"p.visibility='PUBLIC'":"(p.visibility='PUBLIC' OR (($1::boolean OR p.author_id=$2::text) AND p.board_type IN ('PUBLIC_REPORT','TEAM_IB_OUTPUT','TEAM_RESEARCH_OUTPUT','TEAM_DERIVATIVES_OUTPUT','TEAM_QUANT_OUTPUT')))"];const values:unknown[]=homeOnly?[]:[memberContent,member&&actor?actor.id:null];
   const team=stringParam(searchParams,"team");if(team){values.push(team.toUpperCase());filters.push(`COALESCE(p.team,CASE p.board_type WHEN 'TEAM_IB_OUTPUT' THEN 'IBD' WHEN 'TEAM_RESEARCH_OUTPUT' THEN 'RESEARCH' WHEN 'TEAM_DERIVATIVES_OUTPUT' THEN 'DERIVATIVES' WHEN 'TEAM_QUANT_OUTPUT' THEN 'QUANT' ELSE 'RESEARCH' END)=$${values.length}`);}
   const sub=stringParam(searchParams,"subKind");if(sub){values.push(sub);filters.push(`p.sub_kind=$${values.length}`);}
   const category=stringParam(searchParams,"category");if(category){values.push(category);filters.push(`(CASE WHEN p.board_type LIKE 'TEAM_%' THEN 'market' ELSE p.category END)=$${values.length}`);}
