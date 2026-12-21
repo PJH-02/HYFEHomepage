@@ -129,23 +129,6 @@ export function ProfileManager({ initialProfiles, initialSelectedId }: { initial
     }
   };
 
-  const removeProfile = async () => {
-    if (!selectedId) return;
-    setPending(true);
-    try {
-      await responseData(await fetch(`/api/admin/profiles/${selectedId}`, { method: "DELETE" }));
-      await reload();
-      setSelectedId(null);
-      setDraft(blankDraft());
-      setPhoto(null);
-      setMessage("프로필을 삭제했습니다.");
-    } catch (error) {
-      setMessage((error as Error).message);
-    } finally {
-      setPending(false);
-    }
-  };
-
   const removePhoto = async () => {
     if (!selectedId) return;
     setPending(true);
@@ -200,7 +183,7 @@ export function ProfileManager({ initialProfiles, initialSelectedId }: { initial
           <label className="inlineForm"><input type="checkbox" checked={draft.isExecutive} onChange={(event) => updateDraft("isExecutive", event.target.checked)} /> 임원</label>
           <label className="inlineForm"><input type="checkbox" checked={draft.publicConsent} onChange={(event) => updateDraft("publicConsent", event.target.checked)} /> 공개 프로필 게시 동의</label>
           <div className="formGroup"><label htmlFor="profile-photo">프로필 사진 업로드 또는 교체</label><input id="profile-photo" className="field" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /></div>
-          {selectedId ? <div className="inlineActions"><button className="button small secondary" type="button" disabled={pending} onClick={() => void removePhoto()}>사진 삭제</button><button className="button small danger" type="button" disabled={pending} onClick={() => void removeProfile()}>프로필 삭제</button></div> : null}
+          {selectedId ? <div className="inlineActions"><button className="button small secondary" type="button" disabled={pending} onClick={() => void removePhoto()}>사진 삭제</button></div> : null}
           <button className="button" type="submit" disabled={pending}>{pending ? "저장 중…" : "저장"}</button>
           {message ? <p className="formMessage" role="status">{message}</p> : null}
         </form>
