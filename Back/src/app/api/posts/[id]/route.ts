@@ -8,6 +8,7 @@ import { normalizeTeam, normalizeReportSubKind } from "@/lib/integration/reposit
 import { assertNoForbiddenPostFields } from "@/lib/board-policy/validation";
 import { blobAccess, shouldUseBlobStorage } from "@/lib/storage/object-storage";
 import { canEditPost, hasRoleAtLeast } from "@/lib/authorization/roles";
+import { canViewReportPost, isReportBoardType } from "@/lib/authorization/member-content";
 
 // 팀 자료(TEAM_*_OUTPUT): 팀을 바꾸면 그 팀 게시판으로 옮긴다
 const TEAM_BOARD: Record<string, string> = { DERIVATIVES: "TEAM_DERIVATIVES_OUTPUT", QUANT: "TEAM_QUANT_OUTPUT", IBD: "TEAM_IB_OUTPUT", RESEARCH: "TEAM_RESEARCH_OUTPUT" };
@@ -19,8 +20,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!post) return NextResponse.json({ ok: false, message: "post not found" }, { status: 404 });
   const user = await getSessionUser();
   const role = user?.role ?? "VISITOR";
-  const privateReport = post.boardType === "PUBLIC_REPORT" && post.visibility === "PRIVATE";
-  if (privateReport ? !user || !canReadBoard("TEAM_RESEARCH_OUTPUT", role) : !canReadBoard(post.boardType, role)) return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
+  // Reports 자료: 학회원 공개(PRIVATE)는 정보공개 동의 회원·관리자·작성자만
+  if (isReportBoardType(post.boardType) && post.visibility === "PRIVATE" ? !canViewReportPost(user, post) : !canReadBoard(post.boardType, role)) return NextResponse.json({ ok: false, message: "접근 권한이 없습니다." }, { status: 403 });
   return NextResponse.json({ ok: true, post });
 }
 

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { getSessionUser } from "@/lib/auth/session";
 import { hasRoleAtLeast, type Role } from "@/lib/authorization/roles";
+import { isConsentLocked } from "@/lib/authorization/member-content";
 import { authoredDetailContext, isFrontendPath, normalizeAuthoredPath } from "@/lib/navigation/frontend-paths";
 
 // 배포마다 디자인 CSS 주소를 바꿔, 브라우저가 예전 CSS(stale-while-revalidate 최대 1일)를 쓰지 않게 함
@@ -112,7 +113,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const user = await getSessionUser();
   const requiredRole = detailContext?.requiredRole ?? REQUIRED_ROUTE_ROLE[pathname] ?? (pathname.startsWith("/lounge/") ? "MEMBER" : undefined);
   const denied = Boolean(requiredRole && user && !hasRoleAtLeast(user.role, requiredRole));
-  const routeClass = frontend ? bodyClassForPath(pathname, user?.role, denied) : "";
+  const routeClass = frontend ? bodyClassForPath(pathname, user?.role, denied, isConsentLocked(user)) : "";
   return (
     <html lang="ko">
       <head>
@@ -155,9 +156,10 @@ const REQUIRED_ROUTE_ROLE: Record<string, Role> = {
   "/admin/profiles": "ADMIN",
 };
 
-function bodyClassForPath(pathname: string, role?: "VISITOR" | "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN", denied = false): string {
+function bodyClassForPath(pathname: string, role?: "VISITOR" | "PENDING_USER" | "MEMBER" | "INTERVIEW_REVIEWER" | "ADMIN", denied = false, consentLocked = false): string {
   const classes = ["js"];
   if (role && hasRoleAtLeast(role, "MEMBER")) classes.push("is-member");
+  if (consentLocked) classes.push("is-consent-locked");   // 정보공개 미동의 회원: 다른 학회원 명단을 가림
   if (role === "ADMIN") classes.push("is-admin");
   if (pathname !== "/") classes.push("is-route");
   if (pathname === "/about") classes.push("is-about");

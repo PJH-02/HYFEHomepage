@@ -4,6 +4,7 @@ import { FrontendPage } from "@/components/frontend/FrontendPage";
 import { AuthoredArticle } from "@/components/frontend/AuthoredArticle";
 import { getSessionUser } from "@/lib/auth/session";
 import { hasRoleAtLeast } from "@/lib/authorization/roles";
+import { canViewReportPost, isConsentLocked } from "@/lib/authorization/member-content";
 import { isTeamBoardType } from "@/lib/board-policy/board-policy";
 import { categoryLabel } from "@/lib/board-policy/post-categories";
 import { safeReportReturnTo } from "@/lib/navigation/frontend-paths";
@@ -42,11 +43,17 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const user = await getSessionUser();
   let post = await getPublicReadablePost(id);
+  let consentBlocked = false;
   if (!post && user && hasRoleAtLeast(user.role, "MEMBER")) {
     const candidate = await getPost(id);
     if (candidate && (candidate.boardType === "PUBLIC_REPORT" || isTeamBoardType(candidate.boardType))) {
-      post = await getReadablePost({ id, expectedBoardType: candidate.boardType, actorRole: user.role });
+      // 학회원 공개 자료는 정보공개에 동의한 회원·관리자·작성자 본인만
+      if (canViewReportPost(user, candidate)) post = await getReadablePost({ id, expectedBoardType: candidate.boardType, actorRole: user.role });
+      else consentBlocked = isConsentLocked(user);
     }
+  }
+  if (!post && consentBlocked) {
+    return <FrontendPage article={<AuthoredArticle eyebrow="자료" title="정보공개 동의 시 확인 가능합니다" metadata={null} backHref={safeReturn}>학회원 공개 자료는 내 정보 수정에서 정보공개에 동의한 회원만 열람할 수 있습니다.</AuthoredArticle>} />;
   }
   if (!post) {
     return <FrontendPage article={<AuthoredArticle eyebrow="자료" title="자료를 찾을 수 없습니다" metadata={null} backHref={safeReturn}>요청한 자료가 없거나 열람 권한이 없습니다.</AuthoredArticle>} />;
